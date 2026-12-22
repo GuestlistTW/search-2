@@ -90,6 +90,8 @@ a.pill{color:inherit;text-decoration:none}
 @keyframes pop{0%{opacity:0;transform:translateY(14px) scale(.6)}100%{opacity:1;transform:none}}
 @keyframes blink{50%{opacity:.2}}
 .rise{animation:rise .9s var(--ease) both}
+.walker{position:absolute;bottom:2px;height:84px;pointer-events:none;transform:translateX(-50%);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--c) 50%,transparent))}
+.walker.flip{transform:translateX(-50%) scaleX(-1)}
 .toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-200%);z-index:90;background:var(--txt);color:#111;font:500 13px var(--sans);padding:10px 18px;border-radius:99px;transition:transform .5s var(--ease);max-width:calc(100vw - 32px);text-align:center}
 .toast.on{transform:translate(-50%,0)}
 /* 像素城垛邊 + 禮物花紋（同參考網站的色帶） */
@@ -114,8 +116,9 @@ a.pill{color:inherit;text-decoration:none}
 
 /* ===================== SECTION 05 START · 主持人人物 + 對話框 ===================== */
 .char{display:flex;align-items:flex-end;gap:10px;pointer-events:none}
-.char img{image-rendering:pixelated;height:var(--h,190px);width:auto;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--c) 40%,transparent)) drop-shadow(0 18px 30px #000a)}
-.char img.swap{animation:pop .45s var(--ease)}
+.spr{background-repeat:no-repeat;image-rendering:pixelated;aspect-ratio:1}
+.char .spr{height:var(--h,190px);flex:none;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--c) 40%,transparent)) drop-shadow(0 18px 30px #000a)}
+.spr.swap{animation:pop .35s var(--ease)}
 .bubble{position:relative;align-self:flex-start;margin-top:8px;background:var(--txt);color:#141311;font:700 clamp(13px,1.2vw,17px)/1.45 var(--sans);padding:12px 16px;max-width:270px;box-shadow:5px 5px 0 var(--c)}
 .bubble::before{content:'';position:absolute;left:-10px;bottom:14px;width:10px;height:10px;background:var(--txt)}
 .bubble::after{content:'';position:absolute;left:-20px;bottom:6px;width:10px;height:10px;background:var(--txt)}
@@ -198,7 +201,7 @@ a.pill{color:inherit;text-decoration:none}
       <div class="glass"><div class="ghead"><b>PLAYERS · 參加者</b><span id="hCount"></span></div><div class="mems" id="mems"></div></div>
     </aside>
   </div>
-  <div class="char hchar"><img id="hImg" alt="主持人"><div class="bubble"><small>HOST</small><span id="hBub"></span></div></div>
+  <div class="char hchar"><div class="spr" id="hImg" role="img" aria-label="主持人"></div><div class="bubble"><small>HOST</small><span id="hBub"></span></div></div>
 </main>
 <!-- ===================== SECTION 08 END ===================== -->
 
@@ -217,7 +220,7 @@ a.pill{color:inherit;text-decoration:none}
 .status .dot{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c);animation:blink 1s steps(2,start) infinite;flex:none}
 </style>
 <main id="play" hidden>
-  <div class="char pchar"><img id="pImg" alt="主持人"><div class="bubble"><small>HOST</small><span id="pBub"></span></div></div>
+  <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><small>HOST</small><span id="pBub"></span></div></div>
   <section class="glass card rise" id="pNo" hidden>
     <span class="k">NOT CHECKED IN · 尚未報到</span><h2>請先回<em>大廳</em><br>點你的名字</h2>
     <a class="enter" id="toLobby" href="index.html">回大廳報到 →</a>
@@ -254,13 +257,7 @@ const TEAM_NAMES = ['紅隊', '藍隊', '黃隊', '綠隊', '紫隊', '橘隊', 
 /* ===================== SECTION 10 END ===================== */
 
 /* ===================== SECTION 11 START · 主持人人物圖（之後換成董事長圖，只要換這三張） ===================== */
-const CHAR = {
-  idle: 'chars/idle.webp',   // 待機：金色禮服
-  wait: 'chars/talk.webp',   // 說明 / 開放報名：拿麥克風
-  draw: 'chars/draw.webp',   // 抽獎：紅色禮服＋抽獎箱
-  win:  'chars/win.webp',    // 公布得主：綠色禮服舉杯
-  team: 'chars/team.webp',   // 分隊：紅包
-};
+// 人物動畫清單在共用區（ANIM），圖放在 chars/ 資料夾
 /* ===================== SECTION 11 END ===================== */
 
 /* ===================== SECTION 12 START · 工具函式 ===================== */
@@ -317,71 +314,6 @@ const box = (a, b) => `...YY..YY...
 ..KKKKKKKK..`.split('\n');
 const GIFTS = [box('R', 'R'), box('B', 'B'), box('V', 'V'), box('G', 'G'), box('O', 'O'), box('W', 'R'), box('Y', 'B'), box('R', 'G')];
 const GIFT = GIFTS[0];
-const WALK = [
-`....DDDD....
-...DLLLLD...
-..DLLLLLLD..
-.DLLLLFFFF..
-DLLLLFFKFF..
-.DDLLFFFFF..
-...DDFFFD...
-...DLLLLD...
-...DLLLLD...
-...DTTTTD...
-...DLLLLDF..
-...DLLLLD...
-....DDDD....
-....T..T....
-...TT...TT..
-..TT.....TT.`,
-`....DDDD....
-...DLLLLD...
-..DLLLLLLD..
-..DLFFFFLD..
-..DFKFFKFD..
-...FFFFFF...
-....DFFD....
-..DLLLLLLD..
-.FDLLLLLLDF.
-.FDTTTTTTDF.
-..DLLLLLLD..
-..DLLLLLLD..
-...DDDDDD...
-....TTTT....
-....TTTT....
-...TTTTTT...`,
-`....DDDD....
-...DLLLLD...
-..DLLLLLLD..
-.DLLLLFFFF..
-DLLLLFFKFF..
-.DDLLFFFFF..
-...DDFFFD...
-...DLLLLD...
-...DLLLLD...
-...DTTTTD...
-...DLLLFD...
-...DLLLLD...
-....DDDD....
-....TTT.....
-....TTT.....
-....TTTT....`,
-`.FF.DDDD.FF.
-.FFDLLLLDFF.
-..DLLLLLLD..
-..DLFFFFLD..
-..DFKFFKFD..
-...FFFFFF...
-....DFFD....
-..DLLLLLLD..
-..DLLLLLLD..
-..DTTTTTTD..
-..DLLLLLLD..
-..DLLLLLLD..
-...DDDDDD...
-...TT..TT...
-...TT..TT...
-..TTT..TTT..`].map(m => m.split('\n'));
 function paint(ctx, rows, y = 0, x = 0) { rows.forEach((r, ry) => [...r].forEach((ch, rx) => { if (ch === '.') return; ctx.fillStyle = PX[ch]; ctx.fillRect(x + rx, y + ry, 1, 1); })); }
 function giftIcon(scale = 2, rows = GIFT) { const cv = document.createElement('canvas'); cv.width = cv.height = 12; cv.className = 'px'; cv.style.width = cv.style.height = 12 * scale + 'px'; paint(cv.getContext('2d'), rows); return cv; }
 function giftTile() { const cv = document.createElement('canvas'); cv.width = cv.height = 20; paint(cv.getContext('2d'), GIFT, 4, 4); return cv.toDataURL(); }
@@ -399,15 +331,86 @@ function fxTick(now) {
   fxRaf = sparks.length ? requestAnimationFrame(fxTick) : (fxc.clearRect(0, 0, fx.width, fx.height), 0);
 }
 function celebrate(el, colour) { const r = el.getBoundingClientRect(); for (let i = 0; i < 7; i++) setTimeout(() => spark(r.left + Math.random() * r.width, r.top + Math.random() * r.height * .7, colour, 18), i * 130); }
+// ---- 主持人人物：動畫都放在 chars/ 資料夾，每個檔案是一排畫格（256×256 一格）----
+// 要換人物或加動作：換掉 chars/ 裡的圖，或在 ANIM 加一行（n＝格數、ms＝每格毫秒、loop＝是否循環）
+const ANIM = {
+  cheer:    { c: 12, n: 12, ms: 100, loop: true },   // 歡呼
+  cheerup:  { c: 12, n: 12, ms: 100, loop: true },   // 加油
+  clap:     { c: 10, n: 10, ms: 100, loop: true },   // 拍手
+  confused: { c: 10, n: 10, ms: 100, loop: true },   // 困惑
+  go:       { c: 10, n: 10, ms: 100, loop: false },   // 出發（播一次）
+  point:    { c: 8, n: 8, ms: 100, loop: true },   // 指向旁邊（掃這裡）
+  pray:     { c: 8, n: 8, ms: 100, loop: true },   // 雙手合十（期待）
+  shrug:    { c: 10, n: 10, ms: 100, loop: true },   // 聳肩
+  surprise: { c: 8, n: 8, ms: 100, loop: false },   // 驚訝（播一次）
+  thumb:    { c: 10, n: 10, ms: 100, loop: true },   // 比讚
+  trophy:   { c: 12, n: 12, ms: 100, loop: true },   // 舉獎盃
+  wave:     { c: 12, n: 12, ms: 100, loop: false },   // 揮手（播一次）
+  idle:     { c: 12, n: 36, ms: 70, loop: true },   // 待機（金色禮服）
+  talk:     { c: 12, n: 36, ms: 70, loop: true },   // 說明 / 宣布（麥克風）
+  draw:     { c: 12, n: 48, ms: 120, loop: true },   // 抽獎箱（準備抽獎）
+  win:      { c: 12, n: 36, ms: 70, loop: true },   // 舉杯（公布得主）
+  team:     { c: 12, n: 36, ms: 70, loop: true },   // 紅包（分隊）
+  walk:     { c: 8, n: 8, ms: 110, loop: true },   // 側面走路（進度條）
+};
+const charUrl = k => `chars/${k}.webp`;
+const loaded = {};
+function preload(k) { return loaded[k] || (loaded[k] = new Promise(ok => { const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = charUrl(k); })); }
+// 一個會動的人物：el 是一個 <div class="spr">；play('cheer') 循環播放；play('wave', {then: 'idle'}) 播一次再接下一個
+function actor(el) {
+  if (el._a) return el._a;
+  let cur = null, f = 0, t0 = 0, opts = {}, want = null, lockUntil = 0, pend = null, lt = 0;
+  // 畫格排成格子：每排 c 格（最多 12），從左到右、從上到下
+  const grid = a => { const c = a.c || a.n; return [c, Math.ceil(a.n / c)]; };
+  const show = k => { const [c, r] = grid(ANIM[k]); el.style.backgroundImage = `url(${charUrl(k)})`; el.style.backgroundSize = `${c * 100}% ${r * 100}%`; el.style.backgroundPosition = '0 0'; };
+  const frame = n => { const [c, r] = grid(ANIM[cur]); el.style.backgroundPosition = `${c > 1 ? (n % c) / (c - 1) * 100 : 0}% ${r > 1 ? Math.floor(n / c) / (r - 1) * 100 : 0}%`; };
+  const tick = now => {
+    requestAnimationFrame(tick); if (!cur || el.offsetParent === null) return;
+    const a = ANIM[cur], k = Math.floor((now - t0) / a.ms);
+    if (opts.hold != null) { if (f !== opts.hold) frame(f = opts.hold); return; }
+    if (a.loop || opts.loop) { const n = k % a.n; if (n !== f) frame(f = n); return; }
+    if (k < a.n) { if (k !== f) frame(f = k); return; }
+    const then = opts.then; opts = { hold: a.n - 1 }; if (then) me.play(then, { force: true });
+  };
+  requestAnimationFrame(tick);
+  const me = {
+    get now() { return want; },
+    // o.lock＝這段動作至少播幾毫秒（期間其他指令先排隊）；o.then＝播完接哪個；o.hold＝停在第幾格
+    play(k, o = {}) {
+      if (!ANIM[k]) k = 'idle';
+      const now = performance.now();
+      if (now < lockUntil && !o.force) { pend = [k, o]; clearTimeout(lt); lt = setTimeout(() => { const p = pend; pend = null; if (p) me.play(p[0], { ...p[1], force: true }); }, lockUntil - now); return me; }
+      if (o.lock) lockUntil = now + o.lock;
+      if (want === k && !o.restart && o.hold == null) return me; want = k;
+      preload(k).then(ok => { if (want !== k) return; if (!ok) return; cur = k; opts = o; f = -1; t0 = performance.now(); show(k); el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); });
+      return me;
+    },
+  };
+  return (el._a = me);
+}
+// 人物＋對話框：mood 是動畫名稱（見 ANIM），lines 是要說的話（會一個字一個字打出來）
+const MOOD = { open: 'talk', wait: 'talk', ready: 'draw', spin: 'pray' };
+function speak(el, bubble, mood, lines, o) {
+  if (el) actor(el).play(MOOD[mood] || mood, o);
+  if (!bubble) return;
+  const txt = lines.join('\n'); if (bubble._t === txt) return; bubble._t = txt;
+  clearInterval(bubble._iv); let i = 0; const all = [...txt];
+  const draw = () => { bubble.textContent = ''; all.slice(0, i).join('').split('\n').forEach((l, j) => { if (j) bubble.append(document.createElement('br')); bubble.append(l); }); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { i = all.length; return draw(); }
+  bubble._iv = setInterval(() => { i++; draw(); if (i % 3 === 1 && all[i - 1] !== '\n') beep(1100 + rnd(300), .015, 'square', .012); if (i >= all.length) clearInterval(bubble._iv); }, 32);
+}
+// 進度條上的小主持人：真的走路（側面畫格），走到位置後轉正面揮手
 function walker(bar) {
-  const cv = document.createElement('canvas'); cv.width = 12; cv.height = 28; cv.className = 'walker'; bar.append(cv);
-  const ctx = cv.getContext('2d'); let x = null, goal = 0, frame = 1, last = 0, lift = -1;
-  const draw = () => { ctx.clearRect(0, 0, 12, 28); if (lift >= 0) paint(ctx, GIFT, Math.max(0, 4 - lift * 2)); paint(ctx, WALK[frame], 12); };
-  const tick = now => { requestAnimationFrame(tick); if (now - last < 55) return; last = now;
+  const el = document.createElement('div'); el.className = 'walker spr'; bar.append(el);
+  const a = actor(el); let x = null, goal = 0, last = performance.now(), moving = false;
+  a.play('wave', { hold: 0 });
+  const tick = now => { requestAnimationFrame(tick); const dt = Math.min(64, now - last); last = now;
     if (x === null) x = goal; const d = goal - x;
-    if (Math.abs(d) < 2) { if (lift < 0) { x = goal; frame = 3; lift = 0; const r = cv.getBoundingClientRect(); spark(r.left + 14, r.top + 10, '#ffd23f', 10); } else if (lift < 2) lift++; }
-    else { lift = -1; x += Math.sign(d) * Math.min(Math.abs(d), Math.max(10, Math.abs(d) / 6)); frame = frame === 0 ? 2 : 0; cv.classList.toggle('flip', d < 0); }
-    cv.style.left = x + 'px'; draw(); };
+    if (Math.abs(d) > 1.5) {
+      if (!moving) { moving = true; a.play('walk'); }
+      x += Math.sign(d) * Math.min(Math.abs(d), dt * .22); el.classList.toggle('flip', d < 0);
+    } else if (moving) { moving = false; x = goal; el.classList.remove('flip'); a.play('wave', { then: null }); const r = el.getBoundingClientRect(); spark(r.left + r.width / 2, r.top + 10, '#ffd23f', 10); }
+    el.style.left = x + 'px'; };
   requestAnimationFrame(tick);
   return px => { goal = px; };
 }
@@ -491,11 +494,6 @@ function teamGamePts() {
   return t;
 }
 const lobbyUrl = host => 'index.html' + (host ? `?host=${encodeURIComponent(PIN)}${DEMO ? '&demo' : ''}` : DEMO ? '?demo' : '') + '#back';
-function speak(img, bubble, mood, lines) {
-  if (img.dataset.m !== mood) { img.dataset.m = mood; img.src = CHAR[mood] || CHAR.idle; img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap'); }
-  const txt = lines.join('\n'); if (bubble._t === txt) return; bubble._t = txt;
-  bubble.textContent = ''; lines.forEach((l, i) => { if (i) bubble.append(document.createElement('br')); bubble.append(l); });
-}
 /* ===================== SECTION 16 END ===================== */
 
 /* ===================== SECTION 17 START · 主持人：共用工具（分數、參加者、結束遊戲） ===================== */
@@ -521,7 +519,7 @@ function hostCommon() {
 function hostGame() {
   return () => {
     $('#hState').textContent = GD.phase || '準備中';
-    speak($('#hImg'), $('#hBub'), 'wait', [`${GAME.zh}`, '規則說明中…']);
+    speak($('#hImg'), $('#hBub'), 'talk', [`${GAME.zh}`, '規則說明中…']);
   };
 }
 /* ===================== SECTION 18 END ===================== */
@@ -550,7 +548,7 @@ $('#toLobby').href = lobbyUrl(false);
       const id = myId(), p = id && L.roster[id];
       $('#pNo').hidden = !!p; $('#pIn').hidden = !p;
       $('#hudTeam').textContent = p?.team != null ? tName(p.team) : '';
-      if (!p) return speak($('#pImg'), $('#pBub'), 'idle', ['先回大廳報到喔']);
+      if (!p) return speak($('#pImg'), $('#pBub'), 'confused', ['先回大廳報到喔']);
       $('#pK').textContent = `GAME ${GAME.no} · ${GAME.zh}`; $('#pName').textContent = p.name;
       $('#pTeam').innerHTML = p.team != null ? `<span class="tbadge" style="--tc:${tColor(p.team)}">${esc(tName(p.team))}</span>` : '';
       $('#pPts').textContent = `這個遊戲得分：${gamePts(id)}`;
