@@ -87,11 +87,8 @@ a.pill{color:inherit;text-decoration:none}
 @keyframes pop{0%{opacity:0;transform:translateY(14px) scale(.6)}100%{opacity:1;transform:none}}
 @keyframes blink{50%{opacity:.2}}
 .rise{animation:rise .9s var(--ease) both}
-.walker{position:absolute;bottom:6px;height:64px;width:auto;image-rendering:pixelated;pointer-events:none;transform:translateX(-50%);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--c) 50%,transparent))}
+.walker{position:absolute;bottom:2px;height:84px;pointer-events:none;transform:translateX(-50%);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--c) 50%,transparent))}
 .walker.flip{transform:translateX(-50%) scaleX(-1)}
-.walker.walk{animation:hop .28s steps(2,end) infinite}
-.walker.hop{animation:hop .5s var(--ease) 2}
-@keyframes hop{50%{translate:0 -5px}}
 .toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-200%);z-index:90;background:var(--txt);color:#111;font:500 13px var(--sans);padding:10px 18px;border-radius:99px;transition:transform .5s var(--ease);max-width:calc(100vw - 32px);text-align:center}
 .toast.on{transform:translate(-50%,0)}
 /* 像素城垛邊 + 禮物花紋（同參考網站的色帶） */
@@ -116,8 +113,9 @@ a.pill{color:inherit;text-decoration:none}
 
 /* ===================== SECTION 05 START · 主持人人物 + 對話框 ===================== */
 .char{display:flex;align-items:flex-end;gap:10px;pointer-events:none}
-.char img{image-rendering:pixelated;height:var(--h,190px);width:auto;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--c) 40%,transparent)) drop-shadow(0 18px 30px #000a)}
-.char img.swap{animation:pop .45s var(--ease)}
+.spr{background-repeat:no-repeat;image-rendering:pixelated;aspect-ratio:1}
+.char .spr{height:var(--h,190px);flex:none;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--c) 40%,transparent)) drop-shadow(0 18px 30px #000a)}
+.spr.swap{animation:pop .35s var(--ease)}
 .bubble{position:relative;align-self:flex-start;margin-top:8px;background:var(--txt);color:#141311;font:700 clamp(13px,1.2vw,17px)/1.45 var(--sans);padding:12px 16px;max-width:270px;box-shadow:5px 5px 0 var(--c)}
 .bubble::before{content:'';position:absolute;left:-10px;bottom:14px;width:10px;height:10px;background:var(--txt)}
 .bubble::after{content:'';position:absolute;left:-20px;bottom:6px;width:10px;height:10px;background:var(--txt)}
@@ -311,7 +309,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
         <div class="glass stat"><div class="ghead"><b>GAMES</b></div><div class="num" id="stG">0</div><div class="bar"><i id="stGb"></i></div></div>
       </div>
     </div>
-    <div class="char hchar"><img id="hImg" alt="主持人"><div class="bubble"><small>HOST</small><span id="hBub"></span></div></div>
+    <div class="char hchar"><div class="spr" id="hImg" role="img" aria-label="主持人"></div><div class="bubble"><small>HOST</small><span id="hBub"></span></div></div>
   </section>
 
 
@@ -331,7 +329,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 
   <section class="sec" id="secScore">
     <div class="ch"><span>CH.03</span><b>SCORES · 排行榜</b></div>
-    <div class="sec-h"><h2>Score<br><em>Board.</em></h2></div>
+    <div class="sec-h"><h2>Score<br><em>Board.</em></h2><div class="char" style="--h:clamp(130px,18vh,190px)"><div class="spr" id="scImg" role="img" aria-label="主持人"></div></div></div>
     <div class="board">
       <div class="glass tb"><div class="ghead"><b>TEAM · 隊伍總分</b><span id="tbNote"></span></div><div id="tbars"></div></div>
       <div class="glass ind"><div class="ghead"><b>TOP 10 · 個人</b></div><ol id="ind"></ol></div>
@@ -340,7 +338,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 
   <div class="split" id="split" hidden>
     <div class="split-top"><span class="k">TEAM DRAW · 分隊</span><span class="pill" id="spN"></span></div>
-    <div class="split-mid"><div class="char"><img id="spImg" alt="主持人"></div><div class="slotbox"><div class="slot" id="slot"></div><div class="slot-t" id="slotT"></div></div></div>
+    <div class="split-mid"><div class="char"><div class="spr" id="spImg" role="img" aria-label="主持人"></div></div><div class="slotbox"><div class="slot" id="slot"></div><div class="slot-t" id="slotT"></div></div></div>
     <div class="split-teams" id="spTeams"></div>
     <div class="acts"><button class="enter ghost" id="spSkip" type="button">SKIP · 直接看結果</button><button class="enter" id="spDone" type="button" hidden>完成</button></div>
   </div>
@@ -382,7 +380,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .go p{font:700 20px var(--sans)}
 </style>
 <main id="play" hidden>
-  <div class="char pchar"><img id="pImg" alt="主持人"><div class="bubble"><small>HOST</small><span id="pBub"></span></div></div>
+  <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><small>HOST</small><span id="pBub"></span></div></div>
 
   <section class="glass card rise" id="pPick">
     <span class="k">CHECK-IN · 報到</span>
@@ -403,10 +401,10 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
   </section>
 
   <div class="confirm" id="confirm" hidden><div class="glass card"><span class="k">CONFIRM · 確認</span><h2>你是<br><em id="cfName"></em><br>嗎？</h2><div class="acts"><button class="enter" id="cfYes" type="button">是我</button><button class="enter ghost" id="cfNo" type="button">不是</button></div></div></div>
-  <div class="go" id="goSplash" hidden><div><span class="k">GAME START</span><h2 id="goT"></h2><p id="goZh"></p></div></div>
 </main>
 <!-- ===================== SECTION 09 END ===================== -->
 
+<div class="go" id="goSplash" hidden><div><div class="char" style="--h:clamp(150px,26vh,260px);justify-content:center;margin-bottom:10px"><div class="spr" id="goImg" role="img" aria-label="主持人"></div></div><span class="k">GAME START</span><h2 id="goT"></h2><p id="goZh"></p></div></div>
 <!-- ===================== SECTION 10 START · 主持人設定抽屜 ===================== -->
 <style>
 .scrim{position:fixed;inset:0;background:#05040dcc;z-index:40}
@@ -529,13 +527,7 @@ const TEAM_NAMES = ['紅隊', '藍隊', '黃隊', '綠隊', '紫隊', '橘隊', 
 /* ===================== SECTION 11 END ===================== */
 
 /* ===================== SECTION 12 START · 主持人人物圖（之後換成董事長圖，只要換這三張） ===================== */
-const CHAR = {
-  idle: 'chars/idle.webp',   // 待機：金色禮服
-  wait: 'chars/talk.webp',   // 說明 / 開放報名：拿麥克風
-  draw: 'chars/draw.webp',   // 抽獎：紅色禮服＋抽獎箱
-  win:  'chars/win.webp',    // 公布得主：綠色禮服舉杯
-  team: 'chars/team.webp',   // 分隊：紅包
-};
+// 人物動畫清單在共用區（ANIM），圖放在 chars/ 資料夾
 /* ===================== SECTION 12 END ===================== */
 
 /* ===================== SECTION 13 START · 工具函式 ===================== */
@@ -609,16 +601,86 @@ function fxTick(now) {
   fxRaf = sparks.length ? requestAnimationFrame(fxTick) : (fxc.clearRect(0, 0, fx.width, fx.height), 0);
 }
 function celebrate(el, colour) { const r = el.getBoundingClientRect(); for (let i = 0; i < 7; i++) setTimeout(() => spark(r.left + Math.random() * r.width, r.top + Math.random() * r.height * .7, colour, 18), i * 130); }
-// 進度條上的小主持人（金色禮服）：走到目前的位置，到了會跳一下、冒火花
-const MINI = 'data:image/png;base64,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';
+// ---- 主持人人物：動畫都放在 chars/ 資料夾，每個檔案是一排畫格（256×256 一格）----
+// 要換人物或加動作：換掉 chars/ 裡的圖，或在 ANIM 加一行（n＝格數、ms＝每格毫秒、loop＝是否循環）
+const ANIM = {
+  cheer:    { c: 12, n: 12, ms: 100, loop: true },   // 歡呼
+  cheerup:  { c: 12, n: 12, ms: 100, loop: true },   // 加油
+  clap:     { c: 10, n: 10, ms: 100, loop: true },   // 拍手
+  confused: { c: 10, n: 10, ms: 100, loop: true },   // 困惑
+  go:       { c: 10, n: 10, ms: 100, loop: false },   // 出發（播一次）
+  point:    { c: 8, n: 8, ms: 100, loop: true },   // 指向旁邊（掃這裡）
+  pray:     { c: 8, n: 8, ms: 100, loop: true },   // 雙手合十（期待）
+  shrug:    { c: 10, n: 10, ms: 100, loop: true },   // 聳肩
+  surprise: { c: 8, n: 8, ms: 100, loop: false },   // 驚訝（播一次）
+  thumb:    { c: 10, n: 10, ms: 100, loop: true },   // 比讚
+  trophy:   { c: 12, n: 12, ms: 100, loop: true },   // 舉獎盃
+  wave:     { c: 12, n: 12, ms: 100, loop: false },   // 揮手（播一次）
+  idle:     { c: 12, n: 36, ms: 70, loop: true },   // 待機（金色禮服）
+  talk:     { c: 12, n: 36, ms: 70, loop: true },   // 說明 / 宣布（麥克風）
+  draw:     { c: 12, n: 48, ms: 120, loop: true },   // 抽獎箱（準備抽獎）
+  win:      { c: 12, n: 36, ms: 70, loop: true },   // 舉杯（公布得主）
+  team:     { c: 12, n: 36, ms: 70, loop: true },   // 紅包（分隊）
+  walk:     { c: 8, n: 8, ms: 110, loop: true },   // 側面走路（進度條）
+};
+const charUrl = k => `chars/${k}.webp`;
+const loaded = {};
+function preload(k) { return loaded[k] || (loaded[k] = new Promise(ok => { const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = charUrl(k); })); }
+// 一個會動的人物：el 是一個 <div class="spr">；play('cheer') 循環播放；play('wave', {then: 'idle'}) 播一次再接下一個
+function actor(el) {
+  if (el._a) return el._a;
+  let cur = null, f = 0, t0 = 0, opts = {}, want = null, lockUntil = 0, pend = null, lt = 0;
+  // 畫格排成格子：每排 c 格（最多 12），從左到右、從上到下
+  const grid = a => { const c = a.c || a.n; return [c, Math.ceil(a.n / c)]; };
+  const show = k => { const [c, r] = grid(ANIM[k]); el.style.backgroundImage = `url(${charUrl(k)})`; el.style.backgroundSize = `${c * 100}% ${r * 100}%`; el.style.backgroundPosition = '0 0'; };
+  const frame = n => { const [c, r] = grid(ANIM[cur]); el.style.backgroundPosition = `${c > 1 ? (n % c) / (c - 1) * 100 : 0}% ${r > 1 ? Math.floor(n / c) / (r - 1) * 100 : 0}%`; };
+  const tick = now => {
+    requestAnimationFrame(tick); if (!cur || el.offsetParent === null) return;
+    const a = ANIM[cur], k = Math.floor((now - t0) / a.ms);
+    if (opts.hold != null) { if (f !== opts.hold) frame(f = opts.hold); return; }
+    if (a.loop || opts.loop) { const n = k % a.n; if (n !== f) frame(f = n); return; }
+    if (k < a.n) { if (k !== f) frame(f = k); return; }
+    const then = opts.then; opts = { hold: a.n - 1 }; if (then) me.play(then, { force: true });
+  };
+  requestAnimationFrame(tick);
+  const me = {
+    get now() { return want; },
+    // o.lock＝這段動作至少播幾毫秒（期間其他指令先排隊）；o.then＝播完接哪個；o.hold＝停在第幾格
+    play(k, o = {}) {
+      if (!ANIM[k]) k = 'idle';
+      const now = performance.now();
+      if (now < lockUntil && !o.force) { pend = [k, o]; clearTimeout(lt); lt = setTimeout(() => { const p = pend; pend = null; if (p) me.play(p[0], { ...p[1], force: true }); }, lockUntil - now); return me; }
+      if (o.lock) lockUntil = now + o.lock;
+      if (want === k && !o.restart && o.hold == null) return me; want = k;
+      preload(k).then(ok => { if (want !== k) return; if (!ok) return; cur = k; opts = o; f = -1; t0 = performance.now(); show(k); el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); });
+      return me;
+    },
+  };
+  return (el._a = me);
+}
+// 人物＋對話框：mood 是動畫名稱（見 ANIM），lines 是要說的話（會一個字一個字打出來）
+const MOOD = { open: 'talk', wait: 'talk', ready: 'draw', spin: 'pray' };
+function speak(el, bubble, mood, lines, o) {
+  if (el) actor(el).play(MOOD[mood] || mood, o);
+  if (!bubble) return;
+  const txt = lines.join('\n'); if (bubble._t === txt) return; bubble._t = txt;
+  clearInterval(bubble._iv); let i = 0; const all = [...txt];
+  const draw = () => { bubble.textContent = ''; all.slice(0, i).join('').split('\n').forEach((l, j) => { if (j) bubble.append(document.createElement('br')); bubble.append(l); }); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { i = all.length; return draw(); }
+  bubble._iv = setInterval(() => { i++; draw(); if (i % 3 === 1 && all[i - 1] !== '\n') beep(1100 + rnd(300), .015, 'square', .012); if (i >= all.length) clearInterval(bubble._iv); }, 32);
+}
+// 進度條上的小主持人：真的走路（側面畫格），走到位置後轉正面揮手
 function walker(bar) {
-  const im = new Image(); im.src = MINI; im.alt = ''; im.className = 'walker'; bar.append(im);
-  let x = null, goal = 0, last = 0, arrived = false;
-  const tick = now => { requestAnimationFrame(tick); if (now - last < 40) return; last = now;
+  const el = document.createElement('div'); el.className = 'walker spr'; bar.append(el);
+  const a = actor(el); let x = null, goal = 0, last = performance.now(), moving = false;
+  a.play('wave', { hold: 0 });
+  const tick = now => { requestAnimationFrame(tick); const dt = Math.min(64, now - last); last = now;
     if (x === null) x = goal; const d = goal - x;
-    if (Math.abs(d) < 2) { x = goal; im.classList.remove('walk'); if (!arrived) { arrived = true; im.classList.remove('hop'); void im.offsetWidth; im.classList.add('hop'); const r = im.getBoundingClientRect(); spark(r.left + r.width / 2, r.top + 8, '#ffd23f', 10); } }
-    else { arrived = false; x += Math.sign(d) * Math.min(Math.abs(d), Math.max(6, Math.abs(d) / 8)); im.classList.add('walk'); im.classList.toggle('flip', d < 0); }
-    im.style.left = x + 'px'; };
+    if (Math.abs(d) > 1.5) {
+      if (!moving) { moving = true; a.play('walk'); }
+      x += Math.sign(d) * Math.min(Math.abs(d), dt * .22); el.classList.toggle('flip', d < 0);
+    } else if (moving) { moving = false; x = goal; el.classList.remove('flip'); a.play('wave', { then: null }); const r = el.getBoundingClientRect(); spark(r.left + r.width / 2, r.top + 10, '#ffd23f', 10); }
+    el.style.left = x + 'px'; };
   requestAnimationFrame(tick);
   return px => { goal = px; };
 }
@@ -781,7 +843,7 @@ function startHost() {
     const b = e.target.closest('button[data-a]'); if (!b) return; const g = gameOf(b.dataset.g);
     if (b.dataset.a === 'start') {
       if (L.live?.game && L.live.game !== g.id) return toast(`「${gameOf(L.live.game)?.zh}」還在進行，先按「結束」`);
-      api.set('lobby/live', { game: g.id, at: api.TS }).then(() => { location.href = goUrl(g, true); }, e => toast('失敗：' + e.message));
+      api.set('lobby/live', { game: g.id, at: api.TS }).then(() => { $('#goT').textContent = g.en; $('#goZh').textContent = g.zh; $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []); setTimeout(() => location.href = goUrl(g, true), 1300); }, e => toast('失敗：' + e.message));
     }
     if (b.dataset.a === 'enter') location.href = goUrl(g, true);
     if (b.dataset.a === 'end') api.set('lobby/live', null).then(() => toast('遊戲結束，大家回到大廳'));
@@ -802,7 +864,7 @@ function startHost() {
   function teamShow(n, plan, commit) {
     const ov = $('#split'), cols = $('#spTeams'), slot = $('#slot'), slotT = $('#slotT');
     let skip = false, done = false;
-    ov.hidden = false; $('#spDone').hidden = true; $('#spSkip').hidden = false; $('#spImg').src = CHAR.team;
+    ov.hidden = false; $('#spDone').hidden = true; $('#spSkip').hidden = false; speak($('#spImg'), null, 'team', []);
     cols.style.setProperty('--n', Math.min(n, 4));
     cols.innerHTML = Array.from({ length: n }, (_, i) => `<div class="glass st" style="--tc:${tColor(i)}"><div class="team-h"><b>${esc(tName(i))}</b><span data-c="${i}">0</span></div><div class="mems" data-t="${i}"></div></div>`).join('');
     slot.textContent = 'READY?'; slotT.textContent = ''; slot.className = 'slot';
@@ -812,7 +874,7 @@ function startHost() {
       if (done) return; done = true; skip = true;
       cols.querySelectorAll('.mems').forEach(m => m.innerHTML = ''); plan.forEach(put);
       slot.className = 'slot'; slot.textContent = 'TEAMS!'; slotT.textContent = `${plan.length} 人 · ${n} 隊`;
-      $('#spSkip').hidden = true; $('#spDone').hidden = false; fanfare(); celebrate(cols, '#fff');
+      $('#spSkip').hidden = true; $('#spDone').hidden = false; fanfare(); celebrate(cols, '#fff'); speak($('#spImg'), null, 'cheer', []);
       try { await commit(); } catch (e) { toast('寫入失敗：' + e.message); }
     };
     $('#spSkip').onclick = finish;
@@ -854,7 +916,9 @@ function startHost() {
     $('#stT').textContent = n; $('#stTb').style.setProperty('--p', n ? 1 : 0);
     const ready = GAMES.filter(g => g.status === 'ready').length;
     $('#stG').innerHTML = `${ready}<small>/ ${GAMES.length}</small>`; $('#stGb').style.setProperty('--p', ready / GAMES.length);
-    speak($('#hImg'), $('#hBub'), live ? 'wait' : 'idle', live ? [`遊戲進行中：`, live.zh] : claimed < list.length || !list.length ? ['大家掃 QR code', '點自己的名字報到！'] : ['全員到齊！', '分隊後就可以開始']);
+    const full = list.length && claimed >= list.length;
+    speak($('#hImg'), $('#hBub'), live ? 'talk' : full ? 'clap' : 'point', live ? [`遊戲進行中：`, live.zh] : full ? ['全員到齊！', '分隊後就可以開始'] : ['大家掃 QR code', '點自己的名字報到！']);
+    actor($('#scImg')).play('trophy');
     ring.update();
     // 分隊
     const by = Array.from({ length: n }, () => []), none = [];
@@ -913,7 +977,7 @@ function startHost() {
 /* ===================== SECTION 19 START · 參加者邏輯 ===================== */
 function startPlayer() {
   $('#play').hidden = false; $('#hudClaim').hidden = true;
-  let picking = null, going = false, lastLive = undefined;
+  let picking = null, going = false, lastLive = undefined, greeted = false;
   $('#search').oninput = () => render();
   $('#names').onclick = e => { const b = e.target.closest('.nb'); if (!b || b.disabled) return; picking = b.dataset.id; $('#cfName').textContent = (L.roster || {})[picking]?.name || ''; $('#confirm').hidden = false; unlockAudio(); };
   $('#cfNo').onclick = () => { $('#confirm').hidden = true; picking = null; };
@@ -935,7 +999,7 @@ function startPlayer() {
       const q = $('#search').value.trim().toLowerCase(), list = roster().filter(p => !q || p.name.toLowerCase().includes(q));
       $('#names').innerHTML = list.length ? list.map(p => `<button class="nb" type="button" data-id="${p.id}" ${p.uid ? 'disabled' : ''}>${esc(p.name)}${p.uid ? '<small>已報到</small>' : ''}</button>`).join('')
         : `<p class="empty">${roster().length ? '找不到這個名字' : '主持人還沒建立名單，請稍等'}</p>`;
-      speak($('#pImg'), $('#pBub'), 'idle', ['歡迎！', '點自己的名字報到']);
+      if (!greeted) { greeted = true; speak($('#pImg'), $('#pBub'), 'wave', ['歡迎！', '點自己的名字報到'], { lock: 1300, then: 'idle' }); } else speak($('#pImg'), $('#pBub'), 'idle', ['歡迎！', '點自己的名字報到']);
       return;
     }
     $('#meName').textContent = me.name;
@@ -946,7 +1010,7 @@ function startPlayer() {
     if (live) $('#goBtn').onclick = () => goTo(live);
     teamBars($('#ptBars'), me.team);
     $('#myPts').textContent = `我的分數 ${pts(id)}`;
-    speak($('#pImg'), $('#pBub'), live ? 'wait' : 'idle', live ? ['遊戲開始囉！'] : me.team != null ? [`你是${tName(me.team)}！`, '等待遊戲開始'] : ['報到完成！']);
+    speak($('#pImg'), $('#pBub'), live ? 'go' : me.team != null ? 'cheer' : 'thumb', live ? ['遊戲開始囉！'] : me.team != null ? [`你是${tName(me.team)}！`, '等待遊戲開始'] : ['報到完成！']);
     // 主持人一開始遊戲就自動跳過去（第一次載入時若遊戲已在進行，也會跳）
     const lv = L.live?.at || null;
     if (live && live.status === 'ready' && lv !== lastLive) { lastLive = lv; goTo(live); }
@@ -954,7 +1018,7 @@ function startPlayer() {
   }
   function goTo(g) {
     if (going) return; going = true;
-    $('#goT').textContent = g.en; $('#goZh').textContent = g.zh; accent(g.color); $('#goSplash').hidden = false; fanfare();
+    $('#goT').textContent = g.en; $('#goZh').textContent = g.zh; accent(g.color); $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []);
     setTimeout(() => { location.href = goUrl(g, false); }, 1400);
   }
   return render;
@@ -962,11 +1026,6 @@ function startPlayer() {
 /* ===================== SECTION 19 END ===================== */
 
 /* ===================== SECTION 20 START · 主持人人物對話 + 開場 + 啟動 ===================== */
-function speak(img, bubble, mood, lines) {
-  if (img.dataset.m !== mood) { img.dataset.m = mood; img.src = CHAR[mood] || CHAR.idle; img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap'); }
-  const txt = lines.join('\n'); if (bubble._t === txt) return; bubble._t = txt;
-  bubble.textContent = ''; lines.forEach((l, i) => { if (i) bubble.append(document.createElement('br')); bubble.append(l); });
-}
 $('#logo').append(giftIcon(2)); $('#brandTxt').textContent = EVENT.en;
 $('#introH').innerHTML = [...'Good '].map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`).join('') + `<em>${[...'Care.'].map((c, i) => `<span style="--i:${i + 5}">${c}</span>`).join('')}</em>`;
 GIFTS.forEach((rows, i) => { const c = giftIcon(3, rows); c.style.setProperty('--d', 400 + i * 110 + 'ms'); $('#introI').append(c); });
