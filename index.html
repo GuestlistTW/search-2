@@ -145,6 +145,7 @@ a.pill{color:inherit;text-decoration:none}
   <div class="r">
     <span class="pill hide-s" id="hudClaim">CHECK-IN <b>0/0</b></span>
     <span class="pill" id="hudLive">LOBBY</span>
+    <span class="hide-s" id="hnav" hidden style="display:contents"><a class="pill" href="#stage3">遊戲</a><a class="pill" href="#secJoin">報到</a><a class="pill" href="#secTeams">分隊</a><a class="pill" href="#secScore">排行</a></span>
     <button class="pill" id="soundBtn" type="button" aria-pressed="true">♪ ON</button>
     <button class="pill" id="setBtn" type="button" hidden>設定</button>
   </div>
@@ -178,28 +179,50 @@ a.pill{color:inherit;text-decoration:none}
 .scroll-hint i{width:2px;height:26px;background:linear-gradient(var(--c),transparent);animation:bob 1.8s var(--ease) infinite}
 @keyframes bob{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(8px);opacity:1}}
 /* 遊戲選單（色帶） */
-.gband{--band:#17143a;background:#17143a}
-.band-edge::before,.band-edge::after{content:'';position:absolute;left:0;right:0;height:12px;background:linear-gradient(90deg,var(--band) 50%,transparent 0) 0 0/24px 12px;z-index:1}
-.band-edge::before{top:-12px}.band-edge::after{bottom:-12px;background-position:12px 0}
-.gband .pat{position:absolute;inset:0;background:var(--pat) 0 0/80px 80px;image-rendering:pixelated;opacity:.05;pointer-events:none}
-.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-@media (max-width:1100px){.games{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.games{grid-template-columns:1fr}}
-.gcard{--gc:var(--c);padding:24px;display:flex;flex-direction:column;gap:12px;min-height:320px;transition:transform .4s var(--ease),border-color .3s,box-shadow .3s}
-.gcard:hover{transform:translateY(-4px)}
-.gcard .row1{display:flex;justify-content:space-between;align-items:center}
-.gcard .no{font:300 44px/1 var(--sans);color:var(--gc);letter-spacing:-.04em}
-.gcard h3{font:800 clamp(24px,2vw,32px)/1 var(--disp);letter-spacing:-.03em}
-.gcard .zh{font:700 17px var(--sans);color:var(--gc)}
-.gcard p{font:400 14px/1.6 var(--sans);color:#d9d5ee;flex:1}
-.badge{display:inline-flex;align-items:center;gap:6px;font:400 8px/1 var(--px);letter-spacing:.08em;padding:7px 9px;border-radius:6px;border:1px solid #ffffff2a;color:var(--mute)}
-.badge.ready{border-color:var(--gc);color:var(--gc)}
-.badge.on{background:var(--gc);border-color:var(--gc);color:#111;animation:blink 1s steps(2,start) infinite}
-.gcard.live{border-color:var(--gc);box-shadow:0 0 0 1px var(--gc),0 0 60px -10px var(--gc)}
-.gcard.soon{opacity:.55}
-.gcard.soon:hover{transform:none}
-.gcard .acts{display:flex;gap:8px;flex-wrap:wrap}
-.gcard .enter{--c:var(--gc);min-height:44px;padding:0 20px;font-size:14px}
+/* 遊戲選單：置中 3D 環形，左右切換（參考 weilee01.com 首頁） */
+.stage3{position:relative;height:100svh;min-height:620px;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.stage3.drag{cursor:grabbing}
+.big3{position:absolute;left:0;right:0;top:calc(50% - 140px);transform:translateY(-50%);font:800 clamp(72px,15vw,260px)/.9 var(--disp);letter-spacing:-.04em;white-space:nowrap;pointer-events:none;overflow:hidden}
+.big3 .mq{display:flex;width:max-content;color:transparent;-webkit-text-stroke:1.5px #ffffff3d;will-change:transform}
+.big3 span{display:inline-block;padding-right:.3em}
+.ringwrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1800px;padding:30px 0 300px}
+.ring3{position:relative;width:min(540px,58vw,calc((100svh - 380px) * 1.6));aspect-ratio:16/10;transform-style:preserve-3d}
+.c3{--cc:var(--c);position:absolute;inset:0;border-radius:18px;overflow:hidden;backface-visibility:hidden;border:1px solid #ffffff22;background:#120f28;box-shadow:0 40px 80px -30px #000;transition:box-shadow .5s}
+.c3.act{box-shadow:0 0 0 1px var(--cc),0 40px 120px -20px color-mix(in srgb,var(--cc) 60%,transparent)}
+.c3 .art{position:absolute;inset:0;background:radial-gradient(70% 90% at 75% 45%,color-mix(in srgb,var(--cc) 55%,transparent),transparent 70%),linear-gradient(150deg,#211c4a,#0b0a17 75%)}
+.c3 .art::before{content:'';position:absolute;inset:0;background:var(--pat) 0 0/56px 56px;image-rendering:pixelated;opacity:.09}
+.c3 .art::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(0,0,0,.85) .55px,transparent .9px);background-size:3px 3px;opacity:.5}
+.c3 .ico{position:absolute;right:7%;top:50%;transform:translateY(-50%);width:36%;z-index:1;filter:drop-shadow(0 0 28px color-mix(in srgb,var(--cc) 80%,transparent))}
+.c3 .ico canvas{width:100%!important;height:auto!important;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+@media (max-width:600px){#hnav{display:none!important}}
+.c3 .cno{position:absolute;left:7%;top:10%;z-index:1;font:300 clamp(40px,6vw,96px)/1 var(--sans);letter-spacing:-.05em;color:var(--cc)}
+.c3 .cti{position:absolute;left:7%;bottom:11%;z-index:1;font:800 clamp(18px,2.5vw,38px)/.95 var(--disp);letter-spacing:-.03em;max-width:56%}
+.c3 .cti small{display:block;font:700 clamp(12px,1.1vw,16px) var(--sans);color:var(--cc);margin-top:8px;letter-spacing:0}
+.c3 .tg{position:absolute;right:10px;top:10px;z-index:2;font:400 10px var(--mono);background:#000a;padding:4px 8px;border-radius:6px;backdrop-filter:blur(6px)}
+.c3.live .tg{background:var(--cc);color:#111;animation:blink 1s steps(2,start) infinite}
+.c3.soon .art{filter:saturate(.45) brightness(.75)}
+.c3.soon::after{content:'COMING SOON';position:absolute;left:0;right:0;bottom:0;z-index:2;font:400 9px/1 var(--px);letter-spacing:.14em;text-align:center;padding:9px;background:repeating-linear-gradient(45deg,#00000099 0 10px,#00000066 10px 20px);color:#ffffffb0}
+.info3{position:absolute;left:0;right:0;bottom:118px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:0 20px;pointer-events:none}
+.info3>*{pointer-events:auto}
+.info3 h2{font:600 clamp(32px,4vw,56px)/1.05 var(--disp);letter-spacing:-.02em}
+.info3 p{font:400 16px/1.55 var(--sans);color:#e4e1da;max-width:44ch;min-height:3em}
+.info3 .acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.nav3{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#ffffff0a;display:grid;place-items:center;font:400 18px var(--sans);transition:.3s var(--ease)}
+.nav3:hover{background:var(--c);color:#111;border-color:transparent}
+.scrub3{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:3;width:min(760px,86vw)}
+.ticks{display:flex;justify-content:space-between;position:relative;height:40px;align-items:flex-end}
+.ticks::before{content:'';position:absolute;left:0;right:0;bottom:6px;height:1px;background:var(--line)}
+.ticks button{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;font:400 7px/1 var(--px);color:var(--mute);letter-spacing:.04em;transition:color .3s}
+.ticks button i{width:1px;height:12px;background:currentColor;transition:height .4s var(--ease),background .3s}
+.ticks button.on{color:var(--txt)}.ticks button.on span{opacity:0}
+.ticks button.on i{height:22px;background:var(--c)}
+.ticks button:hover{color:var(--txt)}
+.knob3{position:absolute;bottom:2px;width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 16px var(--c);transform:translateX(-50%);transition:left .6s var(--ease)}
+.walker{position:absolute;bottom:7px;width:29px;height:67px;image-rendering:pixelated;pointer-events:none;transform:translateX(-50%)}
+.walker.flip{transform:translateX(-50%) scaleX(-1)}
+.hint3{position:absolute;right:28px;bottom:36px;font:400 8px var(--px);letter-spacing:.14em;color:var(--mute)}
+@media (max-width:760px){.ticks button span{display:none}.ringwrap{padding:56px 0 290px}.ring3{width:min(300px,64vw)}.big3{top:calc(50% - 120px)}.hint3{display:none}}
+@media (max-height:720px){.info3 p{display:none}.info3{bottom:96px}.ringwrap{padding-bottom:230px}}
 /* 分隊 */
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .tools select{background:#0006;border:1px solid var(--line);border-radius:99px;padding:9px 14px;font:400 13px var(--mono);color:var(--txt)}
@@ -242,11 +265,24 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 @media (max-width:900px){.top,.board{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr}.hchar{position:relative;left:0;bottom:0}.sec{padding:80px 18px}}
 </style>
 <main id="host" hidden>
-  <section class="sec top">
+  <section class="stage3" id="stage3" aria-label="遊戲選單">
+    <div class="big3" aria-hidden="true"><div class="mq" id="big3"><span></span><span></span><span></span><span></span></div></div>
+    <div class="ringwrap"><div class="ring3" id="ring3"></div></div>
+    <div class="info3">
+      <span class="k" id="i3k"></span>
+      <h2 id="i3t"></h2>
+      <p id="i3p"></p>
+      <div class="acts"><button class="nav3" id="prev3" type="button" aria-label="上一個遊戲">←</button><span class="acts" id="i3a"></span><button class="nav3" id="next3" type="button" aria-label="下一個遊戲">→</button></div>
+    </div>
+    <nav class="scrub3" aria-label="遊戲列表"><div class="ticks" id="ticks"></div></nav>
+    <span class="hint3" aria-hidden="true">DRAG · ← → · SCROLL ↓</span>
+  </section>
+
+  <section class="sec top" id="secJoin">
     <div>
-      <div class="ch"><span>CH.00</span><b id="evtLine">LOBBY · 大廳</b></div>
+      <div class="ch"><span>CH.01</span><b id="evtLine">CHECK-IN · 報到</b></div>
       <h1 class="hero" id="heroT">Party<br><em>Hub.</em></h1>
-      <p class="sub">手機掃 QR code，點自己的名字報到。全部到齊後分隊，再從下面選一個遊戲開始。</p>
+      <p class="sub">手機掃 QR code，點自己的名字報到。全部到齊後分隊，再回到最上面選一個遊戲開始。</p>
     </div>
     <div class="top-r">
       <div class="glass qrcard"><div class="qr" id="qr"></div><div><div class="ghead"><b>JOIN</b></div><p class="sub" style="margin-top:8px;font-size:14px">掃描報到</p><code id="joinUrl"></code></div></div>
@@ -257,15 +293,9 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
       </div>
     </div>
     <div class="char hchar"><img id="hImg" alt="主持人"><div class="bubble"><small>HOST</small><span id="hBub"></span></div></div>
-    <div class="scroll-hint" aria-hidden="true">SCROLL<i></i></div>
   </section>
 
-  <section class="sec gband band-edge" id="secGames">
-    <div class="pat"></div>
-    <div class="ch"><span>CH.01</span><b>GAMES · 遊戲</b></div>
-    <div class="sec-h"><h2>Choose a<br><em>Game.</em></h2><p class="sub" style="margin:0">按「開始」後，所有人的手機會自動跳到那個遊戲。</p></div>
-    <div class="games" id="games"></div>
-  </section>
+
 
   <section class="sec" id="secTeams">
     <div class="ch"><span>CH.02</span><b>TEAMS · 分隊</b></div>
@@ -379,7 +409,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
   <section class="dsec">
     <h3>參加名單</h3>
     <textarea id="rosterIn" placeholder="一行一個名字，可以直接從 Excel 整欄複製貼上"></textarea>
-    <div class="row"><button class="pill" id="rosterBtn" type="button">套用名單</button><span class="mono" id="rosterMsg"></span></div>
+    <div class="row"><button class="pill" id="rosterBtn" type="button">套用名單</button><button class="pill" id="rosterDef" type="button">填入內建名單</button><span class="mono" id="rosterMsg"></span></div>
     <p>套用時：已經報到的人會保留報到狀態和隊伍；名單裡刪掉的人會被移除。名字重複會自動加上編號。</p>
   </section>
   <section class="dsec">
@@ -433,6 +463,44 @@ const GAMES = [
   { id: 'game4', no: '04', file: 'game4.html', en: 'Game Four', zh: '遊戲 4（待定）', desc: '預留的遊戲位置，已接好大廳的名單、分隊和計分。', status: 'soon', color: '#ffd23f', icon: 6 },
   { id: 'game5', no: '05', file: 'game5.html', en: 'Game Five', zh: '遊戲 5（待定）', desc: '預留的遊戲位置，已接好大廳的名單、分隊和計分。', status: 'soon', color: '#ff8fc7', icon: 5 },
 ];
+// 內建名單：主持人第一次打開大廳、而且資料庫還沒有名單時，會自動寫入（之後在「設定」改）
+const DEFAULT_ROSTER = `林妙玉
+吳靜婷
+陳家祈
+顧晨馨
+邱馨儀
+黃泓勳
+周姝彣
+張庭珊
+簡意慧
+李翊瑄
+李佳淳
+陳新屏
+楊筱筠
+盧語璇
+謝昶明
+詹琇竹
+江翰屏
+蔡揚璽
+翁培文
+劉仲元
+郭其融
+謝羽宸
+羅彩鳳
+李雪梅
+陳玉屏
+李靜宜
+陳怡伶
+陳嬿伊
+李妍慧
+許智評
+徐純慧
+陳文嬛
+孫郁婷
+涂宇萱
+李佩盈
+陳旻萱
+楊智凱`;
 const TEAM_COLORS = ['#ff5e7a', '#5ee7ff', '#ffd23f', '#5fd38d', '#9b8cff', '#ff8a3d', '#ff8fc7', '#4f7cff'];
 const TEAM_NAMES = ['紅隊', '藍隊', '黃隊', '綠隊', '紫隊', '橘隊', '粉隊', '靛隊'];
 /* ===================== SECTION 11 END ===================== */
@@ -679,6 +747,63 @@ function teamBars(el, mine) {
 /* ===================== SECTION 17 END ===================== */
 
 /* ===================== SECTION 18 START · 主持人邏輯 ===================== */
+// ---- 遊戲選單：3D 環形（拖曳、左右鍵、點刻度、← → 按鈕都可以切換） ----
+function carousel() {
+  const n = GAMES.length, step = 360 / n, ringEl = $('#ring3'), stage = $('#stage3');
+  ringEl.innerHTML = GAMES.map((g, i) => `<div class="c3${g.status !== 'ready' ? ' soon' : ''}" data-i="${i}" style="--cc:${g.color}"><div class="art"></div><div class="ico" data-icon="${g.icon}"></div><span class="cno">${esc(g.no)}</span><div class="cti">${esc(g.en)}<small>${esc(g.zh)}</small></div><span class="tg"></span></div>`).join('');
+  $$('#ring3 .ico').forEach(s => { const c = giftIcon(10, GIFTS[+s.dataset.icon % GIFTS.length]); c.classList.remove('px'); s.append(c); });
+  $('#ticks').innerHTML = GAMES.map((g, i) => `<button type="button" data-i="${i}"><span>${esc(g.en.toUpperCase())}</span><i></i></button>`).join('') + '<span class="knob3" id="knob3"></span>';
+  marquee($('#big3'));
+  const walk = walker($('#ticks')), cards = $$('#ring3 .c3'), ticks = $$('#ticks button');
+  const liveIdx = GAMES.findIndex(g => g.id === L.live?.game);
+  let ang = -Math.max(0, liveIdx) * step, target = ang, active = -1, R = 0, drag = null;
+  const measure = () => { const W = ringEl.offsetWidth; R = W / 2 / Math.tan(Math.PI / n) + W * .16; const b = ticks[active]; if (b) { $('#knob3').style.left = b.offsetLeft + b.offsetWidth / 2 + 'px'; walk(b.offsetLeft + b.offsetWidth / 2); } };
+  const info = () => {
+    const g = GAMES[active], on = L.live?.game === g.id, soon = g.status !== 'ready';
+    $('#i3k').textContent = `${g.no} / ${pad(n - 1)} · ${on ? 'LIVE NOW' : soon ? 'COMING SOON' : 'READY'}`;
+    $('#i3p').textContent = `${g.zh} · ${g.desc}`;
+    $('#i3a').innerHTML = on ? `<button class="enter" type="button" data-a="enter" data-g="${g.id}">回到遊戲 ↗</button><button class="enter ghost" type="button" data-a="end" data-g="${g.id}">結束遊戲</button>`
+      : soon ? `<button class="enter" type="button" disabled>即將推出</button><button class="enter ghost" type="button" data-a="enter" data-g="${g.id}">預覽 ↗</button>`
+      : `<button class="enter" type="button" data-a="start" data-g="${g.id}">開始遊戲 ↗</button>`;
+    cards.forEach((c, j) => { const gg = GAMES[j], live = L.live?.game === gg.id; c.classList.toggle('live', live); $('.tg', c).textContent = live ? 'LIVE' : `${gg.no} · ${gg.status === 'ready' ? 'READY' : 'SOON'}`; });
+  };
+  const setActive = i => {
+    if (i === active) return; active = i; const g = GAMES[i];
+    accent(g.color);
+    cards.forEach((c, j) => c.classList.toggle('act', j === i));
+    scramble($$('#big3 span'), g.en.toUpperCase()); scramble($('#i3t'), g.en);
+    ticks.forEach((b, j) => b.classList.toggle('on', j === i));
+    measure(); info();
+    const r = cards[i].getBoundingClientRect(); if (r.width) spark(r.left + r.width / 2, r.top + 12, g.color, 8);
+    beep(700, .04, 'square', .03);
+  };
+  const toIndex = i => { const cur = Math.round(-target / step); let d = ((i - cur) % n + n) % n; if (d > n / 2) d -= n; target -= d * step; };
+  const snap = () => { target = Math.round(target / step) * step; };
+  (function loop() {
+    ang += (target - ang) * .08;
+    ringEl.style.transform = `translateZ(${-R}px) rotateX(-6deg) rotateY(${ang}deg)`;
+    cards.forEach((c, i) => { const a = i * step, d = (((a + ang) % 360) + 540) % 360 - 180, k = Math.abs(d) / 180;
+      c.style.transform = `rotateY(${a}deg) translateZ(${R}px)`; c.style.filter = `brightness(${1 - k * .75}) saturate(${1 - k * .6})`; });
+    setActive((((Math.round(-ang / step)) % n) + n) % n);
+    requestAnimationFrame(loop);
+  })();
+  // 拖曳（滑鼠或手指，左右拖）
+  stage.addEventListener('pointerdown', e => { if (e.target.closest('button,a')) return; drag = { x: e.clientX, t: target, moved: 0, touch: e.pointerType !== 'mouse' }; stage.classList.add('drag'); try { stage.setPointerCapture(e.pointerId); } catch {} });
+  stage.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); drag.dx = dx; target = drag.t + (drag.touch ? Math.max(-step * .5, Math.min(step * .5, dx * .3)) : dx * .25); });
+  stage.addEventListener('pointerup', e => { stage.classList.remove('drag'); const was = drag; drag = null; if (!was) return;
+    if (was.touch && was.moved > 24) { target = Math.round(was.t / step) * step - Math.sign(-was.dx) * step; return; }
+    snap();
+    if (was.moved < 5) { const c = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.classList?.contains('c3')); if (c && +c.dataset.i !== active) toIndex(+c.dataset.i); } });
+  // 觸控板左右滑
+  stage.addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); target -= e.deltaX * .12; clearTimeout(stage._w); stage._w = setTimeout(snap, 160); }, { passive: false });
+  addEventListener('keydown', e => { if (!$('#drawer').hidden || e.target.closest('input,textarea,select')) return; if (e.key === 'ArrowRight') target -= step; if (e.key === 'ArrowLeft') target += step; });
+  $('#prev3').onclick = () => { target += step; }; $('#next3').onclick = () => { target -= step; };
+  $('#ticks').onclick = e => { const b = e.target.closest('button'); if (b) toIndex(+b.dataset.i); };
+  new ResizeObserver(measure).observe(ringEl);
+  measure();
+  return { update: () => { if (active >= 0) info(); } };
+}
+
 function startHost() {
   $('#host').hidden = false; $('#setBtn').hidden = false;
   const joinUrl = location.origin + location.pathname + (DEMO ? '?demo' : '');
@@ -688,8 +813,10 @@ function startHost() {
   $('#tCount').value = '4';
   let moving = null;
 
-  // 遊戲卡片
-  $('#games').onclick = e => {
+  $('#hnav').hidden = false; $('#hnav').style.display = 'contents';
+  const ring = carousel();
+  // 遊戲按鈕（開始 / 回到遊戲 / 結束 / 預覽）
+  $('#i3a').onclick = e => {
     const b = e.target.closest('button[data-a]'); if (!b) return; const g = gameOf(b.dataset.g);
     if (b.dataset.a === 'start') {
       if (L.live?.game && L.live.game !== g.id) return toast(`「${gameOf(L.live.game)?.zh}」還在進行，先按「結束」`);
@@ -723,7 +850,6 @@ function startHost() {
 
   function render() {
     const list = roster(), n = tCount(), claimed = list.filter(p => p.uid).length, live = gameOf(L.live?.game);
-    accent(live ? live.color : '#ff8a3d');
     $('#hudClaim').innerHTML = `CHECK-IN <b>${claimed}/${list.length}</b>`;
     $('#hudLive').textContent = live ? `LIVE · ${live.en.toUpperCase()}` : 'LOBBY';
     $('#stC').innerHTML = `${claimed}<small>/ ${list.length}</small>`; $('#stCb').style.setProperty('--p', list.length ? claimed / list.length : 0);
@@ -731,16 +857,7 @@ function startHost() {
     const ready = GAMES.filter(g => g.status === 'ready').length;
     $('#stG').innerHTML = `${ready}<small>/ ${GAMES.length}</small>`; $('#stGb').style.setProperty('--p', ready / GAMES.length);
     speak($('#hImg'), $('#hBub'), live ? 'wait' : 'idle', live ? [`遊戲進行中：`, live.zh] : claimed < list.length || !list.length ? ['大家掃 QR code', '點自己的名字報到！'] : ['全員到齊！', '分隊後就可以開始']);
-    // 遊戲卡片
-    $('#games').innerHTML = GAMES.map((g, i) => {
-      const on = L.live?.game === g.id, soon = g.status !== 'ready';
-      return `<article class="glass gcard${on ? ' live' : ''}${soon ? ' soon' : ''}" style="--gc:${g.color}">
-        <div class="row1"><span class="no">${esc(g.no)}</span><span class="badge ${on ? 'on' : soon ? '' : 'ready'}">${on ? 'LIVE NOW' : soon ? 'COMING SOON' : 'READY'}</span></div>
-        <span data-icon="${g.icon}"></span><h3>${esc(g.en)}</h3><div class="zh">${esc(g.zh)}</div><p>${esc(g.desc)}</p>
-        <div class="acts">${on ? `<button class="enter" type="button" data-a="enter" data-g="${g.id}">回到遊戲 →</button><button class="enter ghost" type="button" data-a="end" data-g="${g.id}">結束遊戲</button>`
-          : soon ? `<button class="enter" type="button" disabled>即將推出</button><button class="enter ghost" type="button" data-a="enter" data-g="${g.id}">預覽 ↗</button>`
-          : `<button class="enter" type="button" data-a="start" data-g="${g.id}">開始 →</button>`}</div></article>`; }).join('');
-    $$('#games [data-icon]').forEach(s => s.replaceWith(giftIcon(3, GIFTS[+s.dataset.icon % GIFTS.length])));
+    ring.update();
     // 分隊
     const by = Array.from({ length: n }, () => []), none = [];
     list.forEach(p => (p.team != null && by[p.team] ? by[p.team] : none).push(p));
@@ -767,6 +884,7 @@ function startHost() {
     old.filter(p => String(p.uid || '').startsWith('bot_')).forEach(p => { next[p.id] = { name: p.name, o: 9000 + (p.o || 0), uid: p.uid, ...(p.team != null ? { team: p.team } : {}) }; uids[p.uid] = p.id; });
     api.update('lobby', { roster: next, uids }).then(() => { $('#rosterMsg').textContent = `已套用 ${names.length} 人`; toast(`名單已更新：${names.length} 人`); });
   };
+  $('#rosterDef').onclick = () => { $('#rosterIn').value = DEFAULT_ROSTER; $('#rosterMsg').textContent = '已填入，按「套用名單」才會生效'; };
   $('#tNameBtn').onclick = () => { const v = $('#tNames').value.split(/[,，、]/).map(s => s.trim()).filter(Boolean).slice(0, 8); api.set('lobby/teams/names', v).then(() => toast('隊名已更新')); };
   $('#plist').onclick = e => { const b = e.target.closest('.x'); if (!b) return;
     if (!b.classList.contains('armed')) { b.classList.add('armed'); b._t = b.textContent; b.textContent = '確定？'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = b._t; } }, 2500); return; }
@@ -873,6 +991,8 @@ function leaveIntro() {
       L = v || {};
       if (first) {
         first = false;
+        // 資料庫還沒有名單時，主持人第一次打開就自動寫入內建名單
+        if (IS_HOST && !L.roster && DEFAULT_ROSTER.trim()) { $('#rosterIn').value = DEFAULT_ROSTER; $('#rosterBtn').click(); }
         // 從遊戲回到大廳的人（網址帶 #back）直接進入，不用再看開場
         const back = location.hash === '#back';
         setTimeout(() => {
