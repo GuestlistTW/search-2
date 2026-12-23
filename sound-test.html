@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>試音 · 前奏猜歌</title>
+<!-- 音樂遊戲的試音頁：只用來確認 iPad 能不能順利播歌。不連資料庫，不影響其他遊戲。 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;600&family=Press+Start+2P&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* ===== SECTION 01 START · 樣式 ===== */
+:root{--bg:#100e22;--txt:#f5f3ee;--c:#5ee7ff;--dim:#f5f3eea8;--disp:'Unbounded','Noto Sans TC',sans-serif;--sans:'Inter','Noto Sans TC',sans-serif;--px:'Press Start 2P','Noto Sans TC',monospace}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:radial-gradient(60% 60% at 20% 0,#9b8cff40,transparent),radial-gradient(60% 60% at 90% 100%,#5ee7ff33,transparent),var(--bg);color:var(--txt);font-family:var(--sans);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+main{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2.6vh,28px);padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));text-align:center}
+h1{font:800 clamp(30px,5vw,60px)/1.2 var(--disp)}
+p{color:var(--dim);font-size:clamp(16px,1.7vw,21px);line-height:1.6}
+button{font:700 18px/1 var(--sans);color:var(--txt);cursor:pointer;touch-action:manipulation}
+.enter{min-height:62px;padding:0 34px;border:1px solid var(--c);border-radius:99px;background:var(--c);color:#111;box-shadow:0 0 40px -6px var(--c)}
+.ghost{min-height:52px;padding:0 24px;border:1px solid #ffffff40;border-radius:99px;background:#ffffff0d}
+button:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#num{font:400 clamp(80px,17vh,180px)/1 var(--px);color:var(--c);text-shadow:0 0 50px var(--c)}
+#wave{display:flex;align-items:center;gap:7px;height:clamp(60px,12vh,120px)}
+#wave i{width:9px;height:100%;border-radius:9px;background:linear-gradient(#5ee7ff,#9b8cff);transform:scaleY(.08)}
+#wave.on i{animation:w .7s ease-in-out infinite alternate}
+@keyframes w{to{transform:scaleY(1)}}
+#msg{min-height:1.6em;color:var(--txt);font-weight:700}
+/* 播放器：不可以用 display:none，會停止播放；要藏的時候移到螢幕外 */
+#pl{width:min(640px,90vw);aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000}
+#pl iframe{display:block;width:100%;height:100%;border:0}
+#pl.off{position:fixed;left:-3000px;top:0;width:640px}
+/* ===== SECTION 01 END ===== */
+</style>
+</head>
+<body>
+<!-- ===== SECTION 02 START · 畫面 ===== -->
+<main>
+  <h1 id="title">先試音</h1>
+  <p id="hint">請點影片中間的播放鍵</p>
+  <div id="pl"><div id="yt"></div></div>
+  <div id="num" hidden>20</div>
+  <div id="wave" hidden></div>
+  <p id="msg" role="status">載入中…</p>
+  <div class="row" id="ctl" hidden>
+    <button class="enter" id="play" type="button">播放 20 秒</button>
+    <button class="ghost" id="more" type="button" disabled>再聽 10 秒</button>
+    <button class="ghost" id="ans" type="button">看答案</button>
+    <button class="ghost" id="next" type="button">下一首</button>
+  </div>
+  <div class="row" id="ctl2" hidden>
+    <button class="ghost" id="show" type="button">顯示播放器</button>
+  </div>
+</main>
+<!-- ===== SECTION 02 END ===== -->
+<script>
+/* ===== SECTION 03 START · 試音程式 ===== */
+const SONGS = [   // v＝YouTube 影片代號，s＝從第幾秒開始
+  { v: 'bSfJMChy7TE', s: 0, t: '童話', a: '光良' },
+  { v: '6lbPgfKK7m4', s: 0, t: '朋友', a: '周華健' },
+  { v: 'IgvDMB5fR-8', s: 0, t: '月亮代表我的心', a: '鄧麗君' },
+  { v: 'R2s-H_crYkc', s: 0, t: '倔強', a: '五月天' }
+];
+const $ = s => document.querySelector(s);
+const say = t => { $('#msg').textContent = t; };
+let yt, i = 0, unlocked = false, on = false, stopAt = 0, last = -1, moved = 0;
+
+for (let k = 0; k < 22; k++) { const b = document.createElement('i'); b.style.animationDelay = -(k * 137 % 700) + 'ms'; $('#wave').append(b); }
+
+function idle() { on = false; $('#wave').classList.remove('on'); }
+function hidePlayer(h) { $('#pl').classList.toggle('off', h); $('#num').hidden = $('#wave').hidden = !h; $('#show').textContent = h ? '顯示播放器' : '藏起播放器'; }
+function song() {
+  idle(); stopAt = 0; $('#title').textContent = `第 ${i + 1} 首`; $('#hint').textContent = '聽前奏，猜歌名';
+  $('#num').textContent = 20; $('#play').disabled = false; $('#more').disabled = true; say('');
+}
+function run(sec, first) {
+  const s = SONGS[i];
+  stopAt = first ? s.s + sec : stopAt + sec;
+  on = true; last = -1; moved = Date.now();
+  $('#play').disabled = $('#more').disabled = true; $('#num').textContent = sec; say('載入音樂…');
+  if (first) yt.loadVideoById({ videoId: s.v, startSeconds: s.s }); else yt.playVideo();
+}
+// 依「歌曲真正播到第幾秒」倒數：緩衝或遇到廣告時，倒數會自己停下來等
+setInterval(() => {
+  if (!on || !yt.getCurrentTime) return;
+  const now = yt.getCurrentTime() || 0, playing = yt.getPlayerState() === 1;
+  // 剛換歌時，播放器可能還回報上一首的秒數，先不要理它
+  if (yt.getVideoData && (yt.getVideoData() || {}).video_id !== SONGS[i].v) return;
+  if (playing && now !== last) { if (last >= 0) { moved = Date.now(); say(''); $('#wave').classList.add('on'); } last = now; }
+  else if (Date.now() - moved > 4000) { $('#wave').classList.remove('on'); say('音樂還沒開始：可能是廣告或網路慢，可按「顯示播放器」查看'); }
+  const left = stopAt - now;
+  if (last >= 0) $('#num').textContent = Math.max(0, Math.min(99, Math.ceil(left)));
+  if (last >= 0 && left <= 0.05) { yt.pauseVideo(); idle(); $('#num').textContent = 0; $('#play').disabled = $('#more').disabled = false; say('時間到，音樂停止'); }
+}, 100);
+
+$('#play').onclick = () => run(20, true);
+$('#more').onclick = () => run(10, false);
+$('#ans').onclick = () => { $('#title').textContent = SONGS[i].t; $('#hint').textContent = SONGS[i].a; };
+$('#next').onclick = () => { yt.pauseVideo(); i = (i + 1) % SONGS.length; song(); };
+$('#show').onclick = () => hidePlayer(!$('#pl').classList.contains('off'));
+
+window.onYouTubeIframeAPIReady = () => {
+  yt = new YT.Player('yt', {
+    width: 640, height: 360, videoId: SONGS[0].v,
+    playerVars: { playsinline: 1, rel: 0, controls: 1, origin: location.origin },
+    events: {
+      onReady: () => say(''),
+      onStateChange: e => {
+        if (unlocked || e.data !== 1) return;
+        unlocked = true;                       // iPad 規定第一次要親手點，之後就能由按鈕控制
+        setTimeout(() => { yt.pauseVideo(); hidePlayer(true); $('#ctl').hidden = $('#ctl2').hidden = false; song(); say('試音成功'); }, 3000);
+        say('有聽到聲音嗎？');
+      },
+      onError: e => { idle(); $('#play').disabled = false; say(`這首不能播（代碼 ${e.data}），請按「下一首」`); if (!unlocked) { unlocked = true; $('#ctl').hidden = $('#ctl2').hidden = false; } }
+    }
+  });
+};
+const sc = document.createElement('script');
+sc.src = 'https://www.youtube.com/iframe_api';
+sc.onerror = () => say('連不上 YouTube，請檢查網路');
+document.head.append(sc);
+/* ===== SECTION 03 END ===== */
+</script>
+</body>
+</html>
