@@ -23,7 +23,7 @@
 <style>
 /* ===================== SECTION 01 START · 基本設定 / 顏色 / 字體 ===================== */
 :root{
-  --bg:#0b0a17; --bg2:#13112a; --txt:#f5f3ee; --mute:#a9a4c4; --line:#ffffff1c;
+  --bg:#100e22; --bg2:#1d1942; --txt:#f5f3ee; --mute:#bdb8d8; --line:#ffffff1c;
   --c:#ff8a3d;            /* 目前禮物的主色（會隨禮物變色） */
   --c2:#9b8cff; --cyan:#5ee7ff;
   --disp:'Unbounded','Noto Sans TC',sans-serif; --sans:'Inter','Noto Sans TC',sans-serif;
@@ -43,9 +43,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 
 /* ===================== SECTION 02 START · 背景（光暈、格線、顆粒、網點） ===================== */
 .amb{position:fixed;inset:0;z-index:0;pointer-events:none;background:
-  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 26%,transparent),transparent 70%),
-  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 30%,transparent),transparent 65%),
-  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 14%,transparent),transparent 65%),
+  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 44%,transparent),transparent 72%),
+  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 46%,transparent),transparent 68%),
+  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 30%,transparent),transparent 68%),
   linear-gradient(180deg,var(--bg2),var(--bg));transition:background 1.2s}
 .amb::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(80% 70% at 50% 45%,#000,transparent)}
 .amb::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000000a 2px 3px)}
@@ -148,11 +148,11 @@ a.pill{color:inherit;text-decoration:none}
 
 <!-- ===================== SECTION 07 START · HUD 上方列 ===================== -->
 <header class="hud">
-  <div class="brand"><span id="logo"></span><b id="brandTxt">GOOD CARE</b><span class="hide-s">· PARTY</span><span class="live hide-s" id="liveTag">LIVE</span></div>
+  <div class="brand"><span id="logo"></span><b id="brandTxt">GOOD CARE</b></div>
   <div class="r">
-    <span class="pill hide-s" id="hudClaim">CHECK-IN <b>0/0</b></span>
+    <span class="pill hide-s" id="hudClaim"></span>
     <span class="pill" id="hudLive"></span>
-    <span class="hide-s" id="hnav" hidden style="display:contents"><a class="pill" href="#stage3">遊戲</a><a class="pill" href="#secJoin">報到</a><a class="pill" href="#secTeams">分隊</a><a class="pill" href="#secScore">排行</a></span>
+    <span id="hnav" hidden style="display:contents"><button class="pill" type="button" data-v="stage3">遊戲</button><button class="pill" type="button" data-v="secJoin">報到</button><button class="pill" type="button" data-v="secTeams">分隊</button><button class="pill" type="button" data-v="secScore">排行</button></span>
     <button class="pill" id="soundBtn" type="button" aria-pressed="true">♪ ON</button>
     <button class="pill" id="setBtn" type="button" hidden>設定</button>
   </div>
@@ -168,20 +168,32 @@ a.pill{color:inherit;text-decoration:none}
 .sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
 .sec-h h2{font:800 clamp(34px,4.4vw,72px)/.95 var(--disp);letter-spacing:-.04em}
 .sec-h h2 em{font-style:normal;color:var(--c)}
-/* 首屏 */
-.top{min-height:100svh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4vw;align-items:center;padding-top:90px}
+/* 四個分頁：遊戲 / 報到 / 分隊 / 排行，一次顯示一頁 */
+#host>.sec{min-height:100svh;padding:96px 5vw 40px;display:flex;flex-direction:column}
+#hnav .pill{font:700 16px var(--sans);padding:9px 20px}
+#hnav .pill.on{background:var(--c);color:#111;border-color:transparent;box-shadow:0 0 26px -6px var(--c)}
+/* 報到：左邊所有人的名字，報到的人會亮；右邊大 QR code */
+#host>.top{display:grid;grid-template-columns:minmax(0,1fr) min(29vw,calc(100svh - 330px));gap:4vw;align-items:start}
+.jh{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:24px}
+.jh .hero{font-size:clamp(44px,5.6vw,108px);line-height:.95;white-space:nowrap}
+.jh .num{font:800 clamp(34px,3.6vw,68px)/1 var(--disp)}
+.jh .num small{font:700 clamp(15px,1.2vw,21px) var(--sans);color:var(--txt)}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(82px,7.6vw,148px),1fr));gap:clamp(6px,1.1vh,12px)}
+.seat{--tc:var(--c);min-height:clamp(38px,6.7vh,70px);display:grid;place-items:center;border-radius:12px;border:1px solid #ffffff24;background:#ffffff0a;color:#bdb8d8;font:700 clamp(15px,1.4vw,25px)/1.1 var(--sans);text-align:center}
+.seat.in{background:var(--tc);border-color:var(--tc);color:#111;font-weight:900;box-shadow:0 0 26px -6px var(--tc);animation:pop .45s var(--ease)}
+.qrcard h3{font:900 clamp(24px,2.3vw,42px)/1.2 var(--sans)}
 .hero{font:800 clamp(64px,10vw,190px)/.86 var(--disp);letter-spacing:-.05em;text-shadow:0 10px 60px #0008}
 .hero em{font-style:normal;color:var(--c);text-shadow:0 0 50px color-mix(in srgb,var(--c) 60%,transparent)}
 .sub{font:400 clamp(15px,1.25vw,19px)/1.6 var(--sans);color:#e8e5f5;max-width:36ch;margin-top:20px}
 .top-r{display:flex;flex-direction:column;gap:14px}
-.qrcard{display:flex;gap:18px;align-items:center;padding:18px}
-.qr{background:var(--txt);padding:10px;border-radius:10px;flex:none;color:#141311;font:400 11px var(--mono);word-break:break-all;max-width:220px}
-.qr img,.qr canvas{display:block;width:clamp(120px,10vw,170px)!important;height:auto!important;image-rendering:pixelated}
+.qrcard{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;padding:22px}
+.qr{background:var(--txt);padding:10px;border-radius:10px;flex:none;color:#141311;font:400 11px var(--mono);word-break:break-all;width:100%}
+.qr img,.qr canvas{display:block;width:100%!important;height:auto!important;image-rendering:pixelated}
 .qrcard code{font:400 12px var(--mono);color:var(--c);word-break:break-all}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .stat{padding:16px;display:flex;flex-direction:column;gap:10px}
 .stat .num{font-size:clamp(30px,3vw,52px)}
-.hchar{position:absolute;left:6vw;bottom:30px;--h:clamp(150px,24vh,250px);z-index:3}
+.hchar{position:absolute;right:calc(min(29vw,100svh - 330px) + 2vw);bottom:14px;--h:clamp(140px,21vh,230px);z-index:3}
 .scroll-hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;font:400 8px var(--px);letter-spacing:.2em;color:var(--mute)}
 .scroll-hint i{width:2px;height:26px;background:linear-gradient(var(--c),transparent);animation:bob 1.8s var(--ease) infinite}
 @keyframes bob{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(8px);opacity:1}}
@@ -192,8 +204,8 @@ a.pill{color:inherit;text-decoration:none}
 .big3{position:absolute;left:0;right:0;top:calc(50% - 140px);transform:translateY(-50%);font:800 clamp(72px,15vw,260px)/.9 var(--disp);letter-spacing:-.04em;white-space:nowrap;pointer-events:none;overflow:hidden}
 .big3 .mq{display:flex;width:max-content;color:transparent;-webkit-text-stroke:1.5px #ffffff3d;will-change:transform}
 .big3 span{display:inline-block;padding-right:.3em}
-.ringwrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1800px;padding:30px 0 300px}
-.ring3{position:relative;width:min(540px,58vw,calc((100svh - 380px) * 1.6));aspect-ratio:16/10;transform-style:preserve-3d}
+.ringwrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1800px;padding:62px 0 290px}
+.ring3{position:relative;width:min(860px,46vw,calc((100svh - 410px) * 1.6));aspect-ratio:16/10;transform-style:preserve-3d}
 .c3{--cc:var(--c);position:absolute;inset:0;border-radius:18px;overflow:hidden;backface-visibility:hidden;border:1px solid #ffffff22;background:#120f28;box-shadow:0 40px 80px -30px #000;transition:box-shadow .5s}
 .c3.act{box-shadow:0 0 0 1px var(--cc),0 40px 120px -20px color-mix(in srgb,var(--cc) 60%,transparent)}
 .c3 .art{position:absolute;inset:0;background:radial-gradient(70% 90% at 75% 45%,color-mix(in srgb,var(--cc) 55%,transparent),transparent 70%),linear-gradient(150deg,#211c4a,#0b0a17 75%)}
@@ -201,14 +213,15 @@ a.pill{color:inherit;text-decoration:none}
 .c3 .art::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(0,0,0,.85) .55px,transparent .9px);background-size:3px 3px;opacity:.5}
 .c3 .ico{position:absolute;right:7%;top:50%;transform:translateY(-50%);width:36%;z-index:1;filter:drop-shadow(0 0 28px color-mix(in srgb,var(--cc) 80%,transparent))}
 .c3 .ico canvas{width:100%!important;height:auto!important;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
-@media (max-width:600px){#hnav{display:none!important}}
+@media (max-width:600px){#hnav .pill{padding:7px 9px;font-size:13px}.brand b{display:none}}
+.c3.soon .ico{opacity:.55}
 .c3 .cno{position:absolute;left:7%;top:10%;z-index:1;font:300 clamp(40px,6vw,96px)/1 var(--sans);letter-spacing:-.05em;color:var(--cc)}
 .c3 .cti{position:absolute;left:7%;bottom:11%;z-index:1;font:800 clamp(18px,2.5vw,38px)/.95 var(--disp);letter-spacing:-.03em;max-width:56%}
 .c3 .cti small{display:block;font:700 clamp(12px,1.1vw,16px) var(--sans);color:var(--cc);margin-top:8px;letter-spacing:0}
 .c3 .tg{position:absolute;right:10px;top:10px;z-index:2;font:400 10px var(--mono);background:#000a;padding:4px 8px;border-radius:6px;backdrop-filter:blur(6px)}
 .c3.live .tg{background:var(--cc);color:#111;animation:blink 1s steps(2,start) infinite}
 .c3.soon .art{filter:saturate(.45) brightness(.75)}
-.c3.soon::after{content:'COMING SOON';position:absolute;left:0;right:0;bottom:0;z-index:2;font:400 9px/1 var(--px);letter-spacing:.14em;text-align:center;padding:9px;background:repeating-linear-gradient(45deg,#00000099 0 10px,#00000066 10px 20px);color:#ffffffb0}
+.c3.soon::after{content:'準備中';position:absolute;left:0;right:0;bottom:0;z-index:2;font:700 14px/1 var(--sans);text-align:center;padding:10px;background:repeating-linear-gradient(45deg,#00000099 0 10px,#00000066 10px 20px);color:#ffffffb0}
 .info3{position:absolute;left:0;right:0;bottom:118px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:0 20px;pointer-events:none}
 .info3>*{pointer-events:auto}
 .info3 h2{font:600 clamp(32px,4vw,56px)/1.05 var(--disp);letter-spacing:-.02em}
@@ -233,32 +246,35 @@ a.pill{color:inherit;text-decoration:none}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .tools select{background:#0006;border:1px solid var(--line);border-radius:99px;padding:9px 14px;font:400 13px var(--mono);color:var(--txt)}
 .tools label{display:flex;gap:6px;align-items:center;font:400 13px var(--sans);color:var(--mute)}
-.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.teams{flex:1;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:16px}
 .team{--tc:#fff;padding:0;overflow:hidden;display:flex;flex-direction:column}
-.team-h{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px 10px;border-top:4px solid var(--tc)}
-.team-h b{font:800 20px var(--disp);color:var(--tc)}
-.team-h span{font:400 11px var(--mono);color:var(--mute)}
-.mems{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 16px}
-.m{border:1px solid #ffffff22;border-radius:99px;padding:6px 11px;font:600 14px var(--sans);background:#ffffff08;transition:.2s}
+.team,.st{background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 40%,#14112c),color-mix(in srgb,var(--tc) 12%,#14112c));border-color:color-mix(in srgb,var(--tc) 55%,transparent)}
+.team-h{display:flex;justify-content:space-between;align-items:baseline;padding:18px 20px 14px;border-top:6px solid var(--tc)}
+.team-h b{font:900 clamp(26px,2.5vw,46px)/1.1 var(--sans);color:var(--tc);text-shadow:0 0 30px color-mix(in srgb,var(--tc) 55%,transparent)}
+.team-h span{font:700 17px var(--sans);color:var(--txt)}
+.mems{display:flex;flex-wrap:wrap;gap:9px;padding:0 18px 20px;align-content:flex-start}
+.m{border:1px solid #ffffff30;border-radius:99px;padding:7px 14px;font:700 15px var(--sans);background:#0b0a1766;transition:.2s}
+.team .m,.st .m{font-size:clamp(17px,1.6vw,28px)}
 button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%,transparent)}
-.m.off{opacity:.4;font-weight:400}
+.m.off{opacity:.62;font-weight:500}
 .m.me{background:var(--tc);color:#111;border-color:var(--tc)}
 .noteam{margin-top:14px}
 /* 排行榜 */
-.board{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+.board{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+#tbars{display:flex;flex-direction:column;gap:20px}
 .tb{padding:20px;display:flex;flex-direction:column;gap:14px}
-.trow{display:grid;grid-template-columns:90px minmax(0,1fr) 70px auto;gap:12px;align-items:center}
-.trow b{font:800 16px var(--disp);color:var(--tc)}
-.track{height:14px;border-radius:99px;background:#ffffff10;overflow:hidden}
+.trow{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr) minmax(60px,auto) auto;gap:16px;align-items:center}
+.trow b{font:900 clamp(20px,1.8vw,32px) var(--sans);color:var(--tc)}
+.track{height:clamp(18px,2.6vh,28px);border-radius:99px;background:#ffffff10;overflow:hidden}
 .track i{display:block;height:100%;width:var(--w,0%);background:var(--tc);box-shadow:0 0 16px var(--tc);border-radius:99px;transition:width .8s var(--ease)}
-.trow .pts{font:300 28px/1 var(--sans);text-align:right;font-variant-numeric:tabular-nums}
+.trow .pts{font:800 clamp(28px,2.8vw,52px)/1 var(--disp);text-align:right;font-variant-numeric:tabular-nums}
 .adj{display:flex;gap:4px}
 .adj button{border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:500 12px var(--mono);color:var(--mute)}
 .adj button:hover{border-color:var(--tc);color:var(--txt)}
 .ind{padding:20px}
-.ind ol{list-style:none;display:flex;flex-direction:column;margin-top:12px}
-.ind li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff10;font:600 15px var(--sans)}
-.ind li span{font:300 18px var(--sans);font-variant-numeric:tabular-nums}
+.ind ol{list-style:none;display:flex;flex-direction:column;margin-top:8px}
+.ind li{display:flex;justify-content:space-between;gap:10px;padding:clamp(2px,.75vh,9px) 0;border-bottom:1px solid #ffffff10;font:700 clamp(16px,min(1.4vw,2.7vh),24px)/1.35 var(--sans)}
+.ind li span{font:800 1em var(--disp);font-variant-numeric:tabular-nums}
 .ind li small{font:400 11px var(--mono);margin-right:8px}
 .empty{color:var(--mute);font:400 14px var(--sans)}
 /* 分隊動畫：一個一個抽出來 */
@@ -284,14 +300,14 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .sheet .tl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sheet .tl button{border:1px solid var(--line);border-radius:12px;padding:12px;font:700 15px var(--sans);color:var(--tc)}
 .sheet .tl button:hover,.sheet .tl button.cur{background:var(--tc);color:#111}
-@media (max-width:900px){.top,.board{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr}.hchar{position:relative;left:0;bottom:0}.sec{padding:80px 18px}}
+@media (max-width:900px){#host>.top,.board{grid-template-columns:1fr}.hchar{position:relative;right:0;bottom:0}#host>.sec{padding:80px 18px}.teams{grid-template-columns:1fr 1fr}.jh{flex-wrap:wrap}}
 </style>
 <main id="host" hidden>
   <section class="stage3" id="stage3" aria-label="遊戲選單">
     <div class="big3" aria-hidden="true"><div class="mq" id="big3"><span></span><span></span><span></span><span></span></div></div>
     <div class="ringwrap"><div class="ring3" id="ring3"></div></div>
     <div class="info3">
-      <span class="k" id="i3k"></span>
+      <span id="i3k" hidden></span>
       <h2 id="i3t"></h2>
       <p id="i3p"></p>
       <div class="acts"><button class="nav3" id="prev3" type="button" aria-label="上一個遊戲">←</button><span class="acts" id="i3a"></span><button class="nav3" id="next3" type="button" aria-label="下一個遊戲">→</button></div>
@@ -301,24 +317,18 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 
   <section class="sec top" id="secJoin">
     <div>
-      <div class="ch"><span>CH.01</span><b id="evtLine">CHECK-IN · 報到</b></div>
-      <h1 class="hero" id="heroT">Good<br><em>Care.</em></h1>
+      <div class="jh"><h1 class="hero" id="heroT">Good <em>Care.</em></h1><div class="num" id="stC"></div></div>
+      <div class="seats" id="seats"></div>
     </div>
     <div class="top-r">
-      <div class="glass qrcard"><div class="qr" id="qr"></div><div><div class="ghead"><b>JOIN</b></div><code id="joinUrl"></code></div></div>
-      <div class="stats">
-        <div class="glass stat"><div class="ghead"><b>CHECK-IN</b></div><div class="num" id="stC">0</div><div class="bar"><i id="stCb"></i></div></div>
-        <div class="glass stat"><div class="ghead"><b>TEAMS</b></div><div class="num" id="stT">0</div><div class="bar"><i id="stTb"></i></div></div>
-        <div class="glass stat"><div class="ghead"><b>GAMES</b></div><div class="num" id="stG">0</div><div class="bar"><i id="stGb"></i></div></div>
-      </div>
+      <div class="glass qrcard"><h3>掃碼報到</h3><div class="qr" id="qr"></div><code id="joinUrl"></code></div>
     </div>
-    <div class="char hchar"><div class="spr" id="hImg" role="img" aria-label="主持人"></div><div class="bubble"><small>HOST</small><span id="hBub"></span></div></div>
+    <div class="char hchar"><div class="spr" id="hImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="hBub"></span></div></div>
   </section>
 
 
 
   <section class="sec" id="secTeams">
-    <div class="ch"><span>CH.02</span><b>TEAMS · 分隊</b></div>
     <div class="sec-h"><h2>Teams<em>.</em></h2>
       <div class="tools">
         <select id="tCount" aria-label="隊伍數"></select>
@@ -331,21 +341,20 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
   </section>
 
   <section class="sec" id="secScore">
-    <div class="ch"><span>CH.03</span><b>SCORES · 排行榜</b></div>
-    <div class="sec-h"><h2>Score<br><em>Board.</em></h2><div class="char" style="--h:clamp(130px,18vh,190px)"><div class="spr" id="scImg" role="img" aria-label="主持人"></div></div></div>
+    <div class="sec-h"><h2>Score <em>Board.</em></h2><div class="char" style="--h:clamp(90px,13vh,160px)"><div class="spr" id="scImg" role="img" aria-label="主持人"></div></div></div>
     <div class="board">
-      <div class="glass tb"><div class="ghead"><b>TEAM · 隊伍總分</b><span id="tbNote"></span></div><div id="tbars"></div></div>
-      <div class="glass ind"><div class="ghead"><b>TOP 10 · 個人</b></div><ol id="ind"></ol></div>
+      <div class="glass tb"><div class="ghead"><b>隊伍總分</b><span id="tbNote"></span></div><div id="tbars"></div></div>
+      <div class="glass ind"><div class="ghead"><b>個人前十名</b></div><ol id="ind"></ol></div>
     </div>
   </section>
 
   <div class="split" id="split" hidden>
-    <div class="split-top"><span class="k">TEAM DRAW · 分隊</span><span class="pill" id="spN"></span></div>
+    <div class="split-top"><b>分隊中</b><span class="pill" id="spN"></span></div>
     <div class="split-mid"><div class="char"><div class="spr" id="spImg" role="img" aria-label="主持人"></div></div><div class="slotbox"><div class="slot" id="slot"></div><div class="slot-t" id="slotT"></div></div></div>
     <div class="split-teams" id="spTeams"></div>
-    <div class="acts"><button class="enter ghost" id="spSkip" type="button">SKIP · 直接看結果</button><button class="enter" id="spDone" type="button" hidden>完成</button></div>
+    <div class="acts"><button class="enter ghost" id="spSkip" type="button">跳過，直接看結果</button><button class="enter" id="spDone" type="button" hidden>完成</button></div>
   </div>
-  <div class="sheet" id="sheet" hidden><div class="glass"><span class="k">MOVE · 換隊</span><h3 id="shName"></h3><div class="tl" id="shTeams"></div><button class="pill" id="shClose" type="button" style="align-self:flex-start">取消</button></div></div>
+  <div class="sheet" id="sheet" hidden><div class="glass"><h3 id="shName"></h3><div class="tl" id="shTeams"></div><button class="pill" id="shClose" type="button" style="align-self:flex-start">取消</button></div></div>
 </main>
 <!-- ===================== SECTION 08 END ===================== -->
 
@@ -374,7 +383,8 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .mates{display:flex;flex-wrap:wrap;gap:6px}
 .status{display:flex;align-items:center;gap:10px;font:500 15px var(--sans);color:var(--mute)}
 .status .dot{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c);animation:blink 1s steps(2,start) infinite;flex:none}
-.mini .trow{grid-template-columns:70px minmax(0,1fr) 46px}
+.mini #ptBars{display:flex;flex-direction:column;gap:12px}
+.mini .trow{grid-template-columns:auto minmax(0,1fr) 46px;gap:10px}.mini .trow b{font-size:17px}.mini .track{height:12px}
 .mini .trow .pts{font-size:20px}
 /* 遊戲開始的轉場 */
 .go{position:fixed;inset:0;z-index:70;display:grid;place-items:center;text-align:center;padding:24px;background:var(--c);color:#141311;animation:rise .5s var(--ease)}
@@ -383,10 +393,9 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .go p{font:700 20px var(--sans)}
 </style>
 <main id="play" hidden>
-  <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><small>HOST</small><span id="pBub"></span></div></div>
+  <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="pBub"></span></div></div>
 
   <section class="glass card rise" id="pPick">
-    <span class="k">CHECK-IN · 報到</span>
     <h1>Hi，<br>你是<em>誰？</em></h1>
     <input class="search" id="search" placeholder="搜尋名字" aria-label="搜尋名字" autocomplete="off">
     <div class="names" id="names"></div>
@@ -394,16 +403,16 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 
   <section id="pMe" hidden>
     <div class="glass card" id="meCard">
-      <div class="me-h"><span class="k">PLAYER · 已報到</span><button class="pill" id="notMe" type="button">不是我？</button></div>
+      <div class="me-h"><span></span><button class="pill" id="notMe" type="button">不是我？</button></div>
       <h2 id="meName"></h2>
       <div id="meTeam"></div>
       <div class="mates" id="mates"></div>
     </div>
     <div class="glass card" id="liveCard" style="margin-top:16px"></div>
-    <div class="glass card mini" style="margin-top:16px"><div class="ghead"><b>TEAM · 隊伍分數</b><span id="myPts"></span></div><div id="ptBars"></div></div>
+    <div class="glass card mini" style="margin-top:16px"><div class="ghead"><b>隊伍分數</b><span id="myPts"></span></div><div id="ptBars"></div></div>
   </section>
 
-  <div class="confirm" id="confirm" hidden><div class="glass card"><span class="k">CONFIRM · 確認</span><h2>你是<br><em id="cfName"></em><br>嗎？</h2><div class="acts"><button class="enter" id="cfYes" type="button">是我</button><button class="enter ghost" id="cfNo" type="button">不是</button></div></div></div>
+  <div class="confirm" id="confirm" hidden><div class="glass card"><h2>你是<br><em id="cfName"></em><br>嗎？</h2><div class="acts"><button class="enter" id="cfYes" type="button">是我</button><button class="enter ghost" id="cfNo" type="button">不是</button></div></div></div>
 </main>
 <!-- ===================== SECTION 09 END ===================== -->
 
@@ -605,7 +614,7 @@ function fxTick(now) {
 }
 function celebrate(el, colour) { const r = el.getBoundingClientRect(); for (let i = 0; i < 7; i++) setTimeout(() => spark(r.left + Math.random() * r.width, r.top + Math.random() * r.height * .7, colour, 18), i * 130); }
 // ---- 主持人人物：動畫都放在 chars/ 資料夾，每個檔案是一排畫格（256×256 一格）----
-// 要換人物或加動作：換掉 chars/ 裡的圖，或在 ANIM 加一行（n＝格數、ms＝每格毫秒、loop＝是否循環）
+// 要換人物或加動作：換掉 chars/ 裡的圖，或在 ANIM 加一行（n＝格數、ms＝每格毫秒、loop＝是否循環、w＝一格的寬高比）
 const ANIM = {
   cheer:    { c: 12, n: 12, ms: 100, loop: true },   // 歡呼
   cheerup:  { c: 12, n: 12, ms: 100, loop: true },   // 加油
@@ -621,13 +630,13 @@ const ANIM = {
   wave:     { c: 12, n: 12, ms: 100, loop: false },   // 揮手（播一次）
   idle:     { c: 12, n: 36, ms: 70, loop: true },   // 待機（金色禮服）
   talk:     { c: 12, n: 36, ms: 70, loop: true },   // 說明 / 宣布（麥克風）
-  draw:     { c: 12, n: 48, ms: 120, loop: true },   // 抽獎箱（準備抽獎）
+  draw:     { c: 12, n: 48, ms: 120, loop: true, w: 1.25 },   // 抽獎箱（準備抽獎）
   win:      { c: 12, n: 36, ms: 70, loop: true },   // 舉杯（公布得主）
   team:     { c: 12, n: 36, ms: 70, loop: true },   // 紅包（分隊）
   walk:     { c: 8, n: 8, ms: 110, loop: true },   // 側面走路（進度條）
 };
 // CHAR_V：每次換人物圖就把數字 +1，瀏覽器才會抓新圖，不會新網頁配到舊圖
-const CHAR_V = 3;
+const CHAR_V = 5;
 const charUrl = k => `chars/${k}.webp?v=${CHAR_V}`;
 const loaded = {};
 function preload(k) { return loaded[k] || (loaded[k] = new Promise(ok => { const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = charUrl(k); })); }
@@ -637,7 +646,7 @@ function actor(el) {
   let cur = null, f = 0, t0 = 0, opts = {}, want = null, lockUntil = 0, pend = null, lt = 0;
   // 畫格排成格子：每排 c 格（最多 12），從左到右、從上到下
   const grid = a => { const c = a.c || a.n; return [c, Math.ceil(a.n / c)]; };
-  const show = k => { const [c, r] = grid(ANIM[k]); el.style.backgroundImage = `url(${charUrl(k)})`; el.style.backgroundSize = `${c * 100}% ${r * 100}%`; el.style.backgroundPosition = '0 0'; };
+  const show = k => { const [c, r] = grid(ANIM[k]); el.style.aspectRatio = ANIM[k].w || 1; el.style.backgroundImage = `url(${charUrl(k)})`; el.style.backgroundSize = `${c * 100}% ${r * 100}%`; el.style.backgroundPosition = '0 0'; };
   const frame = n => { const [c, r] = grid(ANIM[cur]); el.style.backgroundPosition = `${c > 1 ? (n % c) / (c - 1) * 100 : 0}% ${r > 1 ? Math.floor(n / c) / (r - 1) * 100 : 0}%`; };
   const tick = now => {
     requestAnimationFrame(tick); if (!cur || el.offsetParent === null) return;
@@ -743,7 +752,7 @@ function demoApi() {
   const put = (o, p, v) => { const ks = p.split('/').filter(Boolean), last = ks.pop(); let a = o; for (const k of ks) { if (typeof a[k] !== 'object' || a[k] === null) a[k] = {}; a = a[k]; } if (v == null) delete a[last]; else a[last] = fix(v); };
   const emit = () => { const d = load(); subs.forEach(([p, cb]) => cb(structuredClone(get(d, p)))); };
   const write = f => { const d = load(); f(d); localStorage.setItem(KEY, JSON.stringify(d)); bc.postMessage(1); emit(); return Promise.resolve(); };
-  bc.onmessage = emit;
+  bc.onmessage = emit; addEventListener('storage', emit);
   return { uid, TS: '__TS__',
     watch: (p, cb) => { const s = [p, cb]; subs.push(s); cb(get(load(), p)); return () => { const i = subs.indexOf(s); if (i >= 0) subs.splice(i, 1); }; },
     set: (p, v) => write(d => put(d, p, v)),
@@ -793,12 +802,12 @@ function carousel() {
   const measure = () => { const W = ringEl.offsetWidth; R = W / 2 / Math.tan(Math.PI / n) + W * .16; const b = ticks[active]; if (b) { $('#knob3').style.left = b.offsetLeft + b.offsetWidth / 2 + 'px'; walk(b.offsetLeft + b.offsetWidth / 2); } };
   const info = () => {
     const g = GAMES[active], on = L.live?.game === g.id, soon = g.status !== 'ready';
-    $('#i3k').textContent = `${g.no} / ${pad(n - 1)} · ${on ? 'LIVE NOW' : soon ? 'COMING SOON' : 'READY'}`;
+    $('#i3k').textContent = `${g.no} / ${pad(n - 1)} · ${on ? '進行中' : soon ? '準備中' : '可以開始'}`;
     $('#i3p').textContent = g.zh;
     $('#i3a').innerHTML = on ? `<button class="enter" type="button" data-a="enter" data-g="${g.id}">回到遊戲 ↗</button><button class="enter ghost" type="button" data-a="end" data-g="${g.id}">結束遊戲</button>`
       : soon ? `<button class="enter" type="button" disabled>即將推出</button><button class="enter ghost" type="button" data-a="enter" data-g="${g.id}">預覽 ↗</button>`
       : `<button class="enter" type="button" data-a="start" data-g="${g.id}">開始遊戲 ↗</button>`;
-    cards.forEach((c, j) => { const gg = GAMES[j], live = L.live?.game === gg.id; c.classList.toggle('live', live); $('.tg', c).textContent = live ? 'LIVE' : `${gg.no} · ${gg.status === 'ready' ? 'READY' : 'SOON'}`; });
+    cards.forEach((c, j) => { const gg = GAMES[j], live = L.live?.game === gg.id; c.classList.toggle('live', live); $('.tg', c).hidden = !live && gg.status === 'ready'; $('.tg', c).textContent = live ? '進行中' : gg.status === 'ready' ? '' : '準備中'; });
   };
   const setActive = i => {
     if (i === active) return; active = i; const g = GAMES[i];
@@ -847,7 +856,10 @@ function startHost() {
   let moving = null;
 
   $('#hnav').hidden = false; $('#hnav').style.display = 'contents';
-  const ring = carousel();
+  let view = '';
+  const show = v => { if (v === view) return; view = v; $$('#host>section').forEach(x => x.hidden = x.id !== v); $$('#hnav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); scrollTo(0, 0); if (v !== 'stage3') enter($('#' + v)); };
+  $('#hnav').onclick = e => { const b = e.target.closest('button'); if (b) { blip(); show(b.dataset.v); } };
+  const ring = carousel(); show('stage3');
   // 遊戲按鈕（開始 / 回到遊戲 / 結束 / 預覽）
   $('#i3a').onclick = e => {
     const b = e.target.closest('button[data-a]'); if (!b) return; const g = gameOf(b.dataset.g);
@@ -888,7 +900,7 @@ function startHost() {
       try { await commit(); } catch (e) { toast('寫入失敗：' + e.message); }
     };
     $('#spSkip').onclick = finish;
-    $('#spDone').onclick = () => { ov.hidden = true; $('#secTeams').scrollIntoView({ behavior: 'smooth' }); };
+    $('#spDone').onclick = () => { ov.hidden = true; show('secTeams'); };
     const wait = ms => new Promise(r => setTimeout(r, ms));
     (async () => {
       await wait(700);
@@ -920,12 +932,13 @@ function startHost() {
 
   function render() {
     const list = roster(), n = tCount(), claimed = list.filter(p => p.uid).length, live = gameOf(L.live?.game);
-    $('#hudClaim').innerHTML = `CHECK-IN <b>${claimed}/${list.length}</b>`;
-    $('#hudLive').textContent = live ? `LIVE · ${live.en.toUpperCase()}` : '';
-    $('#stC').innerHTML = `${claimed}<small>/ ${list.length}</small>`; $('#stCb').style.setProperty('--p', list.length ? claimed / list.length : 0);
-    $('#stT').textContent = n; $('#stTb').style.setProperty('--p', n ? 1 : 0);
-    const ready = GAMES.filter(g => g.status === 'ready').length;
-    $('#stG').innerHTML = `${ready}<small>/ ${GAMES.length}</small>`; $('#stGb').style.setProperty('--p', ready / GAMES.length);
+    $('#hudClaim').textContent = `報到 ${claimed}/${list.length}`;
+    $('#hudLive').textContent = live ? `進行中：${live.zh}` : '';
+    $('#stC').innerHTML = `${claimed}<small>/ ${list.length} 人報到</small>`;
+    // 報到名單：報到的人會亮；分隊後變成隊伍的顏色
+    const seats = $('#seats'), old = new Set($$('.in', seats).map(x => x.dataset.id));
+    const sh = list.map(p => `<div class="seat${p.uid ? ' in' : ''}" data-id="${p.id}"${p.uid && p.team != null ? ` style="--tc:${tColor(p.team)}"` : ''}>${esc(p.name)}</div>`).join('') || '<p class="empty">先到「設定」貼上名單。</p>';
+    if (seats._h !== sh) { seats._h = sh; seats.innerHTML = sh; $$('.in', seats).forEach(x => { if (old.has(x.dataset.id)) x.style.animation = 'none'; else if (view === 'secJoin') { const q = x.getBoundingClientRect(); spark(q.left + q.width / 2, q.top + 8, '#ffd23f', 10); } }); }
     const full = list.length && claimed >= list.length;
     speak($('#hImg'), $('#hBub'), live ? 'talk' : full ? 'clap' : 'point', live ? [`遊戲進行中：`, live.zh] : full ? ['全員到齊！', '分隊後就可以開始'] : ['大家掃 QR code', '點自己的名字報到！']);
     actor($('#scImg')).play('trophy');
@@ -934,6 +947,7 @@ function startHost() {
     const by = Array.from({ length: n }, () => []), none = [];
     list.forEach(p => (p.team != null && by[p.team] ? by[p.team] : none).push(p));
     const chip = p => `<button class="m${p.uid ? '' : ' off'}" type="button" data-id="${p.id}">${esc(p.name)}</button>`;
+    $('#teams').style.setProperty('--n', n > 5 ? 4 : n || 1);
     $('#teams').innerHTML = n ? by.map((m, i) => `<div class="glass team" style="--tc:${tColor(i)}"><div class="team-h"><b>${esc(tName(i))}</b><span>${m.filter(p => p.uid).length}/${m.length} 人</span></div><div class="mems">${m.map(chip).join('') || '<span class="empty">沒有人</span>'}</div></div>`).join('')
       : '<p class="empty">還沒分隊。選好隊伍數後按「隨機分隊」。</p>';
     $('#noteam').innerHTML = none.length && n ? `<div class="glass team" style="--tc:#a9a4c4"><div class="team-h"><b>未分隊</b><span>${none.length} 人</span></div><div class="mems">${none.map(chip).join('')}</div></div>` : '';
@@ -1003,7 +1017,7 @@ function startPlayer() {
   function render() {
     const id = myId(), me = id && L.roster[id], live = gameOf(L.live?.game);
     accent(me?.team != null ? tColor(me.team) : live ? live.color : '#ff8a3d');
-    $('#hudLive').textContent = live ? `LIVE · ${live.en.toUpperCase()}` : '';
+    $('#hudLive').textContent = live ? `進行中：${live.zh}` : '';
     $('#pPick').hidden = !!me; $('#pMe').hidden = !me;
     if (!me) {
       const q = $('#search').value.trim().toLowerCase(), list = roster().filter(p => !q || p.name.toLowerCase().includes(q));
@@ -1015,8 +1029,8 @@ function startPlayer() {
     $('#meName').textContent = me.name;
     $('#meTeam').innerHTML = me.team != null ? `<span class="tbadge" style="--tc:${tColor(me.team)}">${esc(tName(me.team))}</span>` : '<span class="status"><i class="dot"></i>等待主持人分隊</span>';
     $('#mates').innerHTML = me.team != null ? roster().filter(p => p.team === me.team && p.id !== id).map(p => `<span class="m${p.uid ? '' : ' off'}" style="--tc:${tColor(me.team)}">${esc(p.name)}</span>`).join('') : '';
-    $('#liveCard').innerHTML = live ? `<span class="k">LIVE · 進行中</span><h2>${esc(live.zh)}</h2><button class="enter" id="goBtn" type="button">進入遊戲 →</button>`
-      : `<span class="k">LOBBY · 大廳</span><h2>等主持人<br><em>開始遊戲</em></h2><div class="status"><i class="dot"></i>開始時手機會自動跳到遊戲畫面</div>`;
+    $('#liveCard').innerHTML = live ? `<h2>${esc(live.zh)}</h2><button class="enter" id="goBtn" type="button">進入遊戲 →</button>`
+      : `<h2>等主持人<br><em>開始遊戲</em></h2><div class="status"><i class="dot"></i>開始時手機會自動跳到遊戲畫面</div>`;
     if (live) $('#goBtn').onclick = () => goTo(live);
     teamBars($('#ptBars'), me.team);
     $('#myPts').textContent = `我的分數 ${pts(id)}`;
