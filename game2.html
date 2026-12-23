@@ -514,7 +514,8 @@ async function buildBank(seen, onStep) {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const TAU = Math.PI * 2, mod = x => ((x % TAU) + TAU) % TAU;
 const QS = new URLSearchParams(location.search);
-const DEMO = QS.has('demo'), PIN = QS.get('host'), IS_HOST = PIN != null;
+const DEMO = QS.has('demo'), TEST = QS.has('test'), PIN = QS.get('host'), IS_HOST = PIN != null;
+const MODE = [DEMO && 'demo', TEST && 'test'].filter(Boolean).join('&');   // 換頁時要帶著走的網址參數
 const pad = n => String(n).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nk = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.#$\[\]\/]/g, '_');
@@ -693,7 +694,17 @@ addEventListener('pointerdown', unlockAudio, { once: true });
 
 /* ===================== SECTION 15 START · 資料庫連線（Firebase，或 ?demo 單機版） ===================== */
 let api, offset = 0;
+// 4 人測試版（網址加 ?test）：所有資料改放 games/test/ 底下，正式的名單、分數、照片都不會動到
+// 黑市和其他遊戲同時進行時，這一頁顯示在黑市裡面，直接共用外層的連線（每支手機只用 1 個連線）
 async function connect() {
+  let up = null; try { up = parent !== window && parent.gdShare ? parent.gdShare(window) : null; } catch {}
+  if (up) { offset = up.off(); setInterval(() => offset = up.off(), 3000); return up; }
+  const a = await connectDb(); if (!TEST) return a;
+  const r = p => p.startsWith('host/') ? p : 'games/test/' + p;
+  const tag = document.createElement('div'); tag.textContent = '4 人測試版'; tag.style.cssText = 'position:fixed;left:0;top:50%;translate:0 -50%;z-index:99;writing-mode:vertical-rl;padding:10px 1px;border-radius:0 6px 6px 0;background:#ffd23f;color:#141311;font:800 12px/1.2 var(--sans);letter-spacing:.1em;pointer-events:none'; document.body.append(tag);
+  return { ...a, watch: (p, cb) => a.watch(r(p), cb), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
+}
+async function connectDb() {
   if (DEMO) return demoApi();
   const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
   const [{ initializeApp }, A, D] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js')]);
@@ -750,7 +761,7 @@ function teamGamePts() {
   roster().forEach(p => { if (p.team != null && t[p.team]) t[p.team].pts += gamePts(p.id); });
   return t;
 }
-const lobbyUrl = host => 'index.html' + (host ? `?host=${encodeURIComponent(PIN)}${DEMO ? '&demo' : ''}` : DEMO ? '?demo' : '') + '#back';
+const lobbyUrl = host => 'index.html' + (host ? `?host=${encodeURIComponent(PIN)}${MODE && '&' + MODE}` : MODE && '?' + MODE) + '#back';
 /* ===================== SECTION 16 END ===================== */
 
 /* ===================== SECTION 17 START · 主持人：共用工具（分數、參加者、結束遊戲） ===================== */
@@ -778,7 +789,7 @@ function hostCommon() {
 //   q 目前的題目（沒有答案！）、rv 公布的結果、res 各隊答對/作答數、req 手機送來的動作（選格子／作答）
 // 正確答案只存在主持人這台電腦（localStorage），公布時才寫進資料庫，所以手機讀不到答案
 const now = () => Date.now() + offset;
-const MEMK = 'gd_quiz_' + GAME.id;
+const MEMK = 'gd_quiz_' + GAME.id + (TEST ? '_test' : '');
 let mem = (() => { try { return JSON.parse(localStorage.getItem(MEMK)) || {}; } catch { return {}; } })();
 const saveMem = () => { try { localStorage.setItem(MEMK, JSON.stringify(mem)); } catch {} };
 const curTeam = () => GD.cur ?? null;

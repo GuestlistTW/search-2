@@ -252,6 +252,8 @@ a.pill{color:inherit;text-decoration:none}
 #host.wall-on .grid{flex:1;grid-template-columns:repeat(var(--cols,8),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(6px,1.2vh,12px) clamp(6px,.8vw,12px);overflow:visible}
 #host.wall-on .g{aspect-ratio:auto;border-radius:14px;justify-content:flex-end;padding:0 4px 7px;gap:3px;background:linear-gradient(180deg,#1d1942,color-mix(in srgb,var(--gc) 34%,#17143a));border-color:color-mix(in srgb,var(--gc) 45%,transparent);font:800 clamp(14px,1.35vw,24px)/1 var(--disp)}
 #host.wall-on .g .bx{flex:1;width:100%;min-height:0;margin-top:9px;background:var(--bx) center/contain no-repeat;image-rendering:pixelated}
+#host.wall-on .g.th .bx{image-rendering:auto;border-radius:6px}#host.wall-on .g.th::before{display:none}   /* 有照片的禮物：顯示照片縮圖 */
+#host.wall-on .g.th.done .bx{filter:none}
 #host.wall-on .g:hover:not(:disabled){border-color:var(--gc);box-shadow:0 0 34px -6px var(--gc);transform:translateY(-4px)}
 #host.wall-on .g i{font:700 clamp(12px,1.05vw,17px)/1.2 var(--sans);color:var(--txt)}
 #host.wall-on .g.done{opacity:.6}#host.wall-on .g.done .bx{filter:grayscale(1) brightness(.55)}
@@ -527,7 +529,8 @@ const LINES = {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const TAU = Math.PI * 2, mod = x => ((x % TAU) + TAU) % TAU;
 const QS = new URLSearchParams(location.search);
-const DEMO = QS.has('demo'), PIN = QS.get('host'), IS_HOST = PIN != null;
+const DEMO = QS.has('demo'), TEST = QS.has('test'), PIN = QS.get('host'), IS_HOST = PIN != null;
+const MODE = [DEMO && 'demo', TEST && 'test'].filter(Boolean).join('&');   // 換頁時要帶著走的網址參數
 const pad = n => String(n).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nk = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.#$\[\]\/]/g, '_');
@@ -706,7 +709,17 @@ addEventListener('pointerdown', unlockAudio, { once: true });
 
 /* ===================== SECTION 17 START · 資料庫連線（Firebase，或 ?demo 單機版） ===================== */
 let api, offset = 0;
+// 4 人測試版（網址加 ?test）：所有資料改放 games/test/ 底下，正式的名單、分數、照片都不會動到
+// 黑市和其他遊戲同時進行時，這一頁顯示在黑市裡面，直接共用外層的連線（每支手機只用 1 個連線）
 async function connect() {
+  let up = null; try { up = parent !== window && parent.gdShare ? parent.gdShare(window) : null; } catch {}
+  if (up) { offset = up.off(); setInterval(() => offset = up.off(), 3000); return up; }
+  const a = await connectDb(); if (!TEST) return a;
+  const r = p => p.startsWith('host/') ? p : 'games/test/' + p;
+  const tag = document.createElement('div'); tag.textContent = '4 人測試版'; tag.style.cssText = 'position:fixed;left:0;top:50%;translate:0 -50%;z-index:99;writing-mode:vertical-rl;padding:10px 1px;border-radius:0 6px 6px 0;background:#ffd23f;color:#141311;font:800 12px/1.2 var(--sans);letter-spacing:.1em;pointer-events:none'; document.body.append(tag);
+  return { ...a, watch: (p, cb) => a.watch(r(p), cb), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
+}
+async function connectDb() {
   if (DEMO) return demoApi();
   const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
   const [{ initializeApp }, A, D] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js')]);
@@ -753,7 +766,8 @@ function fail(e) { console.error(e); const m = $('#bootMsg'); $('#intro').classL
 // gifts   {禮物號:{uid,name,at}}   won {uid:禮物號}
 let G = {}, ME = '';
 const S = () => G.state || {};
-const count = () => S().count || DEFAULT_COUNT;
+const count = () => S().count || FIRST_COUNT;
+const FIRST_COUNT = TEST ? 4 : DEFAULT_COUNT;   // 4 人測試版只放 4 個禮物
 const doneCount = () => Object.keys(G.gifts || {}).length;
 function entrants(g) {
   const e = (G.entries || {})[g] || {}, P = G.players || {}, W = G.won || {};
@@ -882,7 +896,15 @@ async function compressPhoto(file) {
 // 只讀「目前這個禮物」的照片，不會一次下載全部
 function photoWatcher(onPic) {
   let cur = null, off = null;
-  return g => { g = g || null; if (g === cur) return; cur = g; off?.(); off = null; onPic(null, g); if (g) off = api.watch('photos/' + g, v => { if (cur === g) onPic(v?.data || null, g); }); };
+  return g => { g = g || null; if (g === cur) return; cur = g; off?.(); off = null; onPic(null, g, false); if (g) off = api.watch('photos/' + g, v => { if (cur === g) onPic(v?.data || null, g, true); }); };
+}
+// 把照片縮小成禮物牆用的小圖
+async function makeThumb(data) {
+  const im = new Image(); im.src = data; await im.decode();
+  const k = Math.min(1, 240 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k));
+  const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, cv.width, cv.height);
+  return URL.createObjectURL(await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .85)));
 }
 /* ===================== SECTION 19B END ===================== */
 
@@ -893,9 +915,9 @@ function photoWatcher(onPic) {
 /* ===================== SECTION 21 START · 主持人邏輯 ===================== */
 function startHost() {
   $('#host').hidden = false; $('#setBtn').hidden = false;
-  $('#lobbyLink').hidden = false; $('#lobbyLink').href = `index.html?host=${encodeURIComponent(PIN)}${DEMO ? '&demo' : ''}#back`;
+  $('#lobbyLink').hidden = false; $('#lobbyLink').href = `index.html?host=${encodeURIComponent(PIN)}${MODE && '&' + MODE}#back`;
   marquee($('#hBig'));
-  const joinUrl = location.origin + location.pathname + (DEMO ? '?demo' : '');
+  const joinUrl = location.origin + location.pathname + (MODE && '?' + MODE);
   $('#joinUrl').textContent = joinUrl;
   try { new QRCode($('#qr'), { text: joinUrl, width: 220, height: 220, colorDark: '#0b0a17', colorLight: '#f5f3ee', correctLevel: QRCode.CorrectLevel.M }); } catch { $('#qr').textContent = joinUrl; }
   const goWalk = walker($('.xp'));
@@ -907,10 +929,21 @@ function startHost() {
     () => speak($('#hImg'), $('#hBub'), 'surprise', ['咦？！'], { lock: 1300, then: 'pray' }), nm => fit($('#wWho'), nm, 10));
   let lastChips = '', resultShown = null, lastPh = '';
   const setPic = (src, img) => { if (src) { if (img.src !== src) img.src = src; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); } };
-  const watchPhoto = photoWatcher(data => {
-    const ph = $('#oPh');
+  // 禮物牆縮圖：一張一張讀，讀過就記住
+  const thumbs = {}, asked = {}, queue = []; let reading = false;
+  const setThumb = async (k, data) => { try { const u = await makeThumb(data); if (thumbs[k]) URL.revokeObjectURL(thumbs[k]); thumbs[k] = u; render(); } catch (e) { console.warn('縮圖失敗', k, e); } };
+  const readOnce = p => new Promise(ok => { let off = null, got = false; off = api.watch(p, v => { if (got) return; got = true; setTimeout(() => off?.()); ok(v); }); });
+  async function loadThumbs(pics) {
+    Object.keys(asked).forEach(k => { if (!pics[k]) { delete asked[k]; if (thumbs[k]) { URL.revokeObjectURL(thumbs[k]); delete thumbs[k]; } } });
+    Object.keys(pics).forEach(k => { if (pics[k] && !asked[k]) { asked[k] = 1; queue.push(k); } });
+    if (reading) return; reading = true;
+    while (queue.length) { const k = queue.shift(); if (thumbs[k]) continue; const v = await readOnce('photos/' + k); if (v?.data && asked[k] && !thumbs[k]) await setThumb(k, v.data); }
+    reading = false;
+  }
+  const watchPhoto = photoWatcher((data, g, loaded) => {
+    const ph = $('#oPh'); if (data) { asked[g] = 1; setThumb(g, data); }
     if (data) { ph.classList.add('has'); ph.innerHTML = ''; const im = new Image(); im.src = data; im.alt = '禮物照片'; ph.append(im); }
-    else { ph.classList.remove('has'); ph.innerHTML = '還沒有照片'; }
+    else { ph.classList.remove('has'); ph.innerHTML = !(G.pics || {})[g] ? '還沒有照片' : loaded ? '照片不見了，<br>請重新上傳' : '讀取照片中…'; }
     $('#phDel').hidden = !data; setPic(data, $('#wPic')); setPic(data, $('#rPic'));
   });
   async function upload(e) {
@@ -921,7 +954,8 @@ function startHost() {
       $('#phSt').textContent = `上傳中… ${Math.round(data.length * .75 / 1024)}KB`;
       await api.set('photos/' + g, { data, at: api.TS }); await api.set('game/pics/' + g, true);
       $('#phSt').textContent = '已上傳'; toast(`#${pad(g)} 照片已上傳`); blip();
-    } catch (x) { console.error(x); $('#phSt').textContent = ''; toast('照片上傳失敗：' + (x.message || x)); }
+    } catch (x) { console.error(x); $('#phSt').textContent = '上傳失敗'; const w = String(x?.code || '') + (x?.message || x);
+      toast(/permission/i.test(w) ? '照片上傳失敗：資料庫不允許寫入照片' : /decode|EncodingError/i.test(w + x?.name) ? '這張照片格式讀不到，請改用 JPG 或直接用手機拍照' : '照片上傳失敗：' + w); }
   }
   $('#camIn').onchange = upload; $('#fileIn').onchange = upload;
   $('#phDel').onclick = () => { const g = S().gift; if (!g) return; api.del('photos/' + g); api.del('game/pics/' + g); $('#phSt').textContent = ''; };
@@ -986,11 +1020,11 @@ function startHost() {
     accent(ph === 'idle' ? '#ff8a3d' : giftColor(g));
     watchPhoto(ph === 'idle' ? null : g);
     // 看板（右上角小藍點＝有照片）
-    const pics = G.pics || {};
+    const pics = G.pics || {}; loadThumbs(pics);
     $('#host').classList.toggle('wall-on', ph === 'idle' || ph === 'open'); $('#host').classList.toggle('wheel-on', ['ready', 'spinning', 'result'].includes(ph));
     $('#grid').style.setProperty('--cols', n <= 12 ? 4 : n <= 24 ? 6 : n <= 48 ? 8 : 10);
     $('#grid').innerHTML = Array.from({ length: n }, (_, i) => { const k = String(i + 1), d = gifts[k], cur = k === g && ph !== 'idle';
-      return `<button class="g${d ? ' done' : ''}${cur ? ' cur' : ''}${pics[k] ? ' pic' : ''}${pendingSwitch === k ? ' pend' : ''}" data-g="${k}" type="button" style="--gc:${giftColor(k)};--bx:${boxUrl[i % boxUrl.length]}" ${d || (['ready', 'spinning'].includes(ph) && !cur) ? 'disabled' : ''} aria-label="${k} 號禮物${d ? '，得主 ' + esc(d.name) : ''}"><span class="bx"></span>${pad(k)}${d ? `<i>${esc(d.name)}</i>` : cur ? '<i>現在</i>' : ''}</button>`; }).join('');
+      return `<button class="g${d ? ' done' : ''}${cur ? ' cur' : ''}${pics[k] ? ' pic' : ''}${thumbs[k] ? ' th' : ''}${pendingSwitch === k ? ' pend' : ''}" data-g="${k}" type="button" style="--gc:${giftColor(k)};--bx:${thumbs[k] ? `url(${thumbs[k]})` : boxUrl[i % boxUrl.length]}" ${d || (['ready', 'spinning'].includes(ph) && !cur) ? 'disabled' : ''} aria-label="${k} 號禮物${d ? '，得主 ' + esc(d.name) : ''}"><span class="bx"></span>${pad(k)}${d ? `<i>${esc(d.name)}</i>` : cur ? '<i>現在</i>' : ''}</button>`; }).join('');
     const dn = doneCount(), p = n ? dn / n : 0;
     $('#bCount').textContent = `${dn} / ${n}`; $('#bBar').style.setProperty('--p', p);
     $('#hudCount').textContent = `${pad(dn)} / ${pad(n)}`; $('#hudPlayers').innerHTML = `${P} 人在場`;
@@ -1096,14 +1130,14 @@ function startPlayer() {
       if (me && nk(me.name) !== key && (G.names || {})[nk(me.name)] === ME) await api.del('game/names/' + nk(me.name));
       if (owner !== ME) await api.set('game/names/' + key, ME);
       await api.set('game/players/' + ME, { name, at: api.TS });
-      store.set('gd_name', name); renaming = false; blip(); render();
+      if (!TEST) store.set('gd_name', name); renaming = false; blip(); render();
     } catch (x) { err.textContent = /permission|PERMISSION/.test(x.code + x.message) ? '這個名字已經有人用了，換一個' : '失敗了，請再試一次'; }
     $('#nameBtn').disabled = false;
   }
   $('#renameBtn').onclick = () => { renaming = true; $('#nameIn').value = (G.players || {})[ME]?.name || ''; render(); $('#nameIn').focus(); };
 
   let seenLive;
-  const backToLobby = () => { location.href = 'index.html' + (DEMO ? '?demo' : '') + '#back'; };
+  const backToLobby = () => { location.href = 'index.html' + (MODE && '?' + MODE) + '#back'; };
   api.watch('lobby/live', v => { const gm = v?.game || null;
     if (seenLive === undefined ? gm && gm !== 'gift' : seenLive === 'gift' && gm !== 'gift') return backToLobby();
     seenLive = gm; });
@@ -1198,7 +1232,7 @@ function leaveIntro() {
       G = v || {};
       if (first) {
         first = false;
-        if (IS_HOST && !G.state) api.set('game/state', { phase: 'idle', count: DEFAULT_COUNT });
+        if (IS_HOST && !G.state) api.set('game/state', { phase: 'idle', count: FIRST_COUNT });
         // 開場：主持人按任意鍵（PRESS START，順便開啟音效）；手機自動進入
         setTimeout(() => {
           if (IS_HOST && location.hash !== '#go') { $('#bootMsg').textContent = 'PRESS START'; addEventListener('keydown', leaveIntro, { once: true }); $('#intro').addEventListener('pointerdown', leaveIntro, { once: true }); }

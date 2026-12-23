@@ -391,6 +391,10 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .go .k{color:#141311;font-size:11px}
 .go h2{font:800 clamp(44px,12vw,120px)/1 var(--disp);letter-spacing:-.05em;margin:14px 0}
 .go p{font:700 20px var(--sans)}
+/* 黑市進行中：手機下方的背包按鈕 */
+.mkbtn{position:fixed;z-index:30;left:18px;right:18px;bottom:max(14px,env(safe-area-inset-bottom));max-width:524px;margin-inline:auto;min-height:64px;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:99px;background:#5ee7ff;color:#141311;font:900 20px/1 var(--sans);box-shadow:0 0 40px -6px #5ee7ff}
+.mkbtn[hidden]{display:none}.mkbtn svg{width:34px;height:34px}
+#play.mk{padding-bottom:100px}
 </style>
 <main id="play" hidden>
   <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="pBub"></span></div></div>
@@ -412,6 +416,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
     <div class="glass card mini" style="margin-top:16px"><div class="ghead"><b>隊伍分數</b><span id="myPts"></span></div><div id="ptBars"></div></div>
   </section>
 
+  <button class="mkbtn" id="mkBtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6V4.5a3 3 0 0 1 6 0V6M5 21V11a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v10zM5 14h14M12 13v3"/></svg>黑市背包</button>
   <div class="confirm" id="confirm" hidden><div class="glass card"><h2>你是<br><em id="cfName"></em><br>嗎？</h2><div class="acts"><button class="enter" id="cfYes" type="button">是我</button><button class="enter ghost" id="cfNo" type="button">不是</button></div></div></div>
 </main>
 <!-- ===================== SECTION 09 END ===================== -->
@@ -439,6 +444,11 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden aria-label="設定">
   <div class="row" style="justify-content:space-between"><h2>設定</h2><button class="pill" id="closeSet" type="button">關閉</button></div>
+  <section class="dsec">
+    <h3>4 人測試版</h3>
+    <div class="row"><button class="pill" id="testGo" type="button">打開 4 人測試版</button><button class="x" id="testClear" type="button" hidden>清空測試資料，重新測試</button></div>
+    <p id="testP">正式開始前，先找 4 個人把每個遊戲玩一遍。測試的名單、分數、照片都分開放，不會影響正式資料。</p>
+  </section>
   <section class="dsec">
     <h3>參加名單</h3>
     <textarea id="rosterIn" placeholder="一行一個名字，可以直接從 Excel 整欄複製貼上"></textarea>
@@ -490,7 +500,7 @@ const EVENT = { en: 'GOOD CARE', zh: '同樂會' };   // 公司 / 活動名稱
 // 遊戲做好後，把 status 改成 'ready'；名稱、說明、顏色也在這裡改（遊戲檔案的 SECTION 10 也要同步）
 const GAMES = [
   { id: 'gift',  no: '00', file: 'gift.html',  en: 'Gift Draw', zh: '交換禮物抽獎',   desc: '主持人開禮物，想要的人按參加，輪盤抽出得主。可以拍禮物照片。', status: 'ready', color: '#ff8a3d', icon: 0 },
-  { id: 'game1', no: '01', file: 'game1.html', en: 'Card Swap', zh: '抽牌交換',       desc: '每人抽一張牌，找人交換一次，湊出隊伍的組合。交換要對方同意，依規則計分。', status: 'soon', color: '#5ee7ff', icon: 1 },
+  { id: 'game1', no: '01', file: 'game1.html', en: 'Black Market', zh: '成分黑市交易戰', desc: '每人一張成分牌，找別隊的人談，只能換一次，湊出隊伍的秘密產品。', status: 'ready', color: '#5ee7ff', icon: 1 },
   { id: 'game2', no: '02', file: 'game2.html', en: 'Quiz Grid', zh: '九宮格搶答', desc: '每隊 3 分鐘，九宮格選類別、全隊搶答，Gemini 即時出題。', status: 'ready', color: '#9b8cff', icon: 2 },
   { id: 'game3', no: '03', file: 'game3.html', en: 'Game Three',zh: '遊戲 3（待定）', desc: '預留的遊戲位置，已接好大廳的名單、分隊和計分。', status: 'soon', color: '#5fd38d', icon: 3 },
   { id: 'game4', no: '04', file: 'game4.html', en: 'Game Four', zh: '遊戲 4（待定）', desc: '預留的遊戲位置，已接好大廳的名單、分隊和計分。', status: 'soon', color: '#ffd23f', icon: 6 },
@@ -546,7 +556,8 @@ const TEAM_NAMES = ['紅隊', '藍隊', '黃隊', '綠隊', '紫隊', '橘隊', 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const TAU = Math.PI * 2, mod = x => ((x % TAU) + TAU) % TAU;
 const QS = new URLSearchParams(location.search);
-const DEMO = QS.has('demo'), PIN = QS.get('host'), IS_HOST = PIN != null;
+const DEMO = QS.has('demo'), TEST = QS.has('test'), PIN = QS.get('host'), IS_HOST = PIN != null;
+const MODE = [DEMO && 'demo', TEST && 'test'].filter(Boolean).join('&');   // 換頁時要帶著走的網址參數
 const pad = n => String(n).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nk = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.#$\[\]\/]/g, '_');
@@ -725,7 +736,17 @@ addEventListener('pointerdown', unlockAudio, { once: true });
 
 /* ===================== SECTION 16 START · 資料庫連線（Firebase，或 ?demo 單機版） ===================== */
 let api, offset = 0;
+// 4 人測試版（網址加 ?test）：所有資料改放 games/test/ 底下，正式的名單、分數、照片都不會動到
+// 黑市和其他遊戲同時進行時，這一頁顯示在黑市裡面，直接共用外層的連線（每支手機只用 1 個連線）
 async function connect() {
+  let up = null; try { up = parent !== window && parent.gdShare ? parent.gdShare(window) : null; } catch {}
+  if (up) { offset = up.off(); setInterval(() => offset = up.off(), 3000); return up; }
+  const a = await connectDb(); if (!TEST) return a;
+  const r = p => p.startsWith('host/') ? p : 'games/test/' + p;
+  const tag = document.createElement('div'); tag.textContent = '4 人測試版'; tag.style.cssText = 'position:fixed;left:0;top:50%;translate:0 -50%;z-index:99;writing-mode:vertical-rl;padding:10px 1px;border-radius:0 6px 6px 0;background:#ffd23f;color:#141311;font:800 12px/1.2 var(--sans);letter-spacing:.1em;pointer-events:none'; document.body.append(tag);
+  return { ...a, watch: (p, cb) => a.watch(r(p), cb), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
+}
+async function connectDb() {
   if (DEMO) return demoApi();
   const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
   const [{ initializeApp }, A, D] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js')]);
@@ -781,7 +802,7 @@ function teamTotals() {
 }
 const myId = () => { const id = (L.uids || {})[ME]; return id && (L.roster || {})[id]?.uid === ME ? id : null; };
 const gameOf = id => GAMES.find(g => g.id === id);
-const goUrl = (g, host) => g.file + (host ? `?host=${encodeURIComponent(PIN)}${DEMO ? '&demo' : ''}` : DEMO ? '?demo' : '') + '#go';
+const goUrl = (g, host) => g.file + (host ? `?host=${encodeURIComponent(PIN)}${MODE && '&' + MODE}` : MODE && '?' + MODE) + '#go';
 function teamBars(el, mine) {
   const t = teamTotals(), max = Math.max(1, ...t.map(x => Math.abs(x.pts)));
   el.innerHTML = t.length ? t.map(x => `<div class="trow" style="--tc:${tColor(x.i)}"><b>${esc(tName(x.i))}${x.i === mine ? ' ◀' : ''}</b><div class="track"><i style="--w:${Math.max(0, x.pts) / max * 100}%"></i></div><div class="pts">${x.pts}</div>${IS_HOST ? `<div class="adj" data-t="${x.i}"><button type="button" data-d="-1">−1</button><button type="button" data-d="1">+1</button><button type="button" data-d="5">+5</button></div>` : ''}</div>`).join('') : '<p class="empty">還沒分隊</p>';
@@ -846,9 +867,12 @@ function carousel() {
   return { update: () => { if (active >= 0) info(); } };
 }
 
+// 4 人測試版的名單：4 個人、4 隊，一隊一個人
+const seedTest = () => api.update('lobby', { roster: Object.fromEntries([0, 1, 2, 3].map(i => ['t' + (i + 1), { name: `測試 ${i + 1}`, o: i, team: i }])), uids: null, teams: { count: 4 } });
+
 function startHost() {
   $('#host').hidden = false; $('#setBtn').hidden = false;
-  const joinUrl = location.origin + location.pathname + (DEMO ? '?demo' : '');
+  const joinUrl = location.origin + location.pathname + (MODE && '?' + MODE);
   $('#joinUrl').textContent = joinUrl;
   try { new QRCode($('#qr'), { text: joinUrl, width: 220, height: 220, colorDark: '#0b0a17', colorLight: '#f5f3ee', correctLevel: QRCode.CorrectLevel.M }); } catch { $('#qr').textContent = joinUrl; }
   $('#tCount').innerHTML = [2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}">分成 ${n} 隊</option>`).join('');
@@ -958,6 +982,11 @@ function startHost() {
     renderDrawer();
   }
 
+  // ---- 4 人測試版 ----
+  const modeUrl = t => `index.html?host=${encodeURIComponent(PIN)}${DEMO ? '&demo' : ''}${t ? '&test' : ''}#back`;
+  $('#testGo').onclick = () => location.href = modeUrl(!TEST);
+  if (TEST) { $('#testGo').textContent = '回到正式版'; $('#testClear').hidden = false; $('#testP').textContent = '現在是測試版。4 個人掃大廳的 QR code，各點一個名字，就能玩每一個遊戲。'; }
+
   // ---- 設定抽屜 ----
   const openD = o => { $('#drawer').hidden = $('#scrim').hidden = !o; if (o) { $('#rosterIn').value = roster().filter(p => !String(p.uid || '').startsWith('bot_')).map(p => p.name).join('\n'); $('#tNames').value = Array.from({ length: tCount() || 4 }, (_, i) => tName(i)).join(','); renderDrawer(); } };
   $('#setBtn').onclick = () => openD(true); $('#closeSet').onclick = $('#scrim').onclick = () => openD(false);
@@ -989,6 +1018,7 @@ function startHost() {
   arm($('#rsClaim'), () => { const o = { uids: null }; roster().forEach(p => o[`roster/${p.id}/uid`] = null); api.update('lobby', o).then(() => toast('已清除所有報到')); });
   arm($('#rsScore'), () => api.update('lobby', { scores: null, bonus: null }).then(() => toast('分數已歸零')));
   arm($('#rsAll'), () => api.update('lobby', { roster: null, uids: null, teams: null, scores: null, bonus: null, live: null }).then(() => toast('已全部重設')));
+  arm($('#testClear'), () => { if (TEST) api.del('').then(seedTest).then(() => toast('測試資料已清空')); });
   function renderDrawer() {
     if ($('#drawer').hidden) return;
     const list = roster(); $('#plCount').textContent = `（${list.filter(p => p.uid).length}/${list.length} 已報到）`;
@@ -1001,7 +1031,11 @@ function startHost() {
 /* ===================== SECTION 19 START · 參加者邏輯 ===================== */
 function startPlayer() {
   $('#play').hidden = false; $('#hudClaim').hidden = true;
-  let picking = null, going = false, lastLive = undefined, greeted = false;
+  let picking = null, going = false, lastLive = undefined, greeted = false, mk = false;
+  // 黑市還在進行：大廳下方多一個背包按鈕（已經在黑市頁裡面時不用）
+  const inShell = parent !== window, market = gameOf('game1');
+  if (!inShell) api.watch('games/game1/phase', v => { mk = ['deal', 'play', 'over', 'recipe'].includes(v); if (L.roster) render(); });
+  $('#mkBtn').onclick = () => { blip(); location.href = goUrl(market, false); };
   $('#search').oninput = () => render();
   $('#names').onclick = e => { const b = e.target.closest('.nb'); if (!b || b.disabled) return; picking = b.dataset.id; $('#cfName').textContent = (L.roster || {})[picking]?.name || ''; $('#confirm').hidden = false; unlockAudio(); };
   $('#cfNo').onclick = () => { $('#confirm').hidden = true; picking = null; };
@@ -1019,6 +1053,7 @@ function startPlayer() {
     accent(me?.team != null ? tColor(me.team) : live ? live.color : '#ff8a3d');
     $('#hudLive').textContent = live ? `進行中：${live.zh}` : '';
     $('#pPick').hidden = !!me; $('#pMe').hidden = !me;
+    $('#mkBtn').hidden = !(mk && me); $('#play').classList.toggle('mk', !!(mk && me));
     if (!me) {
       const q = $('#search').value.trim().toLowerCase(), list = roster().filter(p => !q || p.name.toLowerCase().includes(q));
       $('#names').innerHTML = list.length ? list.map(p => `<button class="nb" type="button" data-id="${p.id}" ${p.uid ? 'disabled' : ''}>${esc(p.name)}${p.uid ? '<small>已報到</small>' : ''}</button>`).join('')
@@ -1043,7 +1078,7 @@ function startPlayer() {
   function goTo(g) {
     if (going) return; going = true;
     $('#goT').textContent = g.en; $('#goZh').textContent = g.zh; accent(g.color); $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []);
-    setTimeout(() => { location.href = goUrl(g, false); }, 1400);
+    setTimeout(() => { location.href = goUrl(mk ? market : g, false); }, 1400);   // 黑市進行中：從黑市頁進去，背包才會留在下方
   }
   return render;
 }
@@ -1073,7 +1108,8 @@ function leaveIntro() {
       if (first) {
         first = false;
         // 資料庫還沒有名單時，主持人第一次打開就自動寫入內建名單
-        if (IS_HOST && !L.roster && DEFAULT_ROSTER.trim()) { $('#rosterIn').value = DEFAULT_ROSTER; $('#rosterBtn').click(); }
+        if (IS_HOST && TEST && !L.roster) seedTest();
+        else if (IS_HOST && !L.roster && DEFAULT_ROSTER.trim()) { $('#rosterIn').value = DEFAULT_ROSTER; $('#rosterBtn').click(); }
         // 從遊戲回到大廳的人（網址帶 #back）直接進入，不用再看開場
         const back = location.hash === '#back';
         setTimeout(() => {
