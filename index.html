@@ -450,6 +450,12 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
     <p id="testP">正式開始前，先找 4 個人把每個遊戲玩一遍。測試的名單、分數、照片都分開放，不會影響正式資料。</p>
   </section>
   <section class="dsec">
+    <h3>準備題目</h3>
+    <div class="row"><button class="pill" id="prepBtn" type="button">請 Gemini 出好全部題目</button></div>
+    <div class="plist"><div><b>九宮格搶答</b><span id="prep_game2"></span></div><div><b>聲母猜詞</b><span id="prep_game4"></span></div></div>
+    <p>活動開始前先分好隊，再按一次，等兩個都好了再離開這頁。題目存在這台裝置，要用同一台、同一個瀏覽器主持。</p>
+  </section>
+  <section class="dsec">
     <h3>參加名單</h3>
     <textarea id="rosterIn" placeholder="一行一個名字，可以直接從 Excel 整欄複製貼上"></textarea>
     <div class="row"><button class="pill" id="rosterBtn" type="button">套用名單</button><button class="pill" id="rosterDef" type="button">填入內建名單</button><span class="mono" id="rosterMsg"></span></div>
@@ -503,7 +509,7 @@ const GAMES = [
   { id: 'game1', no: '01', file: 'game1.html', en: 'Black Market', zh: '成分黑市交易戰', desc: '每人一張成分牌，找別隊的人談，只能換一次，湊出隊伍的秘密產品。', status: 'ready', color: '#5ee7ff', icon: 1 },
   { id: 'game2', no: '02', file: 'game2.html', en: 'Quiz Grid', zh: '九宮格搶答', desc: '每隊 3 分鐘，九宮格選類別、全隊搶答，Gemini 即時出題。', status: 'ready', color: '#9b8cff', icon: 2 },
   { id: 'game3', no: '03', file: 'game3.html', en: 'Intro Quiz', zh: '前奏猜歌', desc: '聽 20 秒前奏，用手機打出歌名，前三隊答對得 5、3、2 分。', status: 'ready', color: '#5fd38d', icon: 3 },
-  { id: 'game4', no: '04', file: 'game4.html', en: 'Game Four', zh: '遊戲 4（待定）', desc: '預留的遊戲位置，已接好大廳的名單、分隊和計分。', status: 'soon', color: '#ffd23f', icon: 6 },
+  { id: 'game4', no: '04', file: 'game4.html', en: 'Zhuyin Rush', zh: '聲母猜詞', desc: '看聲母喊出答案，每隊 2 分鐘，一人答一題，答對最多的贏。', status: 'ready', color: '#ffd23f', icon: 6 },
   { id: 'game5', no: '05', file: 'game5.html', en: 'Game Five', zh: '遊戲 5（待定）', desc: '預留的遊戲位置，已接好大廳的名單、分隊和計分。', status: 'soon', color: '#ff8fc7', icon: 5 },
 ];
 // 內建名單：主持人第一次打開大廳、而且資料庫還沒有名單時，會自動寫入（之後在「設定」改）
@@ -987,8 +993,24 @@ function startHost() {
   $('#testGo').onclick = () => location.href = modeUrl(!TEST);
   if (TEST) { $('#testGo').textContent = '回到正式版'; $('#testClear').hidden = false; $('#testP').textContent = '現在是測試版。4 個人掃大廳的 QR code，各點一個名字，就能玩每一個遊戲。'; }
 
+  // ---- 準備題目：用隱藏視窗打開遊戲頁（?prep），由遊戲自己出題並存在這台 ----
+  const pTxt = (id, t, ok) => { const e = $('#prep_' + id); e.textContent = t; e.classList.toggle('ok', !!ok); };
+  const stored = k => { try { return JSON.parse(localStorage.getItem(k + (DEMO ? '_demo' : '') + (TEST ? '_test' : ''))); } catch { return null; } };
+  let prepLeft = 0;
+  function paintPrep() { if (prepLeft) return; const a = stored('gd_quiz_pool')?.length || 0, b = stored('gd_zy')?.ai || 0; pTxt('game2', a ? `已出好 ${a} 隊` : '還沒準備', a); pTxt('game4', b ? `已出好，Gemini ${b} 題` : '還沒準備', b); }
+  $('#prepBtn').onclick = () => {
+    if (prepLeft) return; if (!tCount()) return toast('請先分隊，才知道要出幾隊的題目');
+    const frames = {}, end = id => { if (!frames[id]) return; frames[id].remove(); delete frames[id]; if (!--prepLeft) { $('#prepBtn').disabled = false; removeEventListener('message', on); clearTimeout(tm); } };
+    const on = e => { const d = e.data || {}; if (e.origin !== location.origin || !frames[d.prep]) return;
+      if (d.prep === 'game2') { pTxt('game2', d.done ? (d.k ? `已出好 ${d.k} 隊${d.k < d.n ? '，其他的遊戲中再出' : ''}` : 'Gemini 沒連上，遊戲中會再試') : `出題中 ${d.k} / 3`, d.done && d.k); if (d.done) end('game2'); }
+      else { pTxt('game4', d.ok ? `已出好，Gemini ${d.ai} 題` : 'Gemini 沒連上或今天用完了，改用備用題庫', d.ok); end('game4'); } };
+    addEventListener('message', on); $('#prepBtn').disabled = true;
+    const tm = setTimeout(() => Object.keys(frames).forEach(id => { pTxt(id, '太久沒回應，請再按一次'); end(id); }), 480000);
+    [['game2', tCount()], ['game4', 1]].forEach(([id, n]) => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-2000px;top:0;width:400px;height:300px;border:0'; f.src = `${id}.html?prep=${n}${MODE && '&' + MODE}`; prepLeft++; frames[id] = f; pTxt(id, '出題中…'); document.body.append(f); });
+  };
+
   // ---- 設定抽屜 ----
-  const openD = o => { $('#drawer').hidden = $('#scrim').hidden = !o; if (o) { $('#rosterIn').value = roster().filter(p => !String(p.uid || '').startsWith('bot_')).map(p => p.name).join('\n'); $('#tNames').value = Array.from({ length: tCount() || 4 }, (_, i) => tName(i)).join(','); renderDrawer(); } };
+  const openD = o => { $('#drawer').hidden = $('#scrim').hidden = !o; if (o) { $('#rosterIn').value = roster().filter(p => !String(p.uid || '').startsWith('bot_')).map(p => p.name).join('\n'); $('#tNames').value = Array.from({ length: tCount() || 4 }, (_, i) => tName(i)).join(','); renderDrawer(); paintPrep(); } };
   $('#setBtn').onclick = () => openD(true); $('#closeSet').onclick = $('#scrim').onclick = () => openD(false);
   $('#rosterBtn').onclick = () => {
     const names = [], seen = {};

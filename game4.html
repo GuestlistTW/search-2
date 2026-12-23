@@ -4,23 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0a17">
-<title>Game Four · 遊戲 4（待定）</title>
+<title>Zhuyin Rush · 聲母猜詞</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@300;400;500;600&family=Space+Mono&family=Press+Start+2P&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap">
 <!--
   ================================================================
-  Game Four · 遊戲 4（待定）（game4.html）—— 遊戲空殼，已接好大廳
+  Zhuyin Rush · 聲母猜詞（game4.html）
   ----------------------------------------------------------------
-  已經做好的（不用動）：
-    · 身分：參加者在大廳點過名字，進來就認得是誰、哪一隊
-    · 跳轉：主持人在大廳按「開始」→ 手機自動進來；按「結束遊戲」→ 手機自動回大廳
-    · 計分：addScore(人的id, 分數) 會加到大廳排行榜（這個遊戲的分數）
-    · 資料：這個遊戲自己的資料放在 games/game4/ 底下，不會動到其他遊戲
-  要寫遊戲時，主要改：
-    · SECTION 08（主持人的遊戲區）、SECTION 09（手機的遊戲區）
-    · SECTION 18（主持人的遊戲邏輯）、SECTION 19（手機的遊戲邏輯）
-  主持人：game4.html?host=0714    單機試玩：加 ?demo
+  規則：
+    · 大螢幕出現聲母（例如 ㄆ ㄍ），隊員排隊，一人喊一題答案（例如 蘋果）
+    · 各隊輪流上場，每隊 2 分鐘；聲母符合就算對，由主持人按「答對」或「跳過」
+    · 題目 2、3、4 個字輪流出，每一隊的字數順序都一樣，才公平
+    · 同分加賽 1 分鐘；4 人測試版（?test）每隊 20 秒
+  題庫：Gemini 只負責挑詞，聲母由程式查 SECTION 11 的字表；沒連上就用備用題庫
+        大廳的「準備題目」會用隱藏視窗開 game4.html?prep=1，先把題目存在主持人這台
+  單機試玩：加 ?demo
   ================================================================
 -->
 <style>
@@ -152,97 +151,106 @@ a.pill{color:inherit;text-decoration:none}
     <span class="pill hide-s" id="hudTeam"></span>
     <button class="pill" id="soundBtn" type="button" aria-pressed="true">♪ ON</button>
     <a class="pill" id="lobbyLink" href="index.html" hidden>← 大廳</a>
+    <button class="pill" id="endBtn" type="button" hidden>結束遊戲</button>
   </div>
 </header>
 <!-- ===================== SECTION 07 END ===================== -->
 
 <!-- ===================== SECTION 08 START · 主持人畫面 ===================== -->
 <style>
-#host{position:relative;z-index:5;min-height:100svh;padding:100px 5vw 60px;display:flex;flex-direction:column;gap:28px}
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
-.hero{font:800 clamp(56px,8vw,150px)/.88 var(--disp);letter-spacing:-.05em;margin-top:14px}
-.hero em{font-style:normal;color:var(--c);text-shadow:0 0 50px color-mix(in srgb,var(--c) 60%,transparent)}
-.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:18px;flex:1}
-.area{min-height:52vh;padding:22px;display:flex;flex-direction:column;gap:14px}
-.todo{flex:1;border:2px dashed #ffffff2a;border-radius:14px;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute);font:400 15px/1.7 var(--sans)}
-.todo b{display:block;font:800 clamp(22px,2.4vw,34px)/1.1 var(--disp);color:var(--txt);margin-bottom:10px}
-.side{display:flex;flex-direction:column;gap:18px}
-.side .glass{padding:18px;display:flex;flex-direction:column;gap:12px}
-.trow{display:grid;grid-template-columns:80px minmax(0,1fr) 48px auto;gap:10px;align-items:center}
-.trow b{font:800 15px var(--disp);color:var(--tc)}
-.track{height:12px;border-radius:99px;background:#ffffff10;overflow:hidden}
-.track i{display:block;height:100%;width:var(--w,0%);background:var(--tc);box-shadow:0 0 14px var(--tc);border-radius:99px;transition:width .8s var(--ease)}
-.trow .pts{font:300 22px/1 var(--sans);text-align:right;font-variant-numeric:tabular-nums}
-.adj{display:flex;gap:4px}
-.adj button{border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:500 12px var(--mono);color:var(--mute)}
-.adj button:hover{border-color:var(--tc);color:var(--txt)}
-.mems{display:flex;flex-wrap:wrap;gap:6px}
-.m{--tc:#a9a4c4;border:1px solid color-mix(in srgb,var(--tc) 60%,transparent);border-radius:99px;padding:5px 10px;font:600 13px var(--sans);background:color-mix(in srgb,var(--tc) 12%,transparent)}
-.m.off{opacity:.4;font-weight:400}
-.empty{color:var(--mute);font:400 14px var(--sans)}
-.hchar{--h:clamp(140px,22vh,230px)}
-@media (max-width:900px){.layout{grid-template-columns:1fr}#host{padding:84px 18px 40px}}
+:root{--floor:16svh;--val:76px;--no:#ff5e7a}
+.pn{background:linear-gradient(180deg,#ffffff17,#ffffff08);border:1px solid #ffffff24;border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 #ffffff1a,0 30px 80px -30px #000c}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:99px;background:var(--c);color:#111;font:700 17px/1 var(--sans);text-decoration:none;white-space:nowrap;box-shadow:0 0 40px -6px var(--c);transition:transform .4s var(--ease),filter .3s,box-shadow .4s}
+.btn:hover{transform:scale(1.04);box-shadow:0 0 60px -4px var(--c)}
+.btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed;transform:none;box-shadow:none}
+.btn.sec{background:#0b0a1766;color:var(--txt);border:1px solid var(--c);box-shadow:none}
+.btn.sec:hover{background:var(--c);color:#111}
+.btn.big{min-height:66px;padding:0 40px;font:900 clamp(20px,1.7vw,28px)/1 var(--sans)}
+#host{position:relative;z-index:5;height:100svh;overflow:hidden}
+.area{position:absolute;inset:calc(var(--val) + 1svh) 5vw calc(var(--floor) + 2svh);display:flex;flex-direction:column;gap:2.4svh}
+.ctl{position:absolute;right:5vw;bottom:0;height:var(--floor);display:flex;align-items:center;justify-content:flex-end;gap:14px;z-index:7}
+.hchar{position:fixed;left:5vw;bottom:1.4svh;z-index:6;--h:15.5svh}
+.hchar .bubble{margin-top:2svh}
+/* --- 開場、輪到誰、時間到 --- */
+.big{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:4svh}
+.big h2{font:900 clamp(42px,5.8vw,104px)/1.2 var(--sans);text-shadow:0 0 70px color-mix(in srgb,var(--c) 70%,transparent)}
+.big.mid{align-items:center;text-align:center;gap:2svh}
+.big.mid p{font:700 clamp(22px,2.4vw,42px)/1.4 var(--sans);color:#e8e5f5}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rules div{padding:clamp(18px,3svh,32px) clamp(18px,2vw,32px);font:700 clamp(20px,2vw,34px)/1.45 var(--sans)}
+.rules b{display:block;font:400 clamp(20px,1.9vw,32px)/1 var(--px);color:var(--c);margin-bottom:2svh}
+.bank{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font:700 clamp(17px,1.4vw,24px)/1.4 var(--sans);color:#cfcae8}
+.bank .btn{min-height:44px;padding:0 20px;font-size:16px}
+.score{font:800 clamp(110px,30svh,320px)/1 var(--disp);color:var(--c);text-shadow:0 0 80px color-mix(in srgb,var(--c) 60%,transparent)}
+/* --- 出題 --- */
+.qtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px}
+.who{justify-self:start;font:900 clamp(26px,2.6vw,46px)/1.2 var(--sans);background:var(--c);color:#111;padding:6px 26px 9px;border-radius:99px;box-shadow:0 0 44px -6px var(--c)}
+.clock{font:400 clamp(38px,min(9svh,7vw),96px)/1 var(--px);text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 0 40px color-mix(in srgb,var(--c) 75%,transparent)}
+.clock.low{color:var(--no)}
+.got{justify-self:end;font:900 clamp(26px,2.6vw,46px)/1.2 var(--sans)}
+.got em{font-style:normal;color:var(--c);font-size:1.35em;margin-left:.2em}
+.tiles{--s:min(42svh,calc((90vw - 20px * (var(--n) - 1)) / var(--n)));flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:20px}
+.tiles i{width:var(--s);height:var(--s);display:grid;place-items:center;font:900 calc(var(--s) * .7)/1 'Noto Sans TC',var(--sans);color:#fff;border-radius:calc(var(--s) * .12);border:2px solid color-mix(in srgb,var(--c) 75%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 30%,#17143a),#17143a);box-shadow:0 0 70px -18px var(--c),inset 0 1px 0 #ffffff33;animation:pop .2s var(--ease) both}
+.cd{flex:1;display:grid;place-items:center;font:400 clamp(120px,38svh,380px)/1 var(--px);color:var(--c);text-shadow:0 0 80px color-mix(in srgb,var(--c) 70%,transparent)}
+.ctl.go .btn{min-height:82px;min-width:180px;font:900 clamp(24px,2vw,34px)/1 var(--sans)}
+.ctl.go .btn.big{min-width:260px}
+/* --- 各隊分數 --- */
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;width:100%}
+.tc{--tc:var(--c);padding:1.4svh 18px;border-radius:16px;border:1px solid color-mix(in srgb,var(--tc) 50%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 22%,#17143a),#17143acc);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tc b{font:900 clamp(20px,1.9vw,34px)/1.2 var(--sans);color:var(--tc);white-space:nowrap}
+.tc span{font:800 clamp(24px,2.4vw,44px)/1.2 var(--disp)}
+.tc.now{background:var(--tc);color:#111}.tc.now b{color:#111}
+/* --- 頒獎台 --- */
+.podium{display:flex;align-items:flex-end;gap:16px;width:100%;flex:1;min-height:0;justify-content:center;padding-left:14vw}
+.podium div{flex:1;max-width:240px;height:var(--h);border-radius:14px 14px 0 0;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);border-bottom:0;background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 62%,#17143a),color-mix(in srgb,var(--tc) 10%,transparent));display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 10px;animation:grow 1.1s var(--ease) both;animation-delay:calc(var(--k)*.25s);transform-origin:bottom}
+.podium b{font:700 clamp(19px,1.7vw,29px)/1.2 var(--sans)}
+.podium span{font:800 clamp(34px,3.8vw,64px)/1.1 var(--disp)}
+.podium small{font:700 clamp(15px,1.2vw,20px)/1.2 var(--sans);color:#e8e5f5}
+@keyframes grow{from{transform:scaleY(0);opacity:0}}
+@media (max-width:760px){#host{height:auto;min-height:100svh;overflow:visible;padding-bottom:30px}.area,.ctl{position:relative;inset:auto;height:auto;margin:0 18px 16px}.area{padding-top:calc(var(--val) + 10px);min-height:70svh}.ctl{flex-wrap:wrap;justify-content:center}.ctl.go{flex-wrap:nowrap}.ctl.go .btn,.ctl.go .btn.big{min-width:0;flex:1}.hchar{display:none}.rules{grid-template-columns:1fr}.tiles{gap:10px;--s:min(42svh,calc((100vw - 36px - 10px * (var(--n) - 1)) / var(--n)))}.teams{grid-template-columns:1fr 1fr}.podium{padding:0;height:50svh;gap:8px}.qtop{gap:8px}.who{padding:5px 14px 7px;font-size:21px}.got{font-size:20px}}
+@media (max-width:600px){.hud .brand b{display:none}.hud .pill{padding:7px 10px}}
 </style>
 <main id="host" hidden>
-  <div class="top">
-    <div><span class="k" id="hK"></span><h1 class="hero" id="hTitle"></h1></div>
-    <div class="acts">
-      <button class="enter ghost" id="endBtn" type="button">結束遊戲，全員回大廳</button>
-    </div>
-  </div>
-  <div class="layout">
-    <section class="glass area">
-      <div class="ghead"><b>遊戲畫面</b><span id="hState">準備中</span></div>
-      <!-- ▼▼▼ 主持人的遊戲內容放這裡（SECTION 18 控制） ▼▼▼ -->
-      <div class="todo" id="hGame"><div><b>遊戲內容製作中</b></div></div>
-      <!-- ▲▲▲ -->
-    </section>
-    <aside class="side">
-      <div class="glass"><div class="ghead"><b>這個遊戲的得分</b><span id="hTotal"></span></div><div id="tbars"></div></div>
-      <div class="glass"><div class="ghead"><b>參加者</b><span id="hCount"></span></div><div class="mems" id="mems"></div></div>
-    </aside>
-  </div>
-  <div class="char hchar"><div class="spr" id="hImg" role="img" aria-label="主持人"></div><div class="bubble"><small>HOST</small><span id="hBub"></span></div></div>
+  <section class="area" id="hGame"></section>
+  <div class="ctl" id="ctl"></div>
+  <div hidden><span id="hK"></span><h1 id="hTitle"></h1><div id="tbars"></div><span id="hCount"></span><div id="mems"></div></div>
+  <div class="char hchar"><div class="spr" id="hImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="hBub"></span></div></div>
 </main>
 <!-- ===================== SECTION 08 END ===================== -->
 
 <!-- ===================== SECTION 09 START · 參加者手機畫面 ===================== -->
 <style>
-#play{position:relative;z-index:5;min-height:100svh;display:flex;flex-direction:column;gap:16px;padding:78px max(18px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));max-width:560px;margin-inline:auto}
-.pchar{--h:150px}
-.pchar .bubble{max-width:220px}
-.card{padding:24px 22px 26px;display:flex;flex-direction:column;gap:14px}
-.card h1,.card h2{font:800 clamp(30px,9vw,46px)/1 var(--disp);letter-spacing:-.04em}
-.card h1 em,.card h2 em{font-style:normal;color:var(--c);text-shadow:0 0 30px color-mix(in srgb,var(--c) 60%,transparent)}
-.card p{font:400 16px/1.6 var(--sans);color:#e8e5f5}
-.me-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.tbadge{--tc:var(--c);display:inline-flex;padding:7px 13px;border-radius:99px;background:var(--tc);color:#111;font:800 14px var(--disp)}
-.status{display:flex;align-items:center;gap:10px;font:500 15px var(--sans);color:var(--mute)}
-.status .dot{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c);animation:blink 1s steps(2,start) infinite;flex:none}
+#play{position:relative;z-index:5;min-height:100svh;display:flex;flex-direction:column;gap:14px;padding:80px max(18px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));max-width:560px;margin-inline:auto}
+.pchar{--h:144px}
+.card{padding:24px 22px 26px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.card h2{font:900 clamp(29px,8.4vw,40px)/1.25 var(--sans)}
+.card .btn{width:100%}
+#pIn{display:flex;flex-direction:column;gap:14px}
+.who1{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#pName{font:700 25px/1.2 var(--sans)}
+.status{color:var(--mute);font:500 17px/1.5 var(--sans)}
+.tbadge{--tc:var(--c);display:inline-flex;padding:7px 14px;border-radius:99px;background:var(--tc);color:#111;font:800 15px var(--sans)}
+.gain{font:800 76px/1 var(--disp);color:var(--c)}
+.prank{width:100%;display:flex;flex-direction:column;gap:10px}
+.prank div{--tc:var(--c);display:flex;justify-content:space-between;padding:12px 18px;border-radius:12px;background:var(--tc);color:#111;font:900 20px/1.2 var(--sans)}
 </style>
 <main id="play" hidden>
-  <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><small>HOST</small><span id="pBub"></span></div></div>
-  <section class="glass card rise" id="pNo" hidden>
-    <h2>請先回<em>大廳</em><br>點你的名字</h2>
-    <a class="enter" id="toLobby" href="index.html">回大廳報到 →</a>
+  <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="pBub"></span></div></div>
+  <section class="pn card" id="pNo" hidden>
+    <h2>先回大廳<br>點你的名字</h2>
+    <a class="btn big" id="toLobby" href="index.html">回大廳報到</a>
   </section>
   <section id="pIn" hidden>
-    <div class="glass card">
-      <div class="me-h"><span class="k" id="pK"></span><span id="pTeam"></span></div>
-      <h2 id="pName"></h2>
-      <div class="status" id="pPts"></div>
-    </div>
-    <!-- ▼▼▼ 手機的遊戲內容放這裡（SECTION 19 控制） ▼▼▼ -->
-    <div class="glass card" id="pGame" style="margin-top:16px"><h2>遊戲<br><em>準備中</em></h2><div class="status"><i class="dot"></i>請看前面的大螢幕</div></div>
-    <!-- ▲▲▲ -->
+    <span id="pK" hidden></span><div class="who1"><span id="pName"></span><span id="pTeam"></span></div>
+    <div class="pn card" id="pGame"></div>
+    <div id="pPts" hidden></div>
   </section>
 </main>
 <!-- ===================== SECTION 09 END ===================== -->
 
 <script type="module">
 /* ===================== SECTION 10 START · 這個遊戲的設定 ===================== */
-const GAME = { id: 'game4', en: 'Game Four', zh: '遊戲 4（待定）', no: '04', color: '#ffd23f' };
+const GAME = { id: 'game4', en: 'Zhuyin Rush', zh: '聲母猜詞', no: '04', color: '#ffd23f' };
 const FIREBASE = {
   apiKey: "AIzaSyBnoj5FhXiBz2Plm6rfw0QpV5fDp7nCPb0",
   authDomain: "game-online-74ecd.firebaseapp.com",
@@ -256,10 +264,103 @@ const FB_VER = "10.12.2";
 // 隊伍顏色與預設隊名（要和大廳 index.html 的 SECTION 11 一致）
 const TEAM_COLORS = ['#ff5e7a', '#5ee7ff', '#ffd23f', '#5fd38d', '#9b8cff', '#ff8a3d', '#ff8fc7', '#4f7cff'];
 const TEAM_NAMES = ['紅隊', '藍隊', '黃隊', '綠隊', '紫隊', '橘隊', '粉隊', '靛隊'];
+// 遊戲規則的數字：sec 每隊秒數、tie 加賽秒數、lens 每題字數的順序（每隊都一樣）、each 每種字數準備幾題
+const RULE = { sec: 120, tie: 60, testSec: 20, testTie: 20, lens: [2, 3, 4], each: 67, testEach: 14 };
+// Gemini：只用這個模型（試過 flash-lite，會湊出「爬山裡」這種怪詞），失敗就用備用題庫。免費版每天每個模型只能問 20 次
+const AIC = { models: ['gemini-3.8-flash'], ver: '13.5.1', timeoutMs: 60000 };
 /* ===================== SECTION 10 END ===================== */
 
-/* ===================== SECTION 11 START · 主持人人物圖（之後換成董事長圖，只要換這三張） ===================== */
-// 人物動畫清單在共用區（ANIM），圖放在 chars/ 資料夾
+/* ===================== SECTION 11 START · 題庫（備用題目、聲母字表） ===================== */
+// 備用題庫：2、3、4 個字各一行，用空格隔開，可以自己加。每個字都要在下面的字表裡，不在的詞會自動略過
+const WORDS = [
+  '蘋果 香蕉 西瓜 芒果 草莓 鳳梨 番茄 蘿蔔 花生 雞蛋 饅頭 包子 餃子 火鍋 漢堡 披薩 紅茶 豆漿 牛奶 布丁 餅乾 糖果 冰塊 老虎 獅子 猴子 熊貓 斑馬 兔子 松鼠 蜜蜂 蜘蛛 螃蟹 海豚 孔雀 火車 汽車 公車 電腦 電視 手機 鉛筆 書包 課本 剪刀 枕頭 棉被 毛巾 肥皂 鏡子 桌子 沙發 窗戶 電梯 樓梯 帽子 褲子 裙子 鞋子 手錶 彩虹 颱風 下雪 籃球 棒球 唱歌 畫畫 老師 護士 廚師 司機 學校 市場 超市 廁所 廚房 客廳',
+  '巧克力 棒棒糖 冰淇淋 爆米花 三明治 蛋花湯 臭豆腐 荷包蛋 滷肉飯 牛肉麵 炒米粉 鳳梨酥 百香果 火龍果 哈密瓜 馬鈴薯 紅蘿蔔 高麗菜 地瓜球 腳踏車 計程車 救護車 消防車 垃圾車 直升機 斑馬線 停車場 圖書館 麥當勞 洗手台 電風扇 吹風機 吸塵器 電冰箱 電視機 照相機 麥克風 手電筒 充電器 滑鼠墊 鉛筆盒 橡皮擦 口香糖 洗髮精 洗面乳 聖誕樹 聖誕節 母親節 父親節 中秋節 情人節 教師節 北極熊 變色龍 獨角仙 高跟鞋 太空人 機器人 總經理 同學會 溜滑梯 盪鞦韆 仙人掌 向日葵 蝴蝶結 健保卡 提款機 紅包袋 摩天輪 熱水瓶 蘿蔔糕 蔥抓餅 睡美人 灰姑娘',
+  '珍珠奶茶 恭喜發財 大吉大利 心想事成 步步高升 七上八下 十全十美 畫蛇添足 守株待兔 馬到成功 膽小如鼠 騎虎難下 打草驚蛇 精打細算 手忙腳亂 七手八腳 四面八方 人山人海 山明水秀 風和日麗 冰天雪地 家家戶戶 開開心心 高高興興 大風大浪 將心比心 將錯就錯 知錯能改 青梅竹馬 郎才女貌 口是心非 目瞪口呆 垂頭喪氣 哈哈大笑 捧腹大笑 雞毛蒜皮 說到做到 大名鼎鼎 貨真價實 討價還價 白手起家 百發百中 百戰百勝 金榜題名 熟能生巧 將計就計 出口成章 滔滔不絕 理直氣壯 鬼鬼祟祟 急急忙忙 大大方方 乾乾淨淨 整整齊齊 清清楚楚 客家小炒 宮保雞丁 麻婆豆腐 糖醋排骨 番茄炒蛋 紅豆麵包 草莓蛋糕 起司蛋糕 起司漢堡 冰糖葫蘆 蜂蜜檸檬 拔河比賽 高速公路 百貨公司 觀光飯店 三隻小豬 龜兔賽跑 睡前故事 生日蛋糕 生日派對 聖誕老人 交通警察',
+];
+// 4 人測試版專用
+const TEST_WORDS = [
+  '葡萄 麵包 薯條 蛋糕 大象 蝴蝶 飛機 冰箱 膠水 梳子 錢包 星星 跑步 警察',
+  '甜甜圈 小籠包 水蜜桃 摩托車 紅綠燈 冷氣機 計算機 筆記本 口紅膠 清明節 牛仔褲 躲貓貓 身分證 聽診器',
+  '身體健康 雞飛狗跳 七嘴八舌 春暖花開 自相矛盾 胡說八道 狗急跳牆 斤斤計較 前功盡棄 偷偷摸摸 吵吵鬧鬧 皮蛋豆腐 檸檬紅茶 白雪公主',
+];
+// 聲母字表：沒有聲母的字（魚、愛…）和容易唸成不同聲母的字（長、樂、重…）故意不放，題目就不會出現
+const INITIALS = {
+  ㄑ: '七乞千切欠犬丘仟去囚巧企全曲阡劬岐杞求沁汽迄佺取妾妻屈怯戕歧泣泅祁穹羌芹邱青侵前卻恰柒泉洽畎砌祈秋酋倩卿峭悄拳挈氣秦缺荃虔訖起娶崎悽情戚啟棄梂毬氫淺清淇淒牽球畦痊蛆蚯雀頃愜愀晴棲棋欺欽琪琴琦腔萋蛐鈐傾勤嗆愆祺禽群裙裘詮鉗鉛僑寢嶇搴敲旗榷槍歉漆箝綺蜻蜷誚輕遣銓嶔慶慼憔撬撳潛確窮請踡遷噙器憩擒橋橇樵瘸磬磧親錢錡黔擎檣檠牆璩瞧縴繈罄謙鍥鍬闋竅翹臍軀闕鞦騎瓊簽譙蹺鏘鯖鵲麒麴勸騫鰍譴驅鰭權竊籤衢韆齲且其奇契圈強搶喬期齊趣趨茄券薔',
+  ㄋ: '乃內廿牛奴奶尼年氖佞你努吶妞忸扭男那呶呢奈妮妳弩念怩拈泥南怒耐虐倪哪娘娜拿捏挪涊涅紐納能臬逆迺匿唸您捻捺旎訥赧喃惱鈕鈉嗯暖楠溺瑙睨腦裊農嫩寧儂撓撚暱碾輦餒駑鬧凝噥嬝濃耨膩諾霓嚀懦擰擬濘獰膿黏攆檸穠聶蟯鎳難孃孽糯鐃囁曩齧囊釀躡鑷女弄尿鳥',
+  ㄐ: '九几久孑孓己巾井今介及斤加叫巨甲乩交件伋匠吉奸尖江肌臼劫即君均妓局岌忌戒技抉決汲灸玖究角阱京佳具卷咎姐季居屆拒杰沮狙玨疚糾肩芰近金俊侷勁姜姦建急拮既柬架柩津洎炬炯狡界疥皆紀胛觔計赳軍迦迥郊韭倦借倔倨俱兼唧娟姬家屐峻徑捐晉桔桀涇浸涓浹狷疾疽痂矩砠級脊荊荐記訐郡酒飢假健剪堅基寄寂將崛悸接捷掘掬救教旌皎眷莢莖莒袈訣逕竟傢傑厥啾就嵇幾廄戟揀揪晶棘椒湔減焦犄痙窘窖竣筋絞結絕絳菅菁菌菊蛟街距進鈞間階集僅勣嗟嫁嫉戢敬極楫毽煎畸睛睫禁節筧粳經絹腱腳舅葭詰跡跤較鉀鉅雋靖鳩麂僭兢劂嘉境截暨漸盡監竭箕箋精緊聚誡跼鉸際餃僵價儉劇劍嘰嬌憬槳漿潔澆澗獎獗瑾畿瘠稼稷箭緘羯膠蔣賤踐踞頡駕駒鴃儘冀劑噤據撿橘機激璣璟積縑縉蕨蕉諫豭輯鋸錦靜頰頸餞髻屨擊擠檢濟爵矯磯礁績舉艱薑薊覬講遽鍵鞠颶駿鮫濺燼瞼簡舊藉薦覲謹蹟醬雞鯽鵑繭襟譎譏蹶轎醮鏡饉鯨嚼競籍繼艦覺警饑齟懼殲躋鐫觼鑑鑒霽韁驕攫攪驚羈鹼韉驥夾見捲淨祭景解疆',
+  ㄌ: '了力六令另叻立列劣吏老耒肋伶冷利卵吝呂李牢良里佬例來侖兩冽垃帘戾拉拎林泠亮侶俐俚剌咧律昤柳流洌洛玲苓郎陋倆倫凌哩娌料旅朗栗浪浬烙烈狼狸琉珞留荔勒啦唳婁婪崙徠掠掄捩梁梨涼淋淚淪犁琅理琍略硫笠粒累羚翎聊聆莉蛉連陵陸鹵鹿勞喇喱嵐廊愣晾氯琳痢絡菱萊裂量隆亂僇廉慄榔楞楝溜溧煉瑯睞碌祿稜粱落虜蜊裡詻賃賂路酪鈴雷零僚嘍奩嫘寥屢廖摟榴漓漏漣滷犖綾綠膂蒞裸貍辣遛雒領凜劉厲嘮嘹寮履慮憐戮撈撩樓樑潦璃瘤磊練蓮蔆螂諒論輛輪鄰鋁鋰閭魯黎懍擄擂曆暸歷濂澧燐燎璘瘺盧穋罹賴遴遼錄霖駱鴒龍儡勵嶺斂殮濫癆療瞭磷窿簍縷縲聯臉臨蕾螻螺褸鍊闌嚕壘濾瀏獵癘禮糧繚藍離霤餾魎鯉壟壢廬懶攏櫚櫓瀨瀝瀘簾羅羸臘轔邋鏈鏍鏤隴類麗麓嚨攔朧瀾瀲爐瓏礪礫籃臚藺蘆襤醴齡儷儸斕欄櫺爛癩矓蘭蠣蠡蠟覽鐮鐳露騾髏囉孿巒玀籠籟聾酈鰱戀攣欐籣蘿邐邏鱗麟攬鑪靂靈鷺欖籬籮顱鬣灤驢纜躪鑾鑼鱸驪鸞隸',
+  ㄖ: '人入刃仁仍冗壬日仞冉扔任如戎汝肉妊忍阮乳染柔紉若苒容弱茸荏茹衽軔辱偌軟揉然絨閏韌飪惹溶瑞稔榕榮熔睿蓉認嬈潤熱銳髯儒燃篛蕊融褥蹂嚅孺嶸濡擾繞鎔鞣嚷壤攘蠕饒鶸瓤禳讓',
+  ㄅ: '八匕卞巴比丙包北半叭布弁必本白冰并百伴伯佈兵別吧妣孛庇把扮步汴沘貝邦釆阪並佰併卑奔姅帛彼怖拔抱杯板波爸版秉芭表邶保勃拜柄柏泵炳玻甭疤盃背胞苞苯亳倍俾剝哺悖捕捌狽班畚病砭笆舨蚌豹迸陛匾埠婢婊崩彬敝敗梆畢笨絆缽脖舶荸彪部閉傍備博報弼悲愎摒揹斑棒渤焙筆菠詖賁貶跋跛鈑搬搏痺碑稟綁葆補逼遍鈸鈽鉋鉑鉍雹靶頒飽嗶幣弊彆榜碧箔膊蓓誧賓鄙餅駁鼻撥播標瘢編膘蔽蔔蝙褒褓褊輩鋇儐壁憊篦辨辦錶鮑幫擘斃檗濱繃臂薄薜謗豳避擺檳殯璧臏蹦蹕鎊鞭瀕爆瓣癟簿簸襞邊鏢寶辮繽蘗襬辯霸鱉鰾變鑣鑤壩灞鬢不拌堡般被暴罷磅膀闆扁',
+  ㄉ: '刀刁大丹仃弔斗歹代冬叮叼打旦氐丟吊地多朵但低呆妒抖杜狄盯肚豆典到剁咄咚定岱店底怛抵東枓的邸帝度待怠殆段毒牴玷玳盹盾訂迪迭迨酊倒凍凋娣島爹疸砥耽胴蚪訑釘陡鬥兜動啖啗堆堵帶彫得惦悼惇掉淡笛第脰舵荻蛋袋逗都釣頂奠惰敦棟氮渡湩痘登盜短等答絰耋詆貂跌逮鈍隄搭搗殿滇牒當督睹碘碉碓蒂董跺躲道達遁鈿電頓鼎凳嘀嘟墊奪嫡對滴滌碟端遞靼儅墩嶝德憚撢敵瘩稻締緞綞蝶誕賭鄧噹噸導擋擔澱燉燈獨篤蕩褡諦諜踱錠雕靛懂戴檔盪瞪磴膽蹈鍍鍛點黛斷瀆燾簞鼕櫝牘犢禱襠蹬鏑顛鯛竇躉黨鐸巔疊讀韃髑癲蠹讜黷丁弟洞單貸蹲鐺',
+  ㄕ: '十上勺士尸山升少手水世仕史失市生甩申矢示妁守式戍收汕舌伸刪吮抒束杉沙豕身事侍使刷叔受呻姍始尚昇疝社舍芟虱邵哂室屎屍帥恃拭拾拴施是柿柵牲狩珊甚砂耍舢衫述閂首哨娠師恕扇捎時晒晌書朔梳栓殊涉砷神紗舐訕閃陝陞倏商售奢孰庶授捨殺淑涮深爽疏笙紹紳脤術設赦逝剩勝暑甥稍稅善腎舒舜菽視跚順黍傷傻勢嗜塒弒慎溼煞獅筮署聖蜀蜃裟試詩軾飾鼠塾墅塽壽實摔漱滲煽睡碩綬蝕誓賒韶奭審數樞殤潸熟瘦蔬蝨誰豎賞駛噬擅樹燒篩膳輸霎曙濕瞬縿聲薯蟀賸霜嬸瀋繕觴雙鯊爍獸繩羶藷孀贍釋懾麝贖曬鑠鱔石沈省食射蛇衰說適識屬梢',
+  ㄙ: '三巳卅司四夙寺死圾宋私兕姒所松泗祀俗思叟唆娑悚桑祟素索送崧掃梭淞耜訟速傘喪散斯森甦痠筍粟絲肅訴酥飧嗓嗦嗇嗣嗉塞塑嫂嵩搜搔損歲溯瑟睢碎綏肆腮遂頌飼僧嗾嗽榫瑣算蒜蓀蒐蓑誦酸颯嘶廝慫撕撒誶賜駟穌簑艘隧隨澀燧穗簌縮繅聳賽雖擻穡薩邃鎖餿鬆藪颼蘇騷鰓灑囌髓鷥色似孫宿',
+  ㄒ: '下夕小兮凶心仙兄玄穴休兇先刑匈向旬旭朽汐汛血西匣吸孝希序形杏秀肖辛迅巡邢享協卸卹姓岫幸弦性昔昕析欣狎矽秈芯俠係削咸咻型宣庠徇恤星柙洗洶洩洵洫炫相祆胥限香倖修哮唏夏奚宵屑峽峴席徐息效晅栩殉消狹眩笑脅胸荀訊訓訏軒陘啣崤徙悉悻惜掀敘斜旋晞勗械梟涎淅淆烯現硎祥絃細紲羞習脩舷莧袖許訢逍酗陷雪傚勛喧喜婿尋巽廂循惺晰渲湘犀猩硝稀絮絢翔翕虛象鄉閑雄項須嗅嫌媳想新暇暄楔歇溪溴煦煆煖瑕羨腥腺萱蜆詳詢詨遐鉉靴頊馴僖像僩榭漩熙熊熄緒蓆蓄蜥遜酵銜銑隙需餉勰嘻嘯墟嬉嫻寫潯潠潟瞎箱線膝蓿賢鋅銷霄鞋勳學憲懈曉暹橡熹縣羲興蕈蕭諧諼選醒錫險餡壎檄燮禧篠薪薛蟋褻襄謝谿轄邂霞鮮嚮擷瀉燻燸璿簫繡薰黠瀟璽蠍蟹譆懸曦獻鏽霰馨鹹囂攜犧瓖續蘚醺響饗癬襲驍鬚纖顯釁鑲些信校蝦戲廈系',
+  ㄓ: '丈中之支止爪主乍仗占卮只札正汁仲兆吒圳宅州旨竹至舟住佇佔址壯妝志找抓杖灼肘侏制卓咒周妯宙帚征忠怔拄招拙枕杼注沾沼治泜炙爭狀甽直知者肢芝芷冑咫姪指拯政斫昭柱洲炸炤珍盅祉紂胄胝致茁貞值冢准哲展振捉朕桌株浙珠症疹真眨砧砟祝祗秩窄站紙脂茱衷衹酌針釗陣隻偵啄執專崢帳張掙斬晝梔渚涿猙痔眾硃窒終莊蛀蚱趾這逐章幀惴掌智棧棹植渣湛煮痣筑脹蛭蛛註証詔詐診貯軸週債塚搾斟楨準照盞睜稚置罩腫蜇裝誅詹跦輊閘雉僎寨幛彰摘摺摭榨榛漳滯漲獐甄禎種箏箸綻綴肇蒸蜘製誌賑趙輒銖障墜幟徵摯撞撰暫樟樁璋皺箴篆緻蔗諄諸諍豬賬質赭遮鄭震駐鴆戰整濁瘴磚築縝縐臻踵錚錐霑擢櫛氈濯燭蟑褶輾鍾齋擲櫂瞻織職謫贅轉轍鎮顓籀證癥譫躅鐘囀鐲躑躓鑄鷓蘸囑驟矚朱助折枝追殖琢粥賺',
+  ㄈ: '凡丰分反夫方父乏付弗氾犯仿伕伐伏帆汎缶吩吠坊妨孚扶汾甫防咐奉府彿忿怫房放斧服氛法沸泛肺肥肪芳芙芬芣芾返阜附非俘封氟范訃負赴風飛倣俯俸匪峰浮砝粉紡紛舫釜副匐啡婦屝梵涪烽符紼紱訪販趺逢釩傅富幅復扉斐棻焚琺發筏腑腓菲菔袱費鈇飯楓煩痱腹蜂孵瘋福罰翡腐輔閥鳳墳墦幡廢憤撫敷樊範膚蝠複誹賦鋒頫駙髮麩奮縛諷輻霏糞縫賻繙翻覆豐馥藩礬份否番繁',
+  ㄔ: '叉川丑尺充出叱斥丞吃弛成池臣舛虫串呎呈吹吵岔床忱抄扯沉沖赤辰侈坼怵承抽昌杵炒炊初垂城持春疢穿倀倡唇宸恥晁柴秤純翅芻茶蚩豺除唱啜娼崇巢常徜悵惆敕晨猖產笞絀脣舂船處豉逞釵釧陳創啻喘喫場掣插捶敞楮琛程窗萇超趁鈔陲飭剷嗤愁愴搽楚痴稠腸詫誠酬馳嘗塵嫦察徹撤摻暢槌澈稱綽綢墀嬋廚廠憧撐潮潺瘡瞋箠衝諂踟輟醇鋤齒儔儕橙氅澶熾瞠褫諶踹遲償儲嚐歜毚醜錘騁黜戳礎蟬蟲鎚闖雛儳寵懲櫥疇癡蟾躇鏟鯧鶉巉懺攙櫬籌觸闡齣纏羼蠢躊魑襯顫齪矗讒讖饞車拆查臭傳',
+  ㄎ: '口孔刊可叩伉匡夸扣考克困坑坎快抗狂阬侃刻劻坷坤昆況炕空肯剋垮奎客恪拷枯柯看砍科苦倥哭崁庫恐捆框烤胯勘啃寇崆崑康控梱梡盔眶釦凱剴喀喟堪慨揩揆棵款渴焜琨睏筐蛞軻逵開嗑塊愧愷戡溘硿稞窟窠筷綑葵誇跨髡廓慷犒睽誑酷魁儈寬瞌磕緙蝌課銬靠骷墾窺褲錕懇瞰糠膾虧闊顆壙擴簣餽髁曠鏗礦夔髖卡殼楷潰',
+  ㄊ: '土天太他凸台它汀田同吐托佗吞听坍妥廷彤投汰牠禿佻兔坦帖忝拖抬沱陀亭剃恬挑柝洮炭畋突胎苔迢剔唐套庭徒悌挺桐桃泰涕特疼討託退逃停偷啕堂屠屜惕探推掏梯桶梃條添淘甜眺統脫荼袒豚貪通透逖途啼唾婷替棠毯湍痛童筒腆萄菟貼跎跆飩塘塗塔塌搪滔痰絛艇蜓蛻覜跳嘆團圖態慟榻瑭碳腿臺舔蜩遢遝酴銅颱骰慝歎潼潭滕緹膛談趟踢踏躺銻霆駝壇撻曇橢燙糖褪蹄頭頹鴕嚏檀濤瞳臀螳謄蹋醣檮檯罈薹闐題餮鯈獺藤譚鏜韜糰躂騰籐鐵儻攤灘聽饕體癱廳她提湯填',
+  ㄗ: '子仄仔匝左再在字早自佐作坐孜灶災皂走足姊宗阻俎則咨哉咱奏姿怎昨籽宰座恣栽玆砸祖祚租茲蚤偺做族梓淄笮組造陬最孳尊揍棕棗滋紫詛傯滓罪葬訾賊資貲載鄒嘖漬粽綜緇臧嘴增憎撙輜遭醉噪樽澡蕞諮遵錙髭燥糟總縱鄹簪繒蹤雜鬃贈贊鏨纂藻譟躁贓齜臟髒瓚臢讚鑽鑿責擇澤',
+  ㄘ: '寸才冊匆存忖次此囪岑材村刺采促倉厝挫涔祠脆草茨財崔彩悴措採曹淙淬猜瓷疵粗廁惻殘湊測皴策萃菜裁詞催嵯慈搓滄瘁睬嘈慚慘摧漕磁粹綵翠蒼雌層槽璀磋蔡蔥踩醋銼操篡艙輳錯餐擦燦璨簇糙聰蹉叢竄蹙蹴辭纔蠶爨從',
+  ㄍ: '工干廾弓丐公勾戈功古瓜甘亙光共各圭艮估佝告尬改攻更杆杠汞肝肛乖供刮卦咕呱固坩姑孤官岡庚怪拐果杲沽狗肱股冠垢垓拱挂故柑枴洸牯癸皈竿缸苟軌倌個剛哥哽埂宮恭根桂格珪疳罟羔耕耿胱胳貢躬骨高鬼國夠崗掛桿梗淦猓蛄袞規貫逛郭釭割堝敢晷棺溉琯稈聒菰詁貴辜鈣雇媾幹感搞搆概溝葛該詭詬賅跟跪過鈷鉤隔雊鼓僱嘎寡幗慣摑槁槓構榦歌滾瑰管箇綱膏膈褂裹誥趕遘鉻閨閣劊廣槨稿穀賡輥鞏颳噶橄盥篙糕縞鋼錮館骼鴣尷擱蟈購轂鍋鴿櫃歸獷瞽鯀羹關灌顧鰥龔蠱鱖罐觀鸛乾港棍蓋龜鮭蝸',
+  ㄏ: '互化幻戶火乎卉弘禾亥伙划后回好汗灰何吼含囫宏旱沆沍罕肓函劾呼和弧忽或昏昊杭河泓狐花虎侯厚哄哈奐孩宦很徊後恍恨恢恆曷洪活洹狠皇胡虺郃候哼害悍悔捍晃核桓桁氦海浩烘盍耗航荒茴訌迴逅郝凰婚彗患惚扈斛晦毫涸混涵淮焊瓠痕盒荷蚶貨喊喚喉喙堠壺寒徨惑惠惶揮換湖渾渙湟猴琥畫皓華蛔訶賀酣閎隍黃黑匯嗨嗥幌彙慌暉毀滑煌煥猾瑚琿葷葫號詼話豢賄遑鄗劃夥槐漢滬瘓禍蒿誨豪赫閡魂嘩慧篁篌糊緩蝴蝗褐踝輝銲頜麾寰憾撼樺橫澴璜翰翮蕙衡諱霍頷餛駭骸鬨嚎壕壑徽擭濠濩燬燴獲環磺薨謊豁還鍰韓鴻鼾穢簧闔韹鵠壞懷瀚穫繪譁鬍蠔護轟顥鶴歡鱟黌合紅虹喝會',
+  ㄆ: '仆匹片丕叵平扑皮乒乓仳朴牝判屁批沛佩呸咆坪坡帕庖怕披拋抨拍朋杷枇泡爬匍叛品姘拼枰毗派珀盆盼胖胚趴迫俳剖圃娉浦珮畔疲皰砰破砲胼配釙偏匏啪啤埤培婆徘捧排烹瓶票粕莆袍貧陪陴普棚湃牌琵琶痞脾菩萍評跑剽媲徬滂溥碰硼聘葡葩裒鈹僕嫖撇槃漂蒲裴頗僻劈噗撲潑澎潘盤磐篇翩蓬賠踫鄱鋪魄憑樸璞瓢瞟瞥膨螃駢嬪濮篷縹癖蟠蹣龐攀譜蹼騙鵬蘋譬飄闢霹驃鼙轡顰旁炮彭噴頻瀑埔',
+  ㄇ: '木毛卯末母民皿目矛名忙牟米免妙杗每沐汨沒沔牡芒命妹姆孟岷抿抹拇明枚杪歿氓沫沬泯泖牧玫盲羋門冒勉咪咩弭昧某眉眇秒美耄茅茂茉苗苜茆虻陌面們冥埋娩屘敉畝眠秣脈茫茗袂迷馬偭冕曼密捫敏梅猛眸莽莫莓覓麥麻媚媒寐帽悶描棉渺湎湄萌買貿閔募嗎媽愍楣滅煤瑁痲盟睦貊酩鉚嘛墓夢寞幕幔慢摸暝漠滿漫瑪瞄綿艋蒙蜜蜢貌銘閩髦鳴麼廟慕憫摩摹暮模瞇瞑碼緬緲罵膜蔑賣霉魅墨冪燜甍瞞磨穆螟螞謀貓錳靦默嬤彌懋濛篾糜糢縵蟒蟆謎謐邁鎂錨麋懣朦檬藐謨謬邈懵矇鏝靡饅瀰蘑麵驀魔霾鰻黴蠻秘蔓',
+};
+const CH = {}; for (const k in INITIALS) for (const c of INITIALS[k]) CH[c] = k;
+const zy = w => [...w].map(c => CH[c] || '').join('');
+const okWord = (w, n) => [...w].length === n && [...w].every(c => CH[c]);
+const backup = i => (TEST ? TEST_WORDS : WORDS)[i].split(' ').filter(w => okWord(w, i + 2));
+
+// 題目只存在主持人這台（localStorage）：bank＝還沒出過的題目，played＝出過的
+const BANKK = () => 'gd_zy' + (DEMO ? '_demo' : '') + (TEST ? '_test' : ''), PLAYEDK = () => 'gd_zy_played' + (DEMO ? '_demo' : '');
+const readJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// ai＝Gemini 挑的 [[2 字],[3 字],[4 字]]；不夠的用備用題庫補
+function makeBank(ai) {
+  const each = TEST ? RULE.testEach : RULE.each, played = new Set(readJ(PLAYEDK(), []));
+  const w = [0, 1, 2].map(i => { const a = shuffle(ai?.[i] || []).slice(0, each), more = shuffle(backup(i).filter(x => !a.includes(x)));
+    more.sort((x, y) => played.has(x) - played.has(y)); return a.concat(more.slice(0, Math.max(0, each - a.length))); });
+  const n = w.reduce((s, x) => s + x.length, 0), g = [0, 1, 2].reduce((s, i) => s + Math.min(each, (ai?.[i] || []).length), 0);
+  const b = { at: Date.now(), ai: g, n, w }; store.set(BANKK(), JSON.stringify(b)); return b;
+}
+const getBank = () => { const b = readJ(BANKK(), null); return b?.w?.length === 3 ? b : null; };
+function takeWord(len) {
+  const b = getBank() || makeBank(), i = len - 2; if (!b.w[i].length) b.w[i] = shuffle(backup(i));   // 用完了就從備用題庫重新開始
+  const x = b.w[i].shift(); store.set(BANKK(), JSON.stringify(b)); store.set(PLAYEDK(), JSON.stringify([...readJ(PLAYEDK(), []).filter(y => y !== x), x].slice(-900))); return x;
+}
+
+// --- Gemini：一次請它挑好全部的詞 ---
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+async function askGemini() {
+  const base = `https://www.gstatic.com/firebasejs/${AIC.ver}/`, ask = TEST ? 30 : 120;
+  const [{ initializeApp, getApps }, AI] = await withTimeout(Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-ai.js')]), 20000);
+  const app = getApps().find(a => a.name === 'zy-ai') || initializeApp(FIREBASE, 'zy-ai'), ai = AI.getAI(app, { backend: new AI.GoogleAIBackend() }), S = AI.Schema;
+  const list = () => S.array({ items: S.string() }), played = readJ(PLAYEDK(), []);
+  const prompt = `你是台灣公司同樂會的出題者。請列出台灣人天天會用到、國小學生都認識的詞，用繁體中文（台灣用語）。
+two：兩個字的詞 ${ask} 個；three：三個字的詞 ${ask} 個；four：四個字的詞或成語 ${ask} 個。
+規則：
+1. 以看得到的東西為主：食物、動物、日用品、交通工具、職業、地點、節日、動作；four 可以用大家都會的成語或常見說法。
+2. 每個詞都要是大家平常真的會這樣講的完整說法，不可以為了湊字數硬加字或少字（「皮鞋子」「超級商」「小學生們」都不行）。寧可少列幾個，也不要湊。越簡單越好；不要人名、品牌、地名、冷門詞、不雅或政治的詞。
+3. 每個詞的每個字都要有聲母（注音開頭是 ㄅ 到 ㄙ），不要用「魚、月、椅、愛、五、眼、屋、園、有、無、一、油、音」這類沒有聲母的字。
+4. 不要用多音字（例如 長、樂、重、行、調）。不要重複，也不要只換一個字的相似詞。${played.length ? `
+5. 這些出過了，不要再出：${played.slice(-200).join('、')}` : ''}`;
+  let last;
+  for (const m of AIC.models) for (let k = 0; k < 2; k++) {
+    try {
+      const model = AI.getGenerativeModel(ai, { model: m, generationConfig: { responseMimeType: 'application/json', responseSchema: S.object({ properties: { two: list(), three: list(), four: list() } }), temperature: 1 } });
+      const r = JSON.parse((await withTimeout(model.generateContent(prompt), AIC.timeoutMs)).response.text());
+      const out = [r.two, r.three, r.four].map((a, i) => [...new Set((a || []).map(x => String(x).trim()))].filter(x => okWord(x, i + 2) && !played.includes(x)));
+      if (out.some(a => a.length)) return out; last = new Error('empty');
+    } catch (e) { last = e; if (/per day/i.test(String(e)) || !/overload|429|503|unavailable|timeout/i.test(String(e))) break; await new Promise(ok => setTimeout(ok, 1500)); }
+  }
+  throw last || new Error('no model');
+}
+// 出題：成功就換成新題庫；失敗時，原本有 Gemini 的題目就留著，沒有就用備用題庫
+let prepping = null;
+function prepare() {
+  return prepping || (prepping = askGemini().then(makeBank).catch(e => { console.warn('Gemini 出題失敗', e); const b = getBank(); return { ...(b?.ai ? b : makeBank()), fail: true }; }).finally(() => prepping = null));
+}
 /* ===================== SECTION 11 END ===================== */
 
 /* ===================== SECTION 12 START · 工具函式 ===================== */
@@ -521,7 +622,7 @@ function hostCommon() {
   $('#lobbyLink').hidden = false; $('#lobbyLink').href = lobbyUrl(true);
   $('#hK').textContent = `GAME ${GAME.no} · ${GAME.zh}`;
   const w = GAME.en.split(' '); $('#hTitle').innerHTML = esc(w.slice(0, -1).join(' ')) + (w.length > 1 ? '<br>' : '') + `<em>${esc(w[w.length - 1])}.</em>`;
-  $('#endBtn').onclick = () => api.set('lobby/live', null).then(() => location.href = lobbyUrl(true));
+  $('#endBtn').hidden = false; $('#endBtn').onclick = () => api.set('lobby/live', null).then(() => location.href = lobbyUrl(true));
   $('#tbars').onclick = e => { const b = e.target.closest('.adj button'); if (!b) return; addTeam(+b.parentElement.dataset.t, +b.dataset.d); };
   return () => {
     const t = teamGamePts(), bonus = L.bonus || {}, max = Math.max(1, ...t.map(x => Math.abs(x.pts + (+bonus[x.i] || 0))));
@@ -535,20 +636,138 @@ function hostCommon() {
 /* ===================== SECTION 17 END ===================== */
 
 /* ===================== SECTION 18 START · 主持人：遊戲邏輯（在這裡寫遊戲） ===================== */
-// 可以用的東西：GD（這個遊戲的資料）、api.set/update/del/tx(GPATH + '/...', ...)、roster()、addScore()、addTeam()
+// 資料放在 games/game4（題目的答案不會寫進資料庫，只寫聲母）：
+//   phase: ready（輪到某隊，等主持人按開始）| play（作答中）| done（時間到）| tie（有同分）| end（最後結果）
+//   stamp 這一場的編號、list 這一輪上場的隊伍、idx 輪到第幾個、round 0＝正式，1 以上＝第幾次加賽
+//   start／end 這一隊開始和結束的時間（伺服器時間）、qn 第幾題、q 聲母、ok 答對幾題
+//   tot 各隊分數、ex 各隊加賽的分數、tie 同分的隊伍、skip 決定並列不加賽的分數
+const tVars = i => i == null ? '' : `--tc:${tColor(i)}`;
+const arr = x => Array.isArray(x) ? x : Object.values(x || {});
+const now = () => Date.now() + offset;
+const turn = () => arr(GD.list)[GD.idx || 0];
+const totOf = i => +((GD.tot || {})['t' + i]) || 0, exOf = i => arr((GD.ex || {})['t' + i]);
+const played = i => (GD.tot || {})['t' + i] != null;
+const keyOf = (i, g = GD) => [(g.tot || {})['t' + i] || 0, ...arr((g.ex || {})['t' + i])].join('_');
+const cmp = (a, b) => { const x = keyOf(a).split('_'), y = keyOf(b).split('_'); for (let k = 0; k < Math.max(x.length, y.length); k++) { const d = (+y[k] || 0) - (+x[k] || 0); if (d) return d; } return a - b; };
+const ranking = () => Array.from({ length: tCount() }, (_, i) => i).filter(played).sort(cmp).map(i => ({ i, pts: totOf(i), ex: exOf(i), key: keyOf(i) }));
+
 function hostGame() {
-  return () => {
-    $('#hState').textContent = GD.phase || '準備中';
-    speak($('#hImg'), $('#hBub'), 'talk', [`${GAME.zh}`, '規則說明中…']);
+  const host = $('#hGame'), G = p => api.update(GPATH, p);
+  const secs = () => GD.round ? (TEST ? RULE.testTie : RULE.tie) : (TEST ? RULE.testSec : RULE.sec);
+  const mmss = s => s >= 60 ? `${Math.floor(s / 60)}:${pad(s % 60)}` : String(s);
+  let bank = getBank(), busy = false, tapAt = 0, lastS = null, viewKey = '';
+
+  // ---------- 流程 ----------
+  const once = f => async () => { if (busy) return; busy = true; try { await f(); } finally { busy = false; } };
+  const start = once(async () => {
+    if (!tCount()) return toast('請先到大廳分隊'); if (!getBank()) makeBank();
+    await api.set(GPATH, { stamp: Date.now(), phase: 'ready', list: Array.from({ length: tCount() }, (_, i) => i), idx: 0, round: 0, ok: 0 });
+  });
+  const draw = n => zy(takeWord(RULE.lens[(n - 1) % RULE.lens.length]));
+  const go = once(async () => { lastS = null; const s = now() + 3000; await G({ phase: 'play', start: s, end: s + secs() * 1000, ok: 0, qn: 1, q: draw(1) }); });
+  function mark(good) {
+    const n = now(); if (GD.phase !== 'play' || n < GD.start || n >= GD.end || Date.now() - tapAt < 250) return; tapAt = Date.now();
+    if (good) { beep(880, .1, 'triangle', .13); setTimeout(() => beep(1320, .16, 'triangle', .13), 80); const r = $('.tiles')?.getBoundingClientRect(); if (r) spark(r.left + r.width / 2, r.top + r.height / 2, '#ffffff', 16); } else beep(300, .1, 'square', .04);
+    const qn = (GD.qn || 1) + 1; G({ ok: (GD.ok || 0) + (good ? 1 : 0), qn, q: draw(qn) });
+  }
+  const fix = d => { if (GD.phase === 'done') G({ ok: Math.max(0, (GD.ok || 0) + d) }); };
+  // 這一隊結束：記分，換下一隊；都玩過了就看有沒有同分
+  const next = once(async () => {
+    if (GD.phase !== 'done') return; const t = turn(), ok = GD.ok || 0, g = { ...GD, tot: { ...GD.tot }, ex: { ...GD.ex } };
+    if (GD.round) g.ex['t' + t] = [...exOf(t), ok]; else g.tot['t' + t] = ok;
+    const up = GD.round ? { ['ex/t' + t]: g.ex['t' + t] } : { ['tot/t' + t]: ok }, more = (GD.idx || 0) + 1 < arr(GD.list).length;
+    await G({ ...up, ok: 0, q: null, ...(more ? { phase: 'ready', idx: (GD.idx || 0) + 1 } : settle(g)) });
+    if (!GD.round && ok) await addTeam(t, ok);
+  });
+  function settle(g) {   // 從最高分開始找同分的隊伍
+    const by = {}; for (let i = 0; i < tCount(); i++) if ((g.tot || {})['t' + i] != null) (by[keyOf(i, g)] ??= []).push(i);
+    const pts = k => k.split('_').map(Number), k = Object.keys(by).filter(k => by[k].length > 1 && !(g.skip || {})['k' + k]).sort((a, b) => { const x = pts(a), y = pts(b); for (let j = 0; j < Math.max(x.length, y.length); j++) if ((x[j] || 0) !== (y[j] || 0)) return (y[j] || 0) - (x[j] || 0); return 0; })[0];
+    return k ? { phase: 'tie', tie: by[k] } : { phase: 'end', tie: null };
+  }
+  const extra = once(() => G({ phase: 'ready', list: arr(GD.tie), idx: 0, round: (GD.round || 0) + 1, ok: 0, tie: null }));
+  const noExtra = once(() => { const k = 'k' + keyOf(arr(GD.tie)[0]), skip = { ...GD.skip, [k]: 1 }; return G({ ['skip/' + k]: 1, ...settle({ ...GD, skip }) }); });
+  const reset = once(async () => { const back = Object.entries(GD.tot || {}); await api.set(GPATH, null); for (const [k, v] of back) if (+v) await addTeam(+k.slice(1), -v); });
+  const remake = () => { if (prepping) return; prepare().then(b => { bank = b; if (b.fail) toast(b.ai ? 'Gemini 沒連上，沿用原本的題目' : 'Gemini 沒連上，改用備用題庫'); refresh(); }); refresh(); };
+
+  // ---------- 倒數 ----------
+  setInterval(() => {
+    if (GD.phase !== 'play') return; const n = now();
+    if (n < GD.start) { const s = Math.min(3, Math.ceil((GD.start - n) / 1000)), c = $('#cd'); if (c && s !== lastS) { lastS = s; c.textContent = s; beep(520, .12, 'square', .06); } return; }
+    if (!$('#clk')) { view(); paintCtl(); beep(1040, .3, 'square', .07); }
+    const s = Math.max(0, Math.ceil((GD.end - n) / 1000)), c = $('#clk'); if (c && s !== lastS) { lastS = s; c.textContent = mmss(s); c.classList.toggle('low', s <= 10); if (s <= 5 && s > 0) beep(660, .1, 'square', .06); }
+    if (n >= GD.end) { GD.phase = 'done'; beep(220, .7, 'sawtooth', .09); G({ phase: 'done' }); }
+  }, 80);
+
+  // ---------- 畫面 ----------
+  const cards = cur => `<div class="teams">${Array.from({ length: tCount() }, (_, i) => `<div class="tc${i === cur ? ' now' : ''}" style="${tVars(i)}"><b>${esc(tName(i))}</b><span>${played(i) ? totOf(i) : '–'}</span></div>`).join('')}</div>`;
+  const bankTxt = () => prepping ? 'Gemini 出題中…' : !bank ? '' : bank.ai ? `題目好了：Gemini ${bank.ai} 題${bank.n > bank.ai ? `，備用 ${bank.n - bank.ai} 題` : ''}` : `備用題庫 ${bank.n} 題`;
+  function view() {
+    const ph = GD.phase || '', t = turn(), run = ph === 'play' && now() >= GD.start;
+    const key = [ph, GD.stamp, GD.idx, GD.round, run, run ? GD.qn : '', GD.ok, JSON.stringify([GD.tot, GD.ex, GD.tie]), tCount(), JSON.stringify(L.teams?.names || 0), ph ? '' : bankTxt()].join('|');
+    if (key === viewKey) return; const fresh = viewKey !== '' , was = viewKey.split('|')[0]; viewKey = key;
+    const say = (m, x) => speak($('#hImg'), $('#hBub'), m, [x]);
+    accent(t != null && /ready|play|done/.test(ph) ? tColor(t) : GAME.color);
+    if (!ph) {
+      host.innerHTML = `<div class="big"><h2>看聲母，喊答案</h2><div class="rules"><div class="pn"><b>1</b>看到 ㄆ ㄍ<br>就喊「蘋果」</div><div class="pn"><b>2</b>一人答一題<br>輪流往下</div><div class="pn"><b>3</b>每隊 ${TEST ? RULE.testSec + ' 秒' : RULE.sec / 60 + ' 分鐘'}<br>答對一題 1 分</div></div><div class="bank"><span>${bankTxt()}</span><button class="btn sec" id="cPrep" type="button"${prepping ? ' disabled' : ''}>重新出題</button></div></div>`; say('talk', '注音還記得嗎？');
+    } else if (ph === 'ready') {
+      host.innerHTML = `<div class="big mid"><h2 style="font-size:clamp(64px,10vw,180px);color:var(--c)">${esc(tName(t))}</h2><p>${GD.round ? `加賽 ${secs()} 秒，排好隊` : '請排好隊，一人答一題'}</p></div>${cards(t)}`; say('point', '換你們上場！');
+    } else if (ph === 'play') {
+      if (!run) { host.innerHTML = '<div class="cd" id="cd"></div>'; lastS = null; say('cheerup', '準備…'); return; }
+      const q = [...(GD.q || '')], s = Math.max(0, Math.ceil((GD.end - now()) / 1000));
+      if (!$('#clk')) { host.innerHTML = `<div class="qtop"><span class="who">${esc(tName(t))}</span><div class="clock" id="clk" role="timer">${mmss(s)}</div><span class="got">答對<em id="okN"></em></span></div><div class="tiles" id="tiles"></div>`; say('cheerup', '加油！'); }
+      $('#okN').textContent = GD.ok || 0; const b = $('#tiles'); b.style.setProperty('--n', q.length); b.innerHTML = q.map((c, k) => `<i style="--k:${k}">${esc(c)}</i>`).join('');
+    } else if (ph === 'done') {
+      host.innerHTML = `<div class="big mid"><h2>${esc(tName(t))}答對</h2><div class="score">${GD.ok || 0}</div></div>`; say('clap', '時間到！'); if (fresh && was === 'play') { fanfare(); celebrate(host, tColor(t)); }
+    } else if (ph === 'tie') {
+      const w = arr(GD.tie), r = ranking().findIndex(x => x.i === w[0]) + 1;
+      host.innerHTML = `<div class="big mid"><h2>${r === 1 ? '第一名同分！' : `第 ${r} 名同分`}</h2><p style="font-size:clamp(34px,4.4vw,80px);font-weight:900">${w.map(i => `<span style="color:${tColor(i)}">${esc(tName(i))}</span>`).join('　')}</p></div>${cards()}`; say('surprise', '哇，同分！');
+    } else if (ph === 'end') {
+      const rows = ranking(), mx = Math.max(1, rows[0]?.pts || 0), top = rows.filter(x => x.key === rows[0].key), seat = [];
+      rows.forEach((x, k) => k % 2 ? seat.unshift([x, k]) : seat.push([x, k]));   // 第一名放中間
+      host.innerHTML = `<div class="big mid"><h2 style="font-size:clamp(40px,5.2vw,92px)">${top.length > 1 ? '並列冠軍：' : '冠軍是'}${esc(top.map(x => tName(x.i)).join('、'))}</h2><div class="podium">${seat.map(([x, k]) => `<div style="${tVars(x.i)};--h:${34 + 62 * x.pts / mx + (k ? 0 : 4)}%;--k:${rows.length - k}"><b>${esc(tName(x.i))}</b><span>${x.pts}</span>${x.ex.length ? `<small>加賽 ${x.ex.join('、')}</small>` : ''}</div>`).join('')}</div></div>`;
+      say('trophy', '恭喜！'); if (fresh) { fanfare(); celebrate(host, '#ffffff'); }
+    }
+  }
+  const ACT = { cStart: start, cGo: go, cOk: () => mark(true), cSkip: () => mark(false), cUp: () => fix(1), cDn: () => fix(-1), cNext: next, cTie: extra, cNoTie: noExtra };
+  function paintCtl() {
+    const ph = GD.phase, c = $('#ctl'), B = (id, txt, sec, dis) => `<button class="btn ${sec ? 'sec' : 'big'}" id="${id}" type="button"${dis ? ' disabled' : ''}>${txt}</button>`;
+    const again = '<button class="btn sec" id="cReset" type="button">重新開始這個遊戲</button>', run = ph === 'play' && now() >= GD.start;
+    let h = '';
+    if (!ph) h = !tCount() ? '<p>還沒分隊，先回大廳分隊</p>' : B('cStart', '開始遊戲', false, !!prepping);
+    else if (ph === 'ready') h = again + B('cGo', '開始計時');
+    else if (run) h = B('cSkip', '跳過', true) + B('cOk', '答對');
+    else if (ph === 'done') h = B('cDn', '少 1 分', true) + B('cUp', '多 1 分', true) + B('cNext', (GD.idx || 0) + 1 < arr(GD.list).length ? '下一隊' : '看結果');
+    else if (ph === 'tie') h = B('cNoTie', '不加賽，並列', true) + B('cTie', `加賽 ${TEST ? RULE.testTie + ' 秒' : RULE.tie / 60 + ' 分鐘'}`);
+    else if (ph === 'end') h = again;
+    c.classList.toggle('go', run); if (c._h === h) return; c._h = h; c.innerHTML = h;
+  }
+  $('#ctl').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; if (ACT[b.id]) return ACT[b.id]();
+    if (b.id === 'cReset') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次，會清除這個遊戲的分數'; setTimeout(() => { delete b.dataset.sure; b.textContent = '重新開始這個遊戲'; }, 4000); } else reset(); }
   };
+  host.onclick = e => { if (e.target.closest('#cPrep')) remake(); };
+  function refresh() { view(); paintCtl(); }
+  let first = true;
+  return () => { if (first) { first = false; if (!GD.phase && !bank?.ai) remake(); } refresh(); };   // 大廳還沒準備過題目：進來時自動出一次
 }
 /* ===================== SECTION 18 END ===================== */
 
 /* ===================== SECTION 19 START · 手機：遊戲邏輯（在這裡寫遊戲） ===================== */
-// me＝我在大廳名單裡的資料 {id, name, team}
+// 手機不用操作，只顯示輪到誰和分數
 function playerGame() {
-  return me => {
-    speak($('#pImg'), $('#pBub'), 'wait', ['準備好了嗎？']);
+  const box = $('#pGame'); let key = '';
+  return p => {
+    const ph = GD.phase || '', t = turn(), k = [ph, GD.stamp, GD.idx, GD.round, GD.ok, p.team, JSON.stringify([GD.tot, GD.ex, GD.tie])].join('|');
+    if (k === key) return; const was = key.split('|').slice(0, 4).join(); key = k;
+    accent(p.team != null ? tColor(p.team) : GAME.color);
+    const say = (m, x) => speak($('#pImg'), $('#pBub'), m, [x]), mine = p.team != null && t === p.team, moved = was !== [ph, GD.stamp, GD.idx, GD.round].join();
+    if (!ph) { box.innerHTML = '<h2>看聲母<br>喊答案</h2><p class="status">等主持人開始</p>'; return say('idle', '注音還記得嗎？'); }
+    if (p.team == null && ph !== 'end') { box.innerHTML = '<h2>你還沒<br>分到隊伍</h2><p class="status">請找主持人</p>'; return say('confused', '咦？'); }
+    if (ph === 'ready') { box.innerHTML = mine ? '<h2>換你們上場！</h2><p class="status">到前面排隊，一人答一題</p>' : `<h2>${esc(tName(t))}<br>準備上場</h2><p class="status">幫忙看大螢幕</p>`; if (mine && moved && navigator.vibrate) navigator.vibrate([80, 60, 80]); return say(mine ? 'go' : 'idle', mine ? '快到前面！' : '先休息一下'); }
+    if (ph === 'play' || ph === 'done') { box.innerHTML = `<h2>${mine ? '我們' : esc(tName(t))}答對</h2><div class="gain" style="color:${tColor(t)}">${GD.ok || 0}</div>`; return say(mine ? 'cheerup' : 'clap', ph === 'done' ? '時間到！' : mine ? '衝啊！' : '先別喊出來喔'); }
+    if (ph === 'tie') { const me = arr(GD.tie).includes(p.team); box.innerHTML = `<h2>${me ? '我們同分了！' : '有隊伍同分'}</h2><p class="status">${me ? '可能要加賽' : '等主持人決定'}</p>`; return say('surprise', '好刺激！'); }
+    const rows = ranking(), top = rows.length && rows.find(x => x.i === p.team)?.key === rows[0].key;
+    box.innerHTML = `<h2>${top ? '我們第一名！' : '最後結果'}</h2><div class="prank">${rows.map(x => `<div style="${tVars(x.i)}"><span>${esc(tName(x.i))}</span><span>${x.pts}</span></div>`).join('')}</div>`; say(top ? 'cheer' : 'clap', top ? '太強了！' : '辛苦了！');
   };
 }
 /* ===================== SECTION 19 END ===================== */
@@ -557,7 +776,9 @@ function playerGame() {
 accent(GAME.color); $('#logo').append(giftIcon(2)); $('#brandTxt').textContent = `· ${GAME.en.toUpperCase()}`;
 $('#introH').innerHTML = `${esc(GAME.en.split(' ').slice(0, -1).join(' '))} <em>${esc(GAME.en.split(' ').slice(-1)[0])}.</em>`;
 $('#toLobby').href = lobbyUrl(false);
-(async () => {
+// 大廳的「準備題目」用隱藏視窗打開這頁（?prep=1）：只出題、存在這台，不連資料庫
+if (QS.has('prep')) prepare().then(b => parent.postMessage({ prep: GAME.id, ok: !b.fail, ai: b.ai, n: b.n }, location.origin));
+else (async () => {
   try {
     api = await connect(); ME = api.uid;
     if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } }

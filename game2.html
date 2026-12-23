@@ -470,13 +470,13 @@ ${avoid.slice(-150).map(x => '・' + x).join('\n')}` : ''}`;
 }
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 // 請 Gemini 出一批題目（cats 這幾類、每類 n 題）；回傳 { list, model } 或丟出錯誤
-async function askGemini(cats, n, avoid) {
+async function askGemini(cats, n, avoid, ms = QUIZ.timeoutMs) {
   let last;
   for (const m of QUIZ.models) {
     for (let k = 0; k < 2; k++) {        // 每個模型最多試 2 次（忙碌時稍等再試）
       try {
         const model = await aiModel(m);
-        const r = await withTimeout(model.generateContent(quizPrompt(cats, n, avoid)), QUIZ.timeoutMs);
+        const r = await withTimeout(model.generateContent(quizPrompt(cats, n, avoid)), ms);
         const raw = JSON.parse(r.response.text()).questions || [];
         const list = raw.map(x => ({ cat: x.cat, q: String(x.q || '').trim(), o: (x.options || []).map(s => String(s).trim()), a: Math.round(+x.answer), n: String(x.note || '').trim(), src: m }));
         if (list.length) return { list, model: m };
@@ -507,6 +507,27 @@ async function buildBank(seen, onStep) {
     if (out[c].length < 3) backupFor(c).forEach(q => { if (out[c].length >= 3 || out[c].some(x => x.q === q.q)) return; out[c].push(shuffleOpts(q)); backup++; });
   });
   return { by: out, models: [...models], fails, backup, n: QUIZ.cats.reduce((s, c) => s + out[c].length, 0) };
+}
+// --- 開場前先出好題目：大廳的「準備題目」用隱藏視窗開這頁（?prep=隊數），題目存在主持人這台，之後每隊直接拿一份 ---
+const POOLK = () => 'gd_quiz_pool' + (DEMO ? '_demo' : '') + (TEST ? '_test' : '');
+const getPool = () => { try { return JSON.parse(localStorage.getItem(POOLK())) || []; } catch { return []; } };
+const setPool = p => { try { localStorage.setItem(POOLK(), JSON.stringify(p)); } catch {} };
+const seenOf = b => QUIZ.cats.flatMap(c => (b.by[c] || []).map(q => ({ q: q.q, ans: q.o[q.a] })));
+// 免費版 Gemini 每天每個模型只能問 20 次，所以所有隊伍合起來只問 3 次（每次 3 類），再平均分給各隊
+async function prepPool(teams, onStep) {
+  const used = getPool().flatMap(seenOf), pool = Array.from({ length: teams }, () => ({ by: Object.fromEntries(QUIZ.cats.map(c => [c, []])), models: [], fails: 0, backup: 0, n: 0 }));
+  let step = 0, good = 0;
+  await Promise.all([0, 3, 6].map(async g => { const cats = QUIZ.cats.slice(g, g + 3);
+    try {
+      const { list, model } = await askGemini(cats, QUIZ.perCat * teams, used.map(s => s.q), 150000), at = {};
+      list.forEach(q => { if (!validQ(q) || !cats.includes(q.cat) || isDup(q, used)) return; used.push({ q: q.q, ans: q.o[q.a] });
+        const k = at[q.cat] = (at[q.cat] ?? -1) + 1, b = pool[k % teams]; if (b.by[q.cat].length < QUIZ.perCat) { b.by[q.cat].push(shuffleOpts(q)); b.n++; if (!b.models.includes(model)) b.models.push(model); } });
+      good++;
+    } catch (e) { console.warn('Gemini 出題失敗', cats, e); }
+    onStep?.(++step);
+  }));
+  const ok = good ? pool.filter(b => b.models.length) : []; if (ok.length) setPool(ok);   // 某一類題目不夠時，遊戲中會用備用題補
+  return ok.length;
 }
 /* ===================== SECTION 11 END ===================== */
 
@@ -814,6 +835,8 @@ function hostGame() {
     mem.banks = mem.banks || {};
     const b = mem.banks[t];
     if (b && (b.st === 'ok' || preparing[t])) return;
+    const pool = getPool();   // 開場前已經出好的題目：直接拿來用
+    if (pool.length) { const r = pool.shift(); setPool(pool); mem.seen = [...(mem.seen || []), ...seenOf(r)]; mem.banks[t] = { st: 'ok', ...r }; saveMem(); return; }
     preparing[t] = true; mem.banks[t] = { st: 'gen', step: 0 }; saveMem(); paintGen();
     buildBank(mem.seen || [], () => { if (mem.banks[t]) { mem.banks[t].step++; paintGen(); } }).then(r => {
       if (mem.stamp !== GD.stamp) return;
@@ -821,6 +844,12 @@ function hostGame() {
       mem.banks[t] = { st: 'ok', ...r }; saveMem();
     }).catch(e => { console.error(e); mem.banks[t] = { st: 'err' }; saveMem(); toast('出題失敗：' + (e.message || e)); })
       .finally(() => { preparing[t] = false; paintGen(); paintCtl(); });
+  }
+  let pooling = '';
+  function remake() {   // 「重新出題」：把每一隊的題目都重出一份
+    if (pooling) return; const n = tCount(); pooling = '出題中 0 / 3'; paintCtl();
+    prepPool(n, k => { pooling = `出題中 ${k} / 3`; paintCtl(); }).then(k => toast(k === n ? '題目都準備好了' : k ? `只出好 ${k} 隊，其他的遊戲中再出` : 'Gemini 沒連上，遊戲中會再試，不行就用備用題庫'))
+      .catch(e => { console.error(e); toast('出題失敗，遊戲中會再試'); }).finally(() => { pooling = ''; paintCtl(); });
   }
   const bankOf = t => mem.stamp === GD.stamp ? (mem.banks || {})[t] : null;
   function paintGen() {
@@ -923,7 +952,7 @@ function hostGame() {
     const B = (id, txt, sec, dis) => `<button class="btn ${sec ? 'sec' : 'big'}" id="${id}" type="button"${dis ? ' disabled' : ''}>${txt}</button>`;
     let h = '';
     const again = '<button class="btn sec sm" id="cReset" type="button">重新開始這個遊戲</button>';
-    if (!ph) h = tCount() ? B('cStart', '開始出題') : '<p>還沒分隊。先回大廳把大家分成幾隊，再回來開始。</p>';
+    if (!ph) h = tCount() ? B('cPrep', pooling || (getPool().length ? `已出好 ${getPool().length} 隊，重新出題` : '先出好全部題目'), true, !!pooling) + B('cStart', '開始遊戲', false, !!pooling) : '<p>還沒分隊。先回大廳把大家分成幾隊，再回來開始。</p>';
     else if (ph === 'ready' && t == null) h = again;
     else if (ph === 'ready') h = B('cRe', '換別隊', true) + (b?.st === 'gen' ? B('cBk', '不等了，用備用題庫', true) : '') + B('cGo', b?.st === 'gen' ? '題目還在出…' : '開始計時', false, b?.st === 'gen');
     else if (ph === 'board' || ph === 'q' || ph === 'rv') h = (ph === 'q' ? B('cSkip', '跳過這題', true) : '') + B('cStop', '提前結束', true);
@@ -931,6 +960,7 @@ function hostGame() {
     else if (ph === 'final') h = again;
     if (c._h === h) return; c._h = h; c.innerHTML = h;
     $('#cStart')?.addEventListener('click', setup);
+    $('#cPrep')?.addEventListener('click', remake);
     $('#cGo')?.addEventListener('click', startTurn);
     $('#cBk')?.addEventListener('click', useBackupNow);
     $('#cRe')?.addEventListener('click', () => G({ cur: null }));
@@ -1095,7 +1125,9 @@ function playerGame() {
 accent(GAME.color); $('#logo').append(giftIcon(2)); $('#brandTxt').textContent = `· ${GAME.en.toUpperCase()}`;
 $('#introH').innerHTML = `${esc(GAME.en.split(' ').slice(0, -1).join(' '))} <em>${esc(GAME.en.split(' ').slice(-1)[0])}.</em>`;
 $('#toLobby').href = lobbyUrl(false);
-(async () => {
+// 大廳的「準備題目」（?prep=隊數）：只出題、存在這台，不連資料庫
+if (QS.has('prep')) { const n = Math.min(8, +QS.get('prep') || 4), say = (k, done) => parent.postMessage({ prep: GAME.id, k, n, done }, location.origin); say(0); prepPool(n, k => say(k)).then(k => say(k, true)).catch(() => say(0, true)); }
+else (async () => {
   try {
     api = await connect(); ME = api.uid;
     if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } }
