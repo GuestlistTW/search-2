@@ -212,10 +212,11 @@ a.pill{color:inherit;text-decoration:none}
 .open-body{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:16px;min-height:0;flex:1 1 auto}
 .photo{padding:14px;display:flex;flex-direction:column;gap:12px;min-height:0}
 .ph{flex:1 1 auto;min-height:220px;max-height:52vh;border-radius:12px;overflow:hidden;background:#0007;border:1px dashed #ffffff2a;display:grid;place-items:center;text-align:center;color:var(--mute);font:400 14px/1.6 var(--sans);padding:0}
-.ph img{width:100%;height:100%;object-fit:contain;display:block;animation:pop .5s var(--ease)}
+.ph{position:relative}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;animation:pop .5s var(--ease)}   /* 整張照片都看得到，不裁切 */
 .ph.has{border-style:solid;border-color:#ffffff1f}
-.wpic{width:54px;height:54px;border-radius:12px;object-fit:cover;border:1px solid #ffffff33;box-shadow:0 0 24px -6px var(--c)}
-.rpic{display:block;margin:0 auto 14px;height:clamp(110px,18vh,190px);max-width:80%;object-fit:contain;border-radius:14px;border:3px solid #141311;box-shadow:6px 6px 0 #14131155;background:#0002}
+.wpic{height:clamp(84px,13vh,130px);width:auto;max-width:200px;border-radius:12px;object-fit:contain;border:1px solid #ffffff33;box-shadow:0 0 24px -6px var(--c)}
+.rpic{display:block;margin:0 auto 14px;height:clamp(120px,24vh,260px);width:auto;max-width:80%;object-fit:contain;border-radius:14px;border:3px solid #141311;box-shadow:6px 6px 0 #14131155;background:#0002}
 .g.pic::before{content:'';position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
 /* wheel */
 .wheelbox{display:flex;flex-direction:column;align-items:center;gap:16px;height:100%;justify-content:center}
@@ -224,38 +225,55 @@ a.pill{color:inherit;text-decoration:none}
 .wtitle em{font-style:normal;color:var(--c)}
 .wtitle span{font:400 12px var(--mono);color:var(--mute);letter-spacing:.06em}
 .go{min-height:64px;font:800 22px/1 var(--disp);letter-spacing:.02em;padding:0 46px}
-/* --- 報名：整頁剛好一個螢幕高，人物不會被切到 --- */
-@media (min-width:901px){.stage.ph-open{height:100svh;justify-content:flex-start;padding-top:80px;--ch:clamp(110px,20vh,210px)}.stage.ph-open .open{flex:1;min-height:0;gap:16px}.stage.ph-open .open-body{grid-template-rows:minmax(0,1fr)}.stage.ph-open .ph{min-height:0;max-height:none}.stage.ph-open .entries{min-height:0;display:flex;flex-direction:column}.stage.ph-open .chips{max-height:none;flex:1}}
+/* --- 選禮物＋報名是同一頁：右邊的禮物牆固定不動，左邊換成目前禮物的照片和報名名單 --- */
+.open{gap:clamp(8px,1.6vh,16px)}
+.open-top{flex-wrap:nowrap;align-items:center;gap:12px}
+.open .hero{font-size:clamp(38px,min(4.7vw,11vh),96px);white-space:nowrap}
+.open .acts{flex-wrap:nowrap;gap:8px}.open .enter{padding:0 clamp(16px,1.5vw,30px);white-space:nowrap}.open .photo .row{flex-wrap:wrap;gap:6px}
+.open-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
+.open .photo{padding:12px;gap:10px}
+.open .ph{min-height:0;max-height:none}
+.open .entries{min-height:0;padding:12px 14px;gap:8px}
+.open .entries .num{font:800 clamp(22px,2vw,36px)/1 var(--disp)}.open .entries .num small{font:700 15px var(--sans);color:var(--txt);margin-left:6px}
+.open .chips{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;gap:5px;flex:1;max-height:none;min-height:0;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+.open .chip{padding:clamp(3px,.6vh,7px) 4px;font-size:clamp(12.5px,.92vw,17px);white-space:nowrap;justify-content:center;overflow:hidden}.open .chip small{display:none}
+@media (min-width:901px){.stage.ph-open{height:100svh;--ch:clamp(88px,15vh,170px)}.stage.ph-open .open{flex:1;min-height:0}}
 /* --- 選禮物：40 個像素禮物盒排滿畫面 --- */
 .idle{grid-template-columns:minmax(0,1fr)}
-.idle .hero{font-size:clamp(44px,min(5.5vw,12vh),110px)}
+.idle .hero{font-size:clamp(48px,min(7.6vw,15vh),150px)}
 .idle-r .qrcard{align-self:flex-start;padding:12px 18px 12px 12px}
-.idle-r .qr{padding:6px}.idle-r .qr img,.idle-r .qr canvas{width:clamp(84px,7vw,120px)!important}
-.qt{font:700 clamp(14px,1.1vw,18px)/1.5 var(--sans)}
-#host.idle-on{grid-template-columns:minmax(0,27vw) minmax(0,1fr)}
-#host.idle-on .stage{justify-content:flex-start;padding-top:96px;padding-right:0;overflow:visible}
-#host.idle-on .big{right:-73vw}
-#host.idle-on .board{margin:84px 3vw 0 0;height:calc(100svh - 150px);max-height:none;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0}
-#host.idle-on .board .ghead,#host.idle-on .board>.bar{display:none}
-#host.idle-on .grid{flex:1;grid-template-columns:repeat(var(--cols,8),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(6px,1.2vh,12px) clamp(6px,.8vw,12px);overflow:visible}
-#host.idle-on .g{aspect-ratio:auto;border-radius:14px;justify-content:flex-end;padding:0 4px 7px;gap:3px;background:linear-gradient(180deg,#1d1942,color-mix(in srgb,var(--gc) 34%,#17143a));border-color:color-mix(in srgb,var(--gc) 45%,transparent);font:800 clamp(14px,1.35vw,24px)/1 var(--disp)}
-#host.idle-on .g .bx{flex:1;width:100%;min-height:0;margin-top:9px;background:var(--bx) center/contain no-repeat;image-rendering:pixelated}
-#host.idle-on .g:hover:not(:disabled){border-color:var(--gc);box-shadow:0 0 34px -6px var(--gc);transform:translateY(-4px)}
-#host.idle-on .g i{font:700 clamp(12px,1.05vw,17px)/1.2 var(--sans);color:var(--txt)}
-#host.idle-on .g.done{opacity:.6}#host.idle-on .g.done .bx{filter:grayscale(1) brightness(.55)}
-#host:not(.idle-on) .g .bx{display:none}
-#host.idle-on .xp{right:3vw}
+.idle-r .qr{padding:6px}.idle-r .qr img,.idle-r .qr canvas{width:clamp(110px,min(11vw,21vh),210px)!important}
+.qt{font:800 clamp(17px,1.6vw,28px)/1.5 var(--sans)}
+#host.wall-on{grid-template-columns:minmax(0,41vw) minmax(0,1fr)}
+#host.wall-on .stage{justify-content:flex-start;padding-top:84px;padding-right:2vw;overflow:visible}
+#host.wall-on .big{right:-59vw}
+#host.wall-on .board{margin:84px 3vw 0 0;height:calc(100svh - 202px);max-height:none;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0}
+#host.wall-on .board .ghead,#host.wall-on .board>.bar{display:none}
+#host.wall-on .grid{flex:1;grid-template-columns:repeat(var(--cols,8),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(6px,1.2vh,12px) clamp(6px,.8vw,12px);overflow:visible}
+#host.wall-on .g{aspect-ratio:auto;border-radius:14px;justify-content:flex-end;padding:0 4px 7px;gap:3px;background:linear-gradient(180deg,#1d1942,color-mix(in srgb,var(--gc) 34%,#17143a));border-color:color-mix(in srgb,var(--gc) 45%,transparent);font:800 clamp(14px,1.35vw,24px)/1 var(--disp)}
+#host.wall-on .g .bx{flex:1;width:100%;min-height:0;margin-top:9px;background:var(--bx) center/contain no-repeat;image-rendering:pixelated}
+#host.wall-on .g:hover:not(:disabled){border-color:var(--gc);box-shadow:0 0 34px -6px var(--gc);transform:translateY(-4px)}
+#host.wall-on .g i{font:700 clamp(12px,1.05vw,17px)/1.2 var(--sans);color:var(--txt)}
+#host.wall-on .g.done{opacity:.6}#host.wall-on .g.done .bx{filter:grayscale(1) brightness(.55)}
+#host.wall-on .g.cur{background:var(--gc);border-color:#fff;color:#111;box-shadow:0 0 44px -2px var(--gc);z-index:2}
+#host.wall-on .g.cur .bx{filter:drop-shadow(0 4px 0 #0004)}#host.wall-on .g.cur i{color:#111}
+#host .xp{left:41vw;right:3vw}
+.stage.ph-result .hchar{z-index:7}.stage.ph-result .hchar .bubble{display:none}   /* 公布時主持人站在前面慶祝 */
+#host:has(.ph-result) .xp{display:none}
 /* --- 輪盤：左邊超大字念出目前指到的名字 --- */
 #host.wheel-on{grid-template-columns:minmax(0,1fr)}
 #host.wheel-on .board{display:none}
-#host.wheel-on .xp{right:28px}
-.wheelbox{display:grid;grid-template-columns:minmax(0,1fr) min(calc(100svh - 160px),50vw);gap:2vw;align-items:center}
+.wheelbox{display:grid;grid-template-columns:minmax(0,1fr) min(calc(100svh - 190px),50vw);gap:2vw;align-items:center}
 .wheelbox .ring{width:100%}
 .wsay{display:flex;flex-direction:column;gap:20px;align-items:flex-start;padding-bottom:var(--ch)}
 .who{font:900 clamp(56px,var(--nf,9.4vw),190px)/1.12 var(--sans);white-space:nowrap;min-height:1.12em;text-shadow:0 0 60px color-mix(in srgb,var(--c) 75%,transparent)}
-.result{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:6;text-align:center;padding:46px 5vw 42px;animation:rise .7s var(--ease)}
+/* 用 inset＋margin 置中（不用 transform），動畫才不會把位置蓋掉；從正中央往上下展開 */
+.result{position:absolute;inset:0;margin:auto;height:fit-content;z-index:6;text-align:center;padding:46px 5vw 42px;animation:unfold .55s var(--ease)}
+@keyframes unfold{from{clip-path:inset(50% 0)}to{clip-path:inset(-14px 0)}}
+.result h3{animation:namein .6s .12s var(--ease) both}
+@keyframes namein{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
 .result .k{color:#141311;font-size:11px}
-.result h3{font:900 clamp(80px,var(--nf,21vw),min(46svh,400px))/1.1 var(--sans);margin:6px 0 4px;white-space:nowrap}
+.result h3{font:900 clamp(80px,var(--nf,21vw),min(36svh,400px))/1.1 var(--sans);margin:6px 0 4px;white-space:nowrap}
 .result p{font:800 clamp(20px,2vw,34px)/1.3 var(--sans)}
 .result .acts{justify-content:center;margin-top:24px}
 .result .enter{background:#141311;color:var(--txt);box-shadow:none}
@@ -283,9 +301,9 @@ a.pill{color:inherit;text-decoration:none}
   .idle,.open-body{grid-template-columns:1fr}
   .ph{min-height:220px}
   .board{margin:0 18px 80px}
-  #host.idle-on,#host.wheel-on,.wheelbox{grid-template-columns:1fr}#host.idle-on .board{height:auto;margin:0 18px 80px}#host.idle-on .grid{grid-template-columns:repeat(4,1fr);grid-auto-rows:96px}.wsay{padding:0}
+  #host.wall-on,#host.wheel-on,.wheelbox{grid-template-columns:1fr}#host.wall-on .board{height:auto;margin:0 18px 80px}#host.wall-on .grid{grid-template-columns:repeat(4,1fr);grid-auto-rows:96px}.wsay{padding:0}
   .hchar{position:relative;left:0;bottom:0;margin-top:24px;--h:120px}
-  .xp{right:28px}
+  #host .xp{left:28px;right:28px}
 }
 </style>
 <main id="host" hidden>
@@ -305,7 +323,7 @@ a.pill{color:inherit;text-decoration:none}
       <div class="open-top">
         <div><h2 class="hero" id="oTitle">Gift <em>01</em></h2></div>
         <div class="acts">
-          <button class="enter" id="readyBtn" type="button">開始抽獎 →</button>
+          <button class="enter" id="readyBtn" type="button">開始抽獎</button>
           <button class="enter ghost" id="cancelBtn" type="button">取消</button>
         </div>
       </div>
@@ -322,8 +340,7 @@ a.pill{color:inherit;text-decoration:none}
           </div>
         </div>
         <div class="glass entries">
-          <div class="ghead"><b>報名名單</b><span id="oHint">報名中…</span></div>
-          <div class="num" id="oN">0<small>人參加</small></div>
+          <div class="ghead"><div class="num" id="oN">0<small>人參加</small></div><span id="oHint" hidden></span></div>
           <div class="chips" id="chips"></div>
         </div>
       </div>
@@ -970,7 +987,7 @@ function startHost() {
     watchPhoto(ph === 'idle' ? null : g);
     // 看板（右上角小藍點＝有照片）
     const pics = G.pics || {};
-    $('#host').classList.toggle('idle-on', ph === 'idle'); $('#host').classList.toggle('wheel-on', ['ready', 'spinning', 'result'].includes(ph));
+    $('#host').classList.toggle('wall-on', ph === 'idle' || ph === 'open'); $('#host').classList.toggle('wheel-on', ['ready', 'spinning', 'result'].includes(ph));
     $('#grid').style.setProperty('--cols', n <= 12 ? 4 : n <= 24 ? 6 : n <= 48 ? 8 : 10);
     $('#grid').innerHTML = Array.from({ length: n }, (_, i) => { const k = String(i + 1), d = gifts[k], cur = k === g && ph !== 'idle';
       return `<button class="g${d ? ' done' : ''}${cur ? ' cur' : ''}${pics[k] ? ' pic' : ''}${pendingSwitch === k ? ' pend' : ''}" data-g="${k}" type="button" style="--gc:${giftColor(k)};--bx:${boxUrl[i % boxUrl.length]}" ${d || (['ready', 'spinning'].includes(ph) && !cur) ? 'disabled' : ''} aria-label="${k} 號禮物${d ? '，得主 ' + esc(d.name) : ''}"><span class="bx"></span>${pad(k)}${d ? `<i>${esc(d.name)}</i>` : cur ? '<i>現在</i>' : ''}</button>`; }).join('');
