@@ -215,6 +215,10 @@ a.pill{color:inherit;text-decoration:none}
 #pl{position:fixed;z-index:8;left:-3000px;top:0;width:640px;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000}
 #pl.on{left:0;right:0;top:calc(var(--val) + 15svh);margin:auto;width:min(88vw,92svh,860px);box-shadow:0 0 90px -20px var(--c)}
 #pl iframe{display:block;width:100%;height:100%;border:0}
+/* 遇到廣告：播放器自己出現，讓主持人按「略過」。上緣往上推出框外，才不會露出歌名 */
+#pl.ad{left:0;right:0;top:calc(var(--val) + 11svh);margin:auto;width:min(80vw,calc((89svh - var(--val) - var(--floor) - 4svh) * 1.77));box-shadow:0 0 90px -20px var(--c)}
+#pl.ad iframe{height:calc(100% + 60px);margin-top:-60px}
+#host.adon .mid2,#host.adon .teams{visibility:hidden}
 @media (max-width:760px){#host{height:auto;min-height:100svh;overflow:visible;padding-bottom:30px}.area,.ctl{position:relative;inset:auto;height:auto;margin:0 18px 16px}.area{padding-top:calc(var(--val) + 10px);min-height:70svh}.ctl{flex-wrap:wrap;justify-content:center}.hchar{display:none}.rules,.rvw{grid-template-columns:1fr}.rvw{justify-items:center;text-align:center}.disc{height:56vw}.mid2{flex-direction:column}.wave{width:100%;flex:none;height:14svh}.teams{grid-template-columns:1fr 1fr}.podium{padding:0;height:50svh}.note{font-size:16px}}
 @media (max-width:600px){.hud .brand b{display:none}.hud .pill{padding:7px 10px}}
 </style>
@@ -641,11 +645,21 @@ function hostGame() {
     window.onYouTubeIframeAPIReady = () => {
       yt = new YT.Player('yt', { width: 640, height: 360, videoId: CHECK_VIDEO,
         playerVars: { playsinline: 1, rel: 0, controls: 1, origin: location.origin },
-        events: { onReady: () => { ytReady = true; paintCtl(); }, onStateChange: e => { if (inCheck() && e.data === 1) setTimeout(checked, 2500); }, onError: onBad } });
+        events: { onReady: () => { ytReady = true; paintCtl(); }, onError: onBad } });
     };
     const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
     s.onerror = () => toast('連不上 YouTube，請檢查網路後重新整理'); document.head.append(s);
   }
+  // 試音：要等「歌」真的播了 2 秒才算成功。廣告時歌的秒數不會動，所以會等主持人把廣告按掉，不會把廣告停在一半
+  let ckAt = -1, ckN = 0, ckFrom = 0, ckHelp = false;
+  setInterval(() => {
+    if (!inCheck() || !yt?.getCurrentTime || !ytReady) return;
+    const playing = yt.getPlayerState() === 1, at = yt.getCurrentTime() || 0; if (playing && !ckFrom) ckFrom = Date.now();
+    if (playing && ckAt >= 0 && at > ckAt && at - ckAt < 1.5) ckN += at - ckAt; ckAt = at;
+    if (ckN >= 2) return checked();
+    if (ckFrom && Date.now() - ckFrom > 8000 && !ckHelp) { ckHelp = true; paintCtl(); }   // 一直沒過：讓主持人自己按
+  }, 250);
+  const showAd = b => { $('#pl').classList.toggle('ad', b); $('#host').classList.toggle('adon', b); };
   // iPad 規定第一次要親手點播放器，之後才能由按鈕控制
   function checked() {
     if (unlocked) return; unlocked = true; checking = false; yt.pauseVideo(); viewKey = '';
@@ -655,10 +669,10 @@ function hostGame() {
   }
   function listen(from) {
     const s = song(); if (!s || !unlocked) return;
-    on = true; last = -1; moved = Date.now(); stall = false;
+    on = true; last = -1; moved = Date.now(); stall = false; showAd(false);
     yt.loadVideoById({ videoId: s[2], startSeconds: s[3] + from });
   }
-  function hush() { on = false; try { yt?.pauseVideo(); } catch {} $('#wave')?.classList.remove('on'); }
+  function hush() { on = false; stall = false; showAd(false); try { yt?.pauseVideo(); } catch {} $('#wave')?.classList.remove('on'); }
   function onBad() {   // 這首播不出來：自動換一首
     if (!unlocked) return toast('試音影片播不出來，請檢查網路後重新整理');
     if (on && !busy) { toast('這首播不出來，自動換一首'); swap(); }
@@ -666,17 +680,18 @@ function hostGame() {
   // 依歌曲真正播到第幾秒倒數：網路慢或遇到廣告時，倒數會停下來等
   setInterval(() => {
     if (!on || !yt?.getCurrentTime || GD.phase !== 'play') return;
-    const s = song(); if (!s || (yt.getVideoData?.() || {}).video_id !== s[2]) return;
-    const at = (yt.getCurrentTime() || 0) - s[3], playing = yt.getPlayerState() === 1;
-    if (playing && at !== last) { if (last >= 0) { moved = Date.now(); if (stall) { stall = false; note(); } $('#wave')?.classList.add('on'); } last = at; }
-    else if (Date.now() - moved > 5000 && !stall) { stall = true; $('#wave')?.classList.remove('on'); note(); }
+    const s = song(); if (!s) return; const st = yt.getPlayerState();
+    const at = (yt.getCurrentTime() || 0) - s[3], playing = st === 1 && (yt.getVideoData?.() || {}).video_id === s[2];
+    if (playing && at !== last) { if (last >= 0) { moved = Date.now(); if (stall) { stall = false; showAd(false); note(); } $('#wave')?.classList.add('on'); } last = at; }
+    else if (Date.now() - moved > 2500 && !stall) { stall = true; $('#wave')?.classList.remove('on'); note(); }
+    if (stall && st !== 3) showAd(true);   // 3＝網路緩衝，不是廣告
     if (last < 0) return;
     clock = Math.max(0, Math.min(99, Math.ceil(mem.stopAt - at))); paintClock();
     if (Math.floor(at) !== tick) { tick = Math.floor(at); mem.heard = Math.max(0, at); save(); }
     if (at >= mem.stopAt - .05) { mem.heard = mem.stopAt; save(); hush(); clock = 0; paintClock(); G({ phase: 'stop' }); }
   }, 100);
   function paintClock() { const c = $('#clk'); if (c) { c.textContent = clock; c.classList.toggle('low', clock <= 5); } }
-  function note() { const n = $('#note'); if (n) n.textContent = stall ? '音樂還沒出來，可以按「換一首」' : GD.phase === 'stop' ? '時間到，還可以繼續答' : '知道就快打歌名！'; }
+  function note() { const n = $('#note'); if (n) n.textContent = stall ? '廣告結束就開始，秒數先停住' : GD.phase === 'stop' ? '時間到，還可以繼續答' : '知道就快打歌名！'; }
 
   // ---------- 流程 ----------
   function nextSong() {   // 隨機抽一首沒出過的；全部出過就重新來
@@ -774,13 +789,14 @@ function hostGame() {
       speak($('#hImg'), $('#hBub'), 'trophy', ['恭喜！']); if (fresh) { fanfare(); celebrate(host, '#ffffff'); }
     }
   }
-  const ACT = { cCheck: () => { checking = true; refresh(); }, cStart: start, cMore: more, cRv: reveal, cSwap: swap, cNext: next };
+  const ACT = { cCheck: () => { checking = true; refresh(); }, cStart: start, cMore: more, cRv: reveal, cSwap: swap, cNext: next, cHeard: checked };
   function paintCtl() {
     const ph = GD.phase, c = $('#ctl'), B = (id, txt, sec, dis) => `<button class="btn ${sec ? 'sec' : 'big'}" id="${id}" type="button"${dis ? ' disabled' : ''}>${txt}</button>`;
     const again = '<button class="btn sec" id="cReset" type="button">重新開始這個遊戲</button>';
     let h = '';
-    if (inCheck()) h = '';
-    else if (!ph) h = !tCount() ? '<p>還沒分隊，先回大廳分隊</p>' : unlocked ? B('cStart', '播第一首') : B('cCheck', ytReady ? '開始試音' : '載入播放器…', false, !ytReady);
+    const login = '<a class="btn sec" href="https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F" target="_blank" rel="noopener">登入 YouTube 會員</a>';
+    if (inCheck()) h = login + (ckHelp ? B('cHeard', '聽到歌了，繼續') : '');
+    else if (!ph) h = !tCount() ? '<p>還沒分隊，先回大廳分隊</p>' : unlocked ? B('cStart', '播第一首') : login + B('cCheck', ytReady ? '開始試音' : '載入播放器…', false, !ytReady);
     else if (live()) h = B('cSwap', '換一首', true) + B('cRv', '公布答案', true) + (ph === 'stop' && (mem.more || 0) < RULE.moreMax ? B('cMore', `再聽 ${RULE.more} 秒`) : '');
     else if (ph === 'rv') h = again + B('cNext', GD.no >= GD.total ? '看最後結果' : '下一首');
     else h = again;

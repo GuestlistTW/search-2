@@ -1152,7 +1152,7 @@ function playerGame() {
   }
   function paintOv() {
     let h = '';
-    const inPlay = GD.phase === 'play' && V, close = '<div class="btns"><button class="btn sec" type="button" data-do="close">放回背包</button></div>';
+    const inPlay = GD.phase === 'play' && V, close = '<div class="btns"><button class="btn sec" type="button" data-do="close">關閉</button></div>';
     if (!inPlay || !V.item || V.ist !== 'ok') picking = sure = null;
     if (sure && picking === 'steal' && (GD.done || {})[sure]) { sure = null; toast('對方剛換完牌，改選別人'); }
     if (!V || away) h = '';
@@ -1170,7 +1170,7 @@ function playerGame() {
     else if (look === 'item' && V.item) {
       const k = V.peek, ok = V.ist === 'ok' && inPlay;
       h = k ? `<h2>${esc(nameOf(k.w))}當時有</h2><div class="duel">${cardHtml(k.card, 'foil')}<span></span>${k.item ? itemCard(k.item) : '<p>沒有道具</p>'}</div>${close}`
-        : `${itemCard(V.item, ok ? 'xl foil' : 'xl dead')}<p>${!ok ? (V.ist === 'used' ? '這張用掉了。' : '這張已經失效。') : V.item === 'steal' ? '選一個別隊的人，不用他同意，直接換牌。' : '選一個別隊的人，偷看他的牌和道具。'}</p><div class="btns">${ok ? '<button class="btn" type="button" data-do="use">使用</button>' : ''}<button class="btn sec" type="button" data-do="close">放回背包</button></div>`;
+        : `${itemCard(V.item, ok ? 'xl foil' : 'xl dead')}<p>${!ok ? (V.ist === 'used' ? '這張用掉了。' : '這張已經失效。') : V.item === 'steal' ? '選一個別隊的人，不用他同意，直接換牌。' : '選一個別隊的人，偷看他的牌和道具。'}</p><div class="btns">${ok ? '<button class="btn" type="button" data-do="use">使用</button>' : ''}<button class="btn sec" type="button" data-do="close">關閉</button></div>`;
     }
     ov.hidden = !h; if (!h) { ov._h = ''; ov.innerHTML = ''; return; }
     const y = $('.plist', ov)?.scrollTop || 0; if (put(ov, `<div>${h}</div>`) && $('.plist', ov)) $('.plist', ov).scrollTop = y;

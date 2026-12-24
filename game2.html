@@ -337,7 +337,7 @@ const QUIZ = {
   optDelay: 2000,     // 題目出現後幾毫秒才出現選項
   revealMs: 2600,     // 公布對錯停留幾毫秒，再回到九宮格
   // Gemini 模型：依序嘗試，第一個忙碌或失敗就換下一個，全部失敗用備用題庫（SECTION 11）
-  models: ['gemini-3.8-flash', 'gemini-3.5-flash-lite'],
+  models: ['gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite'],
   aiVer: '13.5.1',    // Firebase AI Logic 的程式版本（只有主持人電腦會載入）
   timeoutMs: 60000,   // 每次請 Gemini 出題最多等幾毫秒
 };
@@ -485,7 +485,7 @@ async function askGemini(cats, n, avoid, ms = QUIZ.timeoutMs) {
         const list = raw.map(x => ({ cat: x.cat, q: String(x.q || '').trim(), o: (x.options || []).map(s => String(s).trim()), a: Math.round(+x.answer), n: String(x.note || '').trim(), src: m }));
         if (list.length) return { list, model: m };
         last = new Error('empty');
-      } catch (e) { last = e; if (!/overload|429|503|unavailable|timeout/i.test(String(e))) break; await new Promise(ok => setTimeout(ok, 1500)); }
+      } catch (e) { last = e; if (/per day/i.test(String(e)) || !/overload|429|503|unavailable|timeout/i.test(String(e))) break; await new Promise(ok => setTimeout(ok, 1500)); }
     }
   }
   throw last || new Error('no model');
@@ -968,7 +968,7 @@ function hostGame() {
     const B = (id, txt, sec, dis) => `<button class="btn ${sec ? 'sec' : 'big'}" id="${id}" type="button"${dis ? ' disabled' : ''}>${txt}</button>`;
     let h = '';
     const again = '<button class="btn sec sm" id="cReset" type="button">重新開始這個遊戲</button>';
-    if (!ph) h = tCount() ? B('cPrep', pooling || (getPool().length ? `已出好 ${getPool().length} 隊，重新出題` : '先出好全部題目'), true, !!pooling) + B('cStart', '開始遊戲', false, !!pooling) : '<p>還沒分隊。先回大廳把大家分成幾隊，再回來開始。</p>';
+    if (!ph) h = tCount() ? B('cPrep', pooling || (getPool().length ? `九宮格已出好 ${getPool().length} 隊，重新出題` : '先出好九宮格的題目'), true, !!pooling) + B('cStart', '開始遊戲', false, !!pooling) : '<p>還沒分隊。先回大廳把大家分成幾隊，再回來開始。</p>';
     else if (ph === 'ready' && t == null) h = again + B('cRoll', '隨機抽一隊');
     else if (ph === 'ready') h = B('cRe', '換別隊', true) + (b?.st === 'gen' ? B('cBk', '不等了，用備用題庫', true) : '') + B('cGo', b?.st === 'gen' ? '題目還在出…' : '開始計時', false, b?.st === 'gen');
     else if (ph === 'board' || ph === 'q' || ph === 'rv') h = (ph === 'q' ? B('cSkip', '跳過這題', true) : '') + B('cStop', '提前結束', true);

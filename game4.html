@@ -277,8 +277,8 @@ const TEAM_COLORS = ['#ff5e7a', '#5ee7ff', '#ffd23f', '#5fd38d', '#9b8cff', '#ff
 const TEAM_NAMES = ['紅隊', '藍隊', '黃隊', '綠隊', '紫隊', '橘隊', '粉隊', '靛隊'];
 // 遊戲規則的數字：sec 每隊秒數、tie 加賽秒數、lens 每題字數的順序（每隊都一樣）、each 每種字數準備幾題
 const RULE = { sec: 120, tie: 60, testSec: 20, testTie: 20, lens: [2, 3, 4], each: 67, testEach: 14 };
-// Gemini：只用這個模型（試過 flash-lite，會湊出「爬山裡」這種怪詞），失敗就用備用題庫。免費版每天每個模型只能問 20 次
-const AIC = { models: ['gemini-3.8-flash'], ver: '13.5.1', timeoutMs: 60000 };
+// Gemini：第一個模型今天用完或忙碌時，自動換第二個（不用 flash-lite，會湊出「爬山裡」這種怪詞），都失敗就用備用題庫。免費版每天每個模型只能問 20 次
+const AIC = { models: ['gemini-3.8-flash', 'gemini-3-flash-preview'], ver: '13.5.1', timeoutMs: 240000 };   // 這題的規則多，Gemini 要想比較久
 /* ===================== SECTION 10 END ===================== */
 
 /* ===================== SECTION 11 START · 題庫（備用題目、聲母字表） ===================== */
@@ -363,7 +363,7 @@ two：兩個字的詞 ${ask} 個；three：三個字的詞 ${ask} 個；four：�
       const r = JSON.parse((await withTimeout(model.generateContent(prompt), AIC.timeoutMs)).response.text());
       const out = [r.two, r.three, r.four].map((a, i) => [...new Set((a || []).map(x => String(x).trim()))].filter(x => okWord(x, i + 2) && !played.includes(x)));
       if (out.some(a => a.length)) return out; last = new Error('empty');
-    } catch (e) { last = e; if (/per day/i.test(String(e)) || !/overload|429|503|unavailable|timeout/i.test(String(e))) break; await new Promise(ok => setTimeout(ok, 1500)); }
+    } catch (e) { last = e; if (/per day/i.test(String(e)) || !/overload|429|503|unavailable/i.test(String(e))) break; await new Promise(ok => setTimeout(ok, 1500)); }
   }
   throw last || new Error('no model');
 }
@@ -767,7 +767,7 @@ function hostGame() {
     const ph = GD.phase, c = $('#ctl'), B = (id, txt, sec, dis) => `<button class="btn ${sec ? 'sec' : 'big'}" id="${id}" type="button"${dis ? ' disabled' : ''}>${txt}</button>`;
     const again = '<button class="btn sec" id="cReset" type="button">重新開始這個遊戲</button>', run = ph === 'play' && now() >= GD.start;
     let h = '';
-    if (!ph) h = !tCount() ? '<p>還沒分隊，先回大廳分隊</p>' : B('cStart', '開始遊戲', false, !!prepping);
+    if (!ph) h = !tCount() ? '<p>還沒分隊，先回大廳分隊</p>' : B('cStart', '開始遊戲');
     else if (ph === 'pick') h = again + B('cRoll', '隨機抽一隊');
     else if (ph === 'ready') h = (rest().length ? B('cRe', '換別隊', true) : again) + B('cGo', '開始計時');
     else if (run) h = B('cSkip', '跳過', true) + B('cOk', '答對');

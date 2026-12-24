@@ -296,7 +296,46 @@ const RULE = { sec: 40, each: 1, all: 2 };
 const TOPICS = '紅色的東西、圓形的東西、冰箱裡會有的東西、夜市小吃、辦公室裡的東西、會飛的東西、早餐會吃的東西、動物園的動物、包包裡會有的東西、火鍋料、台灣的縣市、水果、飲料店的飲料、聖誕節會想到的東西、海邊會看到的東西、浴室裡的東西、白色的東西、綠色的東西、很貴的東西、會發出聲音的東西、便利商店買得到的東西、學校的科目、運動項目、交通工具、廚房裡的東西、生日會想到的東西、過年會想到的東西、很甜的東西、很冰的東西、軟軟的東西、會讓人開心的事、睡前會做的事、放假想做的事、上班會說的話、怕的東西、有輪子的東西、需要充電的東西、早上起床第一件事、口紅以外的化妝品、旅行會帶的東西'.split('、');
 // 比對用：去掉空白和標點、英文不分大小寫
 const norm = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
-const pickTopics = n => { const a = TOPICS.slice(), out = []; while (out.length < n) out.push(a.splice(rnd(a.length), 1)[0]); return out; };
+// 先用 Gemini 出的（用過的排到最後面），不夠再從上面的現成題目隨機補
+const pickTopics = n => {
+  const b = getBank(), out = b ? b.list.splice(0, n) : []; if (b) { b.list.push(...out); store.set(BANKK(), JSON.stringify(b)); }
+  const a = TOPICS.filter(x => !out.includes(x)); while (out.length < n) out.push(a.splice(rnd(a.length), 1)[0]); return out;
+};
+
+// ---- Gemini 出題：一次出好一批，存在主持人這台；免費版每天每個模型只能問 20 次，用完會自動換下一個模型，都不行就用上面的備用題庫 ----
+const AIC = { models: ['gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite'], ver: '13.5.1', timeoutMs: 120000 };
+const BANKK = () => 'gd_topic' + (DEMO ? '_demo' : '') + (TEST ? '_test' : '');
+const getBank = () => { try { const b = JSON.parse(localStorage.getItem(BANKK())); return b?.list?.length ? b : null; } catch { return null; } };
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+async function askGemini() {
+  const base = `https://www.gstatic.com/firebasejs/${AIC.ver}/`, old = getBank()?.old || [];
+  const [{ initializeApp, getApps }, AI] = await withTimeout(Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-ai.js')]), 20000);
+  const app = getApps().find(a => a.name === 'g-ai') || initializeApp(FIREBASE, 'g-ai'), ai = AI.getAI(app, { backend: new AI.GoogleAIBackend() }), S = AI.Schema;
+  const prompt = `你是台灣公司同樂會的出題者。遊戲玩法：隊長出一個題目，大約 10 位隊友各寫一個符合的答案，大家的答案都不一樣才得高分。
+請出 80 個題目，用繁體中文（台灣用語）。
+規則：
+1. 每個題目是一個範圍，例如「冰箱裡會有的東西」「夜市小吃」「放假想做的事」，要能輕鬆想到 15 個以上簡短的答案。
+2. 題目 3 到 12 個字，好懂、有趣、貼近生活和上班族，不要冷門知識。
+3. 食物、地點、物品、動作、感覺、節日、工作、娛樂都要有，題目之間不要相似。
+4. 不要政治、宗教、外表、感情隱私、不雅或會讓同事尷尬的題目。
+5. 只寫題目本身，不要編號、標點或說明。${old.length ? `
+這些出過了，不要再出：${old.slice(-300).join('、')}` : ''}`;
+  let last;
+  for (const m of AIC.models) for (let k = 0; k < 2; k++) {
+    try {
+      const model = AI.getGenerativeModel(ai, { model: m, generationConfig: { responseMimeType: 'application/json', responseSchema: S.object({ properties: { topics: S.array({ items: S.string() }) } }), temperature: 1.1 } });
+      const r = JSON.parse((await withTimeout(model.generateContent(prompt), AIC.timeoutMs)).response.text());
+      const list = [...new Set((r.topics || []).map(x => { x = String(x).trim().replace(/[。？！?!]+$/, ''); return x.length >= 2 && x.length <= 14 ? x : ''; }).filter(Boolean))].filter(x => !old.includes(x.split('|')[0]));
+      if (list.length >= 10) { for (let i = list.length - 1; i > 0; i--) { const j = rnd(i + 1); [list[i], list[j]] = [list[j], list[i]]; }
+        const b = { at: Date.now(), n: list.length, list, old: [...old, ...list.map(x => x.split('|')[0])].slice(-600) }; store.set(BANKK(), JSON.stringify(b)); return b; }
+      last = new Error('empty');
+    } catch (e) { last = e; if (/per day/i.test(String(e)) || !/overload|429|503|unavailable/i.test(String(e))) break; await new Promise(ok => setTimeout(ok, 1500)); }
+  }
+  throw last || new Error('no model');
+}
+let prepping = null;
+const prepare = () => prepping || (prepping = askGemini().catch(e => { console.warn('Gemini 出題失敗', e); return { fail: true, n: getBank()?.n || 0 }; }).finally(() => prepping = null));
+const prepTxt = () => { const b = getBank(); return prepping ? '出題中…' : b ? `已出 ${b.n} 題，重出` : '用 AI 出新題'; };
 /* ===================== SECTION 11 END ===================== */
 
 /* ===================== SECTION 12 START · 工具函式 ===================== */
@@ -679,10 +718,12 @@ function hostGame() {
       if (fresh) { say(all ? 'cheer' : p ? 'clap' : 'shrug', all ? '全部不一樣！' : '點答案可以改算不算分'); if (p) fanfare(); if (all) celebrate(host, '#ffffff'); }
     } else { host.innerHTML = podiumHtml(ranking()); say('trophy', '恭喜！'); fanfare(); celebrate(host, '#ffffff'); }
   }
-  const ctl = buttons({ cRoll: roll, cRe: repick, cStart: start, cCap: swapCap, cRnd: () => useTopic(pickTopics(1)[0]), cShow: show, cNext: next }, reset);
+  const ctl = buttons({ cRoll: roll, cRe: repick, cStart: start, cCap: swapCap, cRnd: () => useTopic(pickTopics(1)[0]), cShow: show, cNext: next, cPrep: () => remake() }, reset);
+  const remake = () => { if (prepping) return; prepare().then(b => { if (b.fail) toast(b.n ? 'Gemini 沒連上，沿用原本的題目' : 'Gemini 沒連上，改用備用題庫'); paintCtl(); }); paintCtl(); };
+  let firstRun = true; const autoPrep = () => { if (!firstRun) return; firstRun = false; if (!GD.phase && !getBank()) remake(); };   // 還沒有題目：進來時自動出一次
   function paintCtl() {
     const ph = GD.phase, last = ph === 'show' && !rest().length;
-    ctl(!ph ? (tCount() ? B('cStart', '開始') : '<p>還沒分隊，先回大廳分隊</p>') : ph === 'pick' ? AGAIN + B('cRoll', '隨機抽一隊') : ph === 'topic' ? (rest().length ? B('cRe', '換別隊', true) : '') + B('cCap', '換一個隊長', true) + B('cRnd', '幫他出題', true) : ph === 'ans' ? B('cShow', '直接公開', true) : ph === 'show' ? B('cNext', last ? '看排名' : '下一隊') : AGAIN + B('cStart', '再來一輪'));
+    ctl(!ph ? (tCount() ? B('cPrep', prepTxt(), true, !!prepping) + B('cStart', '開始') : '<p>還沒分隊，先回大廳分隊</p>') : ph === 'pick' ? AGAIN + B('cRoll', '隨機抽一隊') : ph === 'topic' ? (rest().length ? B('cRe', '換別隊', true) : '') + B('cCap', '換一個隊長', true) + B('cRnd', '幫他出題', true) : ph === 'ans' ? B('cShow', '直接公開', true) : ph === 'show' ? B('cNext', last ? '看排名' : '下一隊') : AGAIN + B('cStart', '再來一輪'));
   }
   function tick() {
     if (GD.phase !== 'ans') return; const s = Math.max(0, Math.ceil((GD.end - now()) / 1000)), c = $('#clock');
@@ -691,7 +732,7 @@ function hostGame() {
     if (all || now() > GD.end + 1500) show();   // 多等 1.5 秒，讓手機把打到一半的答案送過來
   }
   setInterval(tick, 200);
-  return () => { view(); paintCtl(); const t = (GD.tp || {})[GD.qid]; if (GD.phase === 'topic' && t && String(t).trim()) useTopic(t); };
+  return () => { autoPrep(); view(); paintCtl(); const t = (GD.tp || {})[GD.qid]; if (GD.phase === 'topic' && t && String(t).trim()) useTopic(t); };
 }
 /* ===================== SECTION 18 END ===================== */
 
@@ -733,7 +774,9 @@ function playerGame() {
 accent(GAME.color); $('#logo').append(giftIcon(2)); $('#brandTxt').textContent = `· ${GAME.en.toUpperCase()}`;
 $('#introH').innerHTML = `${esc(GAME.en.split(' ').slice(0, -1).join(' '))} <em>${esc(GAME.en.split(' ').slice(-1)[0])}.</em>`;
 $('#toLobby').href = lobbyUrl(false);
-(async () => {
+// 大廳的「準備題目」用隱藏視窗打開這頁（?prep=1）：只出題、存在這台，不連資料庫
+if (QS.has('prep')) prepare().then(b => parent.postMessage({ prep: GAME.id, ok: !b.fail, n: b.n }, location.origin));
+else (async () => {
   try {
     api = await connect(); ME = api.uid;
     if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } }

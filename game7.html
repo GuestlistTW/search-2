@@ -218,7 +218,23 @@ a.pill{color:inherit;text-decoration:none}
 .gs span{max-width:100%;padding:7px 18px 9px;border-radius:14px;background:#ffffff17;font:700 clamp(20px,2vw,36px)/1.25 var(--sans);overflow-wrap:anywhere;animation:gin .3s var(--ease) both}
 .gs span.ok{background:var(--c);color:#111}
 @keyframes gin{from{transform:translateX(30px);opacity:0}}
-@media (orientation:portrait){.dr{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.bd{height:auto;width:min(100%,45svh);margin-inline:auto}}
+/* 在這台 iPad 上畫：畫板放到最大，人物收起來，顏色放右邊 */
+#host.pad .hchar{display:none}
+#host.pad .area{bottom:2.4svh}
+#host.pad .sd{padding-bottom:calc(var(--floor) - 1svh);gap:1.6svh}
+#host.pad .bd canvas{touch-action:none;cursor:crosshair}
+#host.pad .bd p{pointer-events:none}
+#host.pad,#host.pad *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#host.pad .sd .art{font-size:clamp(26px,2.7vw,50px)}#host.pad .sd .n{font-size:clamp(34px,4vw,76px)}
+.tools{display:flex;flex-direction:column;gap:1.4svh}
+.tools .ink{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.tools .ink button{height:clamp(46px,7.4svh,68px);border-radius:12px;background:var(--k);border:3px solid #ffffff40}
+.tools .ink button.on{border-color:#fff;box-shadow:0 0 0 3px var(--c)}
+.tools .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:inline-flex;padding:6px;border-radius:99px;border:1px solid #ffffff2e;background:#0b0a1799}
+.seg button{min-height:56px;padding:0 28px;border-radius:99px;font:800 clamp(18px,1.6vw,26px)/1 var(--sans);color:#cfcae8;transition:.25s var(--ease)}
+.seg button.on{background:var(--c);color:#111}
+@media (orientation:portrait){.dr{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.bd{height:auto;width:min(100%,45svh);margin-inline:auto}#host.pad .bd{width:min(100%,45svh)}#host.pad .sd .n{display:none}}
 @media (max-width:760px){#host{height:auto;min-height:100svh;overflow:visible;padding-bottom:30px}.area,.ctl{position:relative;inset:auto;height:auto;margin:0 18px 16px}.area{padding-top:calc(var(--val) + 10px);min-height:70svh}.ctl{flex-wrap:wrap;justify-content:center}.hchar{display:none}.rules{grid-template-columns:1fr}.teams{grid-template-columns:1fr 1fr}.podium{padding:0;height:50svh;gap:8px}.who{padding:5px 14px 7px;font-size:21px}}
 @media (max-width:600px){.hud .brand b{display:none}.hud .pill{padding:7px 10px}}
 
@@ -261,6 +277,7 @@ a.pill{color:inherit;text-decoration:none}
 .ink button{height:46px;border-radius:12px;background:var(--k);border:3px solid #ffffff40}
 .ink button.on{border-color:#fff;box-shadow:0 0 0 3px var(--c)}
 .r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.wbig{width:100%;padding:34px 10px;border-radius:20px;background:var(--c);color:#111;text-align:center;font:900 clamp(44px,14vw,68px)/1.2 var(--sans);overflow-wrap:anywhere}
 .card .r3 .btn{min-height:50px;padding:0 6px;font:800 18px/1 var(--sans)}
 #play.draw{padding-top:66px;gap:8px}
 #play.draw .card{padding:14px;gap:10px}
@@ -309,9 +326,45 @@ const USEDK = () => 'gd_draw_used' + (DEMO ? '_demo' : '') + (TEST ? '_test' : '
 // 抽一題：玩過的先不出，全部出完才重來（記在主持人這台）
 function takeWord() {
   let used = []; try { used = JSON.parse(localStorage.getItem(USEDK())) || []; } catch {}
-  let left = WORDS.filter(w => !used.includes(w)); if (!left.length) { used = []; left = WORDS; }
+  let left = (getBank()?.list || []).filter(w => !used.includes(w)); if (!left.length) left = WORDS.filter(w => !used.includes(w));   // 先用 Gemini 出的，用完才用上面的題庫
+  if (!left.length) { used = []; left = WORDS; }
   const w = left[rnd(left.length)]; store.set(USEDK(), JSON.stringify([...used, w])); return w;
 }
+
+// ---- Gemini 出題：一次出好一批，存在主持人這台；免費版每天每個模型只能問 20 次，用完會自動換下一個模型，都不行就用上面的備用題庫 ----
+const AIC = { models: ['gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite'], ver: '13.5.1', timeoutMs: 120000 };
+const BANKK = () => 'gd_draw_ai' + (DEMO ? '_demo' : '') + (TEST ? '_test' : '');
+const getBank = () => { try { const b = JSON.parse(localStorage.getItem(BANKK())); return b?.list?.length ? b : null; } catch { return null; } };
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+async function askGemini() {
+  const base = `https://www.gstatic.com/firebasejs/${AIC.ver}/`, old = getBank()?.old || [];
+  const [{ initializeApp, getApps }, AI] = await withTimeout(Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-ai.js')]), 20000);
+  const app = getApps().find(a => a.name === 'g-ai') || initializeApp(FIREBASE, 'g-ai'), ai = AI.getAI(app, { backend: new AI.GoogleAIBackend() }), S = AI.Schema;
+  const prompt = `你是台灣公司同樂會「畫圖猜謎」的出題者：一個人用手指畫，隊友猜。請出 200 個詞，用繁體中文（台灣用語）。
+規則：
+1. 每個詞要能在 20 秒內用簡單線條畫出來，而且大家一看就可能猜到。
+2. 食物、動物、日用品、交通工具、職業、動作、運動、地點、節日、上班會遇到的事都要有，難度簡單到中等。
+3. 每個詞 1 到 5 個字，是大家平常真的會講的說法。不要抽象概念、人名、品牌、冷門詞、不雅或政治的詞。
+4. 有常見的別種說法時，用「|」接在後面，例如「腳踏車|自行車|單車」；沒有就只寫一個。
+5. 詞和詞不要重複或太像。只寫詞，不要編號。${old.length ? `
+這些出過了，不要再出：${old.slice(-300).join('、')}` : ''}`;
+  let last;
+  for (const m of AIC.models) for (let k = 0; k < 2; k++) {
+    try {
+      const model = AI.getGenerativeModel(ai, { model: m, generationConfig: { responseMimeType: 'application/json', responseSchema: S.object({ properties: { words: S.array({ items: S.string() }) } }), temperature: 1.1 } });
+      const r = JSON.parse((await withTimeout(model.generateContent(prompt), AIC.timeoutMs)).response.text());
+      const list = [...new Set((r.words || []).map(x => String(x).split('|').map(s => s.trim()).filter(s => /^[\p{Script=Han}A-Za-z0-9]{1,7}$/u.test(s)).join('|')).filter(Boolean))].filter(x => !old.includes(x.split('|')[0]));
+      if (list.length >= 20) { for (let i = list.length - 1; i > 0; i--) { const j = rnd(i + 1); [list[i], list[j]] = [list[j], list[i]]; }
+        const b = { at: Date.now(), n: list.length, list, old: [...old, ...list.map(x => x.split('|')[0])].slice(-600) }; store.set(BANKK(), JSON.stringify(b)); return b; }
+      last = new Error('empty');
+    } catch (e) { last = e; if (/per day/i.test(String(e)) || !/overload|429|503|unavailable/i.test(String(e))) break; await new Promise(ok => setTimeout(ok, 1500)); }
+  }
+  throw last || new Error('no model');
+}
+let prepping = null;
+const prepare = () => prepping || (prepping = askGemini().catch(e => { console.warn('Gemini 出題失敗', e); return { fail: true, n: getBank()?.n || 0 }; }).finally(() => prepping = null));
+const prepTxt = () => { const b = getBank(); return prepping ? '出題中…' : b ? `已出 ${b.n} 題，重出` : '用 AI 出新題'; };
+
 // 題目不用原字存，避免不小心看到（不是真正的加密）
 const hide = w => btoa(encodeURIComponent(w)), unhide = s => { try { return decodeURIComponent(atob(s)); } catch { return ''; } };
 // ---- 畫板：座標 0～1000。一筆分成很多小段送出：{s 第幾筆, c 顏色, p 'x,y,x,y…'}，{u:1} 復原，{x:1} 清空 ----
@@ -656,6 +709,28 @@ function hostGame() {
   const active = () => Array.from({ length: tCount() }, (_, i) => i).filter(i => TEST || inTeam(i).length), rest = () => active().filter(t => !went(t));
   host.addEventListener('click', e => { const b = e.target.closest('button.tcard'); if (b && !rolling) choose(+b.dataset.t); });
   const nm = id => (L.roster || {})[id]?.name || '？';
+  // ---- 在這台 iPad 上畫（GD.pad）：題目只出現在畫的人手機上，這裡只有畫板 ----
+  const PADK = 'gd_draw_pad', pref = () => store.get(PADK, '1') === '1', padOn = () => GD.phase ? !!GD.pad : pref();
+  let ink = 0, cur = null, buf = [];
+  const nextK = () => Math.max(0, ...Object.keys((GD.d || {})[GD.qid] || {}).map(x => +x.slice(1))) + 1;
+  const push = o => api.set(`${GPATH}/d/${GD.qid}/k${nextK()}`, o).catch(() => {});
+  const canDraw = () => GD.phase === 'play' && GD.pad && now() < GD.end;
+  const flush = () => { if (!cur || !buf.length) return; const o = { s: cur.s, c: cur.c, p: buf.join(',') }; buf = []; if (cur.q === GD.qid && GD.phase === 'play') push(o); };
+  const redraw = () => { const c = $('#bd'); if (!c) return; drawBoard(c, buf.length && cur ? [...opsOf(GD.qid), { s: cur.s, c: cur.c, p: buf.join(',') }] : opsOf(GD.qid)); if (buf.length) $('#bdt').innerHTML = ''; };
+  const at = e => { const r = $('#bd').getBoundingClientRect(), f = (v, a, w) => Math.max(0, Math.min(1000, Math.round((v - a) / w * 1000))); return [f(e.clientX, r.left, r.width), f(e.clientY, r.top, r.height)]; };
+  host.addEventListener('pointerdown', e => { if (e.target.id !== 'bd' || cur || !canDraw()) return; e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch {}
+    cur = { id: e.pointerId, q: GD.qid, s: Math.max(0, ...opsOf(GD.qid).map(o => o.s || 0)) + 1, c: ink }; buf = at(e); redraw(); });
+  host.addEventListener('pointermove', e => { if (!cur || e.pointerId !== cur.id || !$('#bd')) return; if (cur.q !== GD.qid) { cur = null; buf = []; return; }
+    const [x, y] = at(e), k = buf.length; if (k && Math.abs(buf[k - 2] - x) + Math.abs(buf[k - 1] - y) < 6) return; buf.push(x, y); redraw(); });
+  const lift = e => { if (!cur || e.pointerId !== cur.id) return; flush(); cur = null; buf = []; };
+  addEventListener('pointerup', lift); addEventListener('pointercancel', lift); setInterval(flush, 130);
+  host.addEventListener('click', e => {
+    const b = e.target.closest('[data-k],[data-pen],[data-pad]'); if (!b) return; const d = b.dataset;
+    if (d.k != null) { ink = +d.k; $$('.tools .ink button', host).forEach((x, i) => x.classList.toggle('on', i === ink)); return; }
+    if (d.pad) { store.set(PADK, d.pad); blip(); if (GD.phase === 'ready') G({ pad: d.pad === '1' }); return; }
+    if (canDraw() && opsOf(GD.qid).length) { blip(); push(d.pen === 'undo' ? { u: 1 } : { x: 1 }); }
+  });
+  const toolsHtml = () => `<div class="tools"><div class="ink">${INKS.map((c, i) => `<button type="button" data-k="${i}" style="--k:${c}"${i === ink ? ' class="on"' : ''} aria-label="顏色 ${i + 1}"></button>`).join('')}</div><div class="r2"><button class="btn sec" type="button" data-pen="undo">復原</button><button class="btn sec" type="button" data-pen="clear">清空</button></div></div>`;
   // 出下一題：qn 每題加 1，畫的人依序輪流；第二輪從還沒畫過的人接著
   function question(team, qn, round) {
     const sq = squad(team), base = GD.phase === 'play' ? GD.base || 0 : ((GD.pos || {})['t' + team] || 0), w = takeWord();
@@ -664,7 +739,7 @@ function hostGame() {
   const begin = (team, round) => ({ ...question(team, 0, round), phase: 'play', stamp: GD.stamp || Date.now(), round, ok: 0, last: null, end: now() + SEC() * 1000 + 800 });
   const start = once(async () => {
     if (!tCount()) return toast('請先到大廳分隊'); if (!active().length) return toast('還沒有人報到'); if (squad(active()[0]).length < 2) return toast('至少要 2 個人報到');
-    await G({ phase: 'pick', stamp: GD.stamp || Date.now(), round: (GD.round || 0) + 1, team: null, went: null, ok: 0, last: null });
+    await G({ phase: 'pick', stamp: GD.stamp || Date.now(), round: (GD.round || 0) + 1, team: null, went: null, ok: 0, last: null, pad: pref() });
   });
   const up = t => ({ phase: 'ready', team: t, ok: 0, last: null, d: null, g: null, o: null, b: null, ['went/t' + t]: 1 });
   const choose = t => once(async () => { if (GD.phase !== 'pick' || !rest().includes(t)) return; blip(); await moveTest(t); await G(up(t)); })();
@@ -692,18 +767,18 @@ function hostGame() {
     if (hit) advance(true, nm(hit.p)); else if (b === 'ok') advance(true); else if (b === 'skip') advance(false);
   }
   function view() {
-    const ph = GD.phase || '', key = [ph, GD.qid, GD.ok, tCount(), JSON.stringify([L.teams?.names, GD.tot])].join('|');
+    const ph = GD.phase || '', key = [ph, GD.qid, GD.ok, !!GD.pad, tCount(), JSON.stringify([L.teams?.names, GD.tot])].join('|');
     if (key !== viewKey) {
-      const was = viewKey.split('|')[0]; viewKey = key; nOps = nG = '';
+      const was = viewKey.split('|')[0]; viewKey = key; nOps = nG = ''; $('#host').classList.toggle('pad', ph === 'play' && !!GD.pad);
       const say = (m, x) => speak($('#hImg'), $('#hBub'), m, [x]), tag = `<span class="who" style="${tVars(GD.team)}">${esc(tName(GD.team))}</span>`; accent(ph && ph !== 'end' && ph !== 'pick' ? tColor(GD.team) : GAME.color);
       if (!ph) {
-        host.innerHTML = `<div class="big"><h2>隊友畫，你來猜</h2><div class="rules"><div class="pn"><b>1</b>打開題目<br>用手機畫</div><div class="pn"><b>2</b>隊友用手機<br>打答案</div><div class="pn"><b>3</b>猜中 +1<br>換下一個人畫</div></div></div>`; say('talk', `每隊 ${SEC() / 60} 分鐘！`);
+        host.innerHTML = `<div class="big"><h2>隊友畫，你來猜</h2><div class="rules"><div class="pn"><b>1</b>${pref() ? '手機看題目<br>上台畫給大家看' : '打開題目<br>用手機畫'}</div><div class="pn"><b>2</b>隊友用手機<br>打答案</div><div class="pn"><b>3</b>猜中 +1<br>換下一個人畫</div></div></div>`; say('talk', `每隊 ${SEC() / 60} 分鐘！`);
       } else if (ph === 'pick') {
         const any = Object.keys(GD.went || {}).length; host.innerHTML = pickHtml(any ? '下一隊是誰？' : '誰先上場？', active().map(i => ({ i, done: went(i), sub: went(i) ? `${totOf(i)} 分` : headN(i) }))); say('shrug', '誰先來？');
       } else if (ph === 'ready') {
-        host.innerHTML = `<div class="big mid"><h2 style="font-size:clamp(64px,10vw,180px);color:var(--c)">${esc(tName(GD.team))}</h2><p>第一個畫：${esc(firstUp(GD.team))}</p></div>${teamsHtml(GD.team)}`; say('point', '換你們上場！');
+        host.innerHTML = `<div class="big mid"><h2 style="font-size:clamp(64px,10vw,180px);color:var(--c)">${esc(tName(GD.team))}</h2><p>第一個畫：${esc(firstUp(GD.team))}</p><div class="seg" role="group" aria-label="在哪裡畫"><button type="button" data-pad="1" class="${GD.pad ? 'on' : ''}">上台用 iPad 畫</button><button type="button" data-pad="0" class="${GD.pad ? '' : 'on'}">用自己的手機畫</button></div></div>${teamsHtml(GD.team)}`; say('point', '換你們上場！');
       } else if (ph === 'play') {
-        const l = GD.last; host.innerHTML = `<div class="dr"><div class="bd"><canvas id="bd"></canvas><p id="bdt"></p></div><div class="sd"><div class="r1">${tag}<div class="clock" id="clock"></div></div><div class="art">${esc(nm(GD.who))} 在畫</div><div class="n">${GD.ok || 0}<small>題猜中</small></div><div class="gs" id="gs"></div></div></div>`;
+        const l = GD.last; host.innerHTML = `<div class="dr"><div class="bd"><canvas id="bd"></canvas><p id="bdt"></p></div><div class="sd"><div class="r1">${tag}<div class="clock" id="clock"></div></div><div class="art">${esc(nm(GD.who))} 在畫</div><div class="n">${GD.ok || 0}<small>題猜中</small></div><div class="gs" id="gs"></div>${GD.pad ? toolsHtml() : ''}</div></div>`;
         say(l?.ok ? 'cheer' : 'cheerup', l ? `${l.ok ? '答對' : '上一題'}：${l.w}` : '不能寫字喔！'); tick();
       } else if (ph === 'done') {
         host.innerHTML = `<div class="big mid">${tag}<div class="score">${GD.ok || 0}</div><p>最後一題是「${esc(GD.last?.w || '')}」</p></div>${teamsHtml(GD.team)}`; say('clap', '時間到！'); if (was === 'play') celebrate(host, '#ffffff');
@@ -712,21 +787,23 @@ function hostGame() {
     if (ph !== 'play') return;
     // 筆畫和猜的答案一直在變，只更新那一塊
     const ops = opsOf(GD.qid), open = (GD.o || {})[GD.qid], cv = $('#bd'), sig = ops.length + '/' + !!open + '/' + cv.clientWidth;
-    if (sig !== nOps) { nOps = sig; drawBoard(cv, ops); $('#bdt').innerHTML = ops.length ? '' : open ? '準備下筆…' : `${esc(nm(GD.who))}<br>請打開題目`; }
+    if (sig !== nOps) { nOps = sig; redraw(); $('#bdt').innerHTML = ops.length ? '' : open ? (GD.pad ? '在這裡畫' : '準備下筆…') : `${esc(nm(GD.who))}<br>${GD.pad ? '用手機看題目' : '請打開題目'}`; if (buf.length) $('#bdt').innerHTML = ''; }
     const gs = guessesOf(GD.qid), l = GD.last, gsig = gs.length + '';
     if (gsig !== nG) { nG = gsig; $('#gs').innerHTML = gs.slice(-7).reverse().map(x => `<span>${esc(x.v)}</span>`).join('') || (l ? `<span class="${l.ok ? 'ok' : ''}">${l.ok ? `答對「${esc(l.w)}」${l.by ? '　' + esc(l.by) : ''}` : `跳過「${esc(l.w)}」`}</span>` : ''); }
   }
-  const ctl = buttons({ cRoll: roll, cRe: repick, cGo: go, cStart: start, cSkip: () => advance(false), cOk: () => advance(true), cDn: () => fix(-1)(), cUp: () => fix(1)(), cNext: next }, reset);
+  const ctl = buttons({ cRoll: roll, cRe: repick, cGo: go, cStart: start, cSkip: () => advance(false), cOk: () => advance(true), cDn: () => fix(-1)(), cUp: () => fix(1)(), cNext: next, cPrep: () => remake() }, reset);
+  const remake = () => { if (prepping) return; prepare().then(b => { if (b.fail) toast(b.n ? 'Gemini 沒連上，沿用原本的題目' : 'Gemini 沒連上，改用備用題庫'); paintCtl(); }); paintCtl(); };
+  let firstRun = true; const autoPrep = () => { if (!firstRun) return; firstRun = false; if (!GD.phase && !getBank()) remake(); };   // 還沒有題目：進來時自動出一次
   function paintCtl() {
     const ph = GD.phase, last = !rest().length;
-    ctl(!ph ? (tCount() ? B('cStart', '開始') : '<p>還沒分隊，先回大廳分隊</p>') : ph === 'pick' ? AGAIN + B('cRoll', '隨機抽一隊') : ph === 'ready' ? (rest().length ? B('cRe', '換別隊', true) : '') + B('cGo', '開始計時') : ph === 'play' ? B('cSkip', '跳過', true) + B('cOk', '答對', true) : ph === 'done' ? B('cDn', '少 1 分', true) + B('cUp', '多 1 分', true) + B('cNext', last ? '看排名' : '下一隊') : AGAIN + B('cStart', '再來一輪'));
+    ctl(!ph ? (tCount() ? B('cPrep', prepTxt(), true, !!prepping) + B('cStart', '開始') : '<p>還沒分隊，先回大廳分隊</p>') : ph === 'pick' ? AGAIN + B('cRoll', '隨機抽一隊') : ph === 'ready' ? (rest().length ? B('cRe', '換別隊', true) : '') + B('cGo', '開始計時') : ph === 'play' ? B('cSkip', '跳過', true) + B('cOk', '答對', true) : ph === 'done' ? B('cDn', '少 1 分', true) + B('cUp', '多 1 分', true) + B('cNext', last ? '看排名' : '下一隊') : AGAIN + B('cStart', '再來一輪'));
   }
   function tick() {
     if (GD.phase !== 'play') return; const s = Math.max(0, Math.ceil((GD.end - now()) / 1000)), c = $('#clock'); if (c) { c.textContent = mmss(Math.min(s, SEC())); c.classList.toggle('low', s <= 10); }
     if (s !== lastS && s <= 5 && s > 0) beep(880, .07, 'square', .05); lastS = s; judge(); if (now() > GD.end + 500) finish();
   }
   setInterval(tick, 200); addEventListener('resize', () => { if (GD.phase === 'play') { nOps = ''; view(); } });
-  return () => { view(); paintCtl(); judge(); };
+  return () => { autoPrep(); view(); paintCtl(); judge(); };
 }
 /* ===================== SECTION 18 END ===================== */
 
@@ -734,7 +811,7 @@ function hostGame() {
 // 手機：畫的人有畫板，隊友打答案
 function playerGame() {
   const box = $('#pGame'), play = $('#play'); let key = '', me = null, ink = 0, ops = [], seq = 0, st = 0, cur = null, buf = [], opened = 0, msg = '', n = 0;
-  const path = s => `${GPATH}/${s}/${GD.qid}`, drawing = () => GD.phase === 'play' && GD.who === me?.id && now() < GD.end;
+  const path = s => `${GPATH}/${s}/${GD.qid}`, drawing = () => GD.phase === 'play' && GD.who === me?.id && now() < GD.end;   // 題目開著、時間還沒到
   const push = o => { ops.push(o); api.set(`${path('d')}/k${++seq}`, o).catch(() => {}); };
   const flush = () => { if (!cur || !buf.length) return; push({ s: cur.s, c: cur.c, p: buf.join(',') }); buf = []; };
   const redraw = () => { const c = $('#pad'); if (c) drawBoard(c, buf.length && cur ? [...ops, { s: cur.s, c: cur.c, p: buf.join(',') }] : ops); };
@@ -760,14 +837,17 @@ function playerGame() {
   });
   function paint() {
     const p = me, ph = GD.phase || '', mine = ph === 'play' && GD.who === p.id, mate = ph === 'play' && !mine && squad(GD.team).some(x => x.id === p.id), open = opened === GD.qid || !!(GD.o || {})[GD.qid];
-    const k = [ph, GD.stamp, GD.qid, mine, mate, open && mine, p.team, GD.team, GD.ok, JSON.stringify(GD.tot)].join('|'); if (k === key) return; const nq = key.split('|')[2] !== String(GD.qid); key = k;
-    accent(ph && ph !== 'end' && ph !== 'pick' ? tColor(GD.team) : p.team != null ? tColor(p.team) : GAME.color); play.classList.toggle('turn', mine || mate); play.classList.toggle('draw', mine && open);
+    const k = [ph, GD.stamp, GD.qid, mine, mate, open && mine, !!GD.pad, p.team, GD.team, GD.ok, JSON.stringify(GD.tot)].join('|'); if (k === key) return; const nq = key.split('|')[2] !== String(GD.qid); key = k;
+    accent(ph && ph !== 'end' && ph !== 'pick' ? tColor(GD.team) : p.team != null ? tColor(p.team) : GAME.color); play.classList.toggle('turn', mine || mate); play.classList.toggle('draw', mine && open && !GD.pad);
     const say = (m, x) => speak($('#pImg'), $('#pBub'), m, [x]);
     if (nq) { cur = null; buf = []; ops = mine ? opsOf(GD.qid) : []; seq = mine ? Math.max(0, ...Object.keys((GD.d || {})[GD.qid] || {}).map(x => +x.slice(1))) : 0; st = Math.max(0, ...ops.map(o => o.s || 0)); if (mine) navigator.vibrate?.([80, 60, 80]); }
     if (!ph) { box.innerHTML = '<h2>畫圖猜謎</h2><p class="status">等主持人開始</p>'; return say('idle', '手指準備好！'); }
     if (ph === 'pick') { const can = p.team != null && !(GD.went || {})['t' + p.team]; box.innerHTML = `<h2>${can ? '下一隊會<br>是你們嗎？' : '換別隊了'}</h2><p class="status">${can ? '主持人正在選' : '幫他們加油'}</p>`; return say(can ? 'shrug' : 'clap', can ? '下一隊是誰呢？' : '辛苦了！'); }
-    if (ph === 'ready') { const us = p.team === GD.team; box.innerHTML = us ? '<h2>換你們上場！</h2><p class="status">手機拿好，隨時會輪到你畫</p>' : `<h2>${esc(tName(GD.team))}<br>準備上場</h2>`; return say(us ? 'go' : 'idle', us ? '加油！' : '先休息一下'); }
+    if (ph === 'ready') { const us = p.team === GD.team; box.innerHTML = us ? '<h2>換你們上場！</h2><p class="status">' + (GD.pad ? '帶著手機上台，輪流畫' : '手機拿好，隨時會輪到你畫') + '</p>' : `<h2>${esc(tName(GD.team))}<br>準備上場</h2>`; return say(us ? 'go' : 'idle', us ? '加油！' : '先休息一下'); }
     if (mine && !open) { box.innerHTML = '<div class="phud"><span>換你畫，別讓隊友看到</span><span class="pclock"></span></div><button class="open" type="button" data-do="open">打開題目</button>'; return; }
+    if (mine && GD.pad) {   // 在台上的 iPad 畫：手機只顯示題目
+      box.innerHTML = `<div class="phud"><span>用台上的 iPad 畫</span><span class="pclock"></span></div><div class="wbig">${esc(unhide(GD.w).split('|')[0])}</div><button class="btn go" type="button" data-do="ok">有人喊對了</button><button class="btn sec" type="button" data-do="skip">跳過這題</button>`; return;
+    }
     if (mine) {
       box.innerHTML = `<div class="word"><span>${esc(unhide(GD.w).split('|')[0])}</span><span class="pclock"></span></div><canvas id="pad"></canvas><div class="ink">${INKS.map((c, i) => `<button type="button" data-k="${i}" style="--k:${c}"${i === ink ? ' class="on"' : ''} aria-label="顏色 ${i + 1}"></button>`).join('')}</div><div class="r3"><button class="btn sec" type="button" data-do="undo">復原</button><button class="btn sec" type="button" data-do="clear">清空</button><button class="btn sec" type="button" data-do="skip">跳過</button></div><button class="btn" type="button" data-do="ok">有人喊對了</button>`;
       scrollTo(0, 0); return redraw();
@@ -788,7 +868,9 @@ function playerGame() {
 accent(GAME.color); $('#logo').append(giftIcon(2)); $('#brandTxt').textContent = `· ${GAME.en.toUpperCase()}`;
 $('#introH').innerHTML = `${esc(GAME.en.split(' ').slice(0, -1).join(' '))} <em>${esc(GAME.en.split(' ').slice(-1)[0])}.</em>`;
 $('#toLobby').href = lobbyUrl(false);
-(async () => {
+// 大廳的「準備題目」用隱藏視窗打開這頁（?prep=1）：只出題、存在這台，不連資料庫
+if (QS.has('prep')) prepare().then(b => parent.postMessage({ prep: GAME.id, ok: !b.fail, n: b.n }, location.origin));
+else (async () => {
   try {
     api = await connect(); ME = api.uid;
     if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } }

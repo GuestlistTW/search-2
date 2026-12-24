@@ -87,6 +87,8 @@ a.pill{color:inherit;text-decoration:none}
 @keyframes pop{0%{opacity:0;transform:translateY(14px) scale(.6)}100%{opacity:1;transform:none}}
 @keyframes blink{50%{opacity:.2}}
 .rise{animation:rise .9s var(--ease) both}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0}}   /* 換分頁只淡入，不移動位置，才不會冒出捲軸讓畫面震一下 */
 /* 走路小人物：置中用 translate、轉向用 scale，跟「換動作」的彈跳動畫（transform）分開，才不會換動作時跳到右邊 */
 .walker{position:absolute;bottom:2px;height:84px;pointer-events:none;translate:-50% 0;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--c) 50%,transparent))}
 .walker.flip{scale:-1 1}
@@ -172,6 +174,19 @@ a.pill{color:inherit;text-decoration:none}
 #host>.sec{min-height:100svh;padding:96px 5vw 40px;display:flex;flex-direction:column}
 #hnav .pill{font:700 16px var(--sans);padding:9px 20px}
 #hnav .pill.on{background:var(--c);color:#111;border-color:transparent;box-shadow:0 0 26px -6px var(--c)}
+/* 電腦和橫放的 iPad：每一頁剛好一個畫面，名單太長時只有名單自己捲 */
+@media (min-width:901px){
+  html.fit,html.fit body{overflow:hidden}
+  #host>.sec{height:100svh;min-height:0;overflow:hidden;padding-bottom:26px}
+  #secScore .sec-h{margin-bottom:14px}#secScore .char{--h:clamp(76px,11vh,150px)!important}.board{min-height:0}
+  #secJoin>div:first-child{display:flex;flex-direction:column;min-height:0;height:100%}
+  #secJoin{grid-template-rows:minmax(0,1fr)}
+  .seats,.teams,.team .mems,#tbars{min-height:0;overflow-y:auto;scrollbar-width:none}
+  .seats::-webkit-scrollbar,.teams::-webkit-scrollbar,.team .mems::-webkit-scrollbar,#tbars::-webkit-scrollbar{display:none}
+  .seats{align-content:start;padding:4px;margin:-4px}
+  .teams{grid-auto-rows:minmax(0,1fr)}
+  .noteam:empty{display:none}.noteam .mems{max-height:16svh}
+}
 /* 報到：左邊所有人的名字，報到的人會亮；右邊大 QR code */
 #host>.top{display:grid;grid-template-columns:minmax(0,1fr) min(29vw,calc(100svh - 330px));gap:4vw;align-items:start}
 .jh{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:24px}
@@ -201,12 +216,12 @@ a.pill{color:inherit;text-decoration:none}
 /* 遊戲選單：置中 3D 環形，左右切換（參考 weilee01.com 首頁） */
 .stage3{position:relative;height:100svh;min-height:620px;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .stage3.drag{cursor:grabbing}
-.big3{position:absolute;left:0;right:0;top:calc(50% - 140px);transform:translateY(-50%);font:800 clamp(72px,15vw,260px)/.9 var(--disp);letter-spacing:-.04em;white-space:nowrap;pointer-events:none;overflow:hidden}
+.big3{position:absolute;left:0;right:0;top:calc(50% - 70px);transform:translateY(-50%);font:800 clamp(72px,15vw,260px)/.9 var(--disp);letter-spacing:-.04em;white-space:nowrap;pointer-events:none;overflow:hidden}
 .big3 .mq{display:flex;width:max-content;color:transparent;-webkit-text-stroke:1.5px #ffffff3d;will-change:transform}
 .big3 span{display:inline-block;padding-right:.3em}
-.ringwrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1800px;padding:62px 0 290px}
-.ring3{position:relative;width:min(860px,46vw,calc((100svh - 410px) * 1.6));aspect-ratio:16/10;transform-style:preserve-3d}
-.c3{--cc:var(--c);position:absolute;inset:0;border-radius:18px;overflow:hidden;backface-visibility:hidden;border:1px solid #ffffff22;background:#120f28;box-shadow:0 40px 80px -30px #000;transition:box-shadow .5s}
+.ringwrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1800px;padding:70px 0 228px}
+.ring3{position:relative;width:min(980px,50vw,calc((100svh - 364px) * 1.6));aspect-ratio:16/10;transform-style:preserve-3d}
+.c3{container-type:size;--cc:var(--c);position:absolute;inset:0;border-radius:18px;overflow:hidden;backface-visibility:hidden;border:1px solid #ffffff22;background:#120f28;box-shadow:0 40px 80px -30px #000;transition:box-shadow .5s}
 .c3.act{box-shadow:0 0 0 1px var(--cc),0 40px 120px -20px color-mix(in srgb,var(--cc) 60%,transparent)}
 .c3 .art{position:absolute;inset:0;background:radial-gradient(70% 90% at 75% 45%,color-mix(in srgb,var(--cc) 55%,transparent),transparent 70%),linear-gradient(150deg,#211c4a,#0b0a17 75%)}
 .c3 .art::before{content:'';position:absolute;inset:0;background:var(--pat) 0 0/56px 56px;image-rendering:pixelated;opacity:.09}
@@ -216,16 +231,15 @@ a.pill{color:inherit;text-decoration:none}
 @media (max-width:600px){#hnav .pill{padding:7px 9px;font-size:13px}.brand b{display:none}}
 .c3.soon .ico{opacity:.55}
 .c3 .cno{position:absolute;left:7%;top:10%;z-index:1;font:300 clamp(40px,6vw,96px)/1 var(--sans);letter-spacing:-.05em;color:var(--cc)}
-.c3 .cti{position:absolute;left:7%;bottom:11%;z-index:1;font:800 clamp(18px,2.5vw,38px)/.95 var(--disp);letter-spacing:-.03em;max-width:56%}
-.c3 .cti small{display:block;font:700 clamp(12px,1.1vw,16px) var(--sans);color:var(--cc);margin-top:8px;letter-spacing:0}
+.c3 .cti{position:absolute;left:7%;bottom:11%;z-index:1;font:900 clamp(18px,7cqw,72px)/1.15 var(--sans);white-space:nowrap}
+.c3 .cti small{display:block;font:600 clamp(11px,2.7cqw,22px) var(--disp);color:var(--cc);margin-top:8px;letter-spacing:0}
 .c3 .tg{position:absolute;right:10px;top:10px;z-index:2;font:400 10px var(--mono);background:#000a;padding:4px 8px;border-radius:6px;backdrop-filter:blur(6px)}
 .c3.live .tg{background:var(--cc);color:#111;animation:blink 1s steps(2,start) infinite}
 .c3.soon .art{filter:saturate(.45) brightness(.75)}
 .c3.soon::after{content:'準備中';position:absolute;left:0;right:0;bottom:0;z-index:2;font:700 14px/1 var(--sans);text-align:center;padding:10px;background:repeating-linear-gradient(45deg,#00000099 0 10px,#00000066 10px 20px);color:#ffffffb0}
 .info3{position:absolute;left:0;right:0;bottom:118px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:0 20px;pointer-events:none}
 .info3>*{pointer-events:auto}
-.info3 h2{font:600 clamp(32px,4vw,56px)/1.05 var(--disp);letter-spacing:-.02em}
-.info3 p{font:700 17px/1.4 var(--sans);color:var(--c)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .info3 .acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
 .nav3{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#ffffff0a;display:grid;place-items:center;font:400 18px var(--sans);transition:.3s var(--ease)}
 .nav3:hover{background:var(--c);color:#111;border-color:transparent}
@@ -240,8 +254,8 @@ a.pill{color:inherit;text-decoration:none}
 .knob3{position:absolute;bottom:2px;width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 16px var(--c);transform:translateX(-50%);transition:left .6s var(--ease)}
 .knob3{display:none} /* 人物本身就標出目前位置，不再另外放一個會瞬間跳過去的圓點 */
 .hint3{position:absolute;right:28px;bottom:36px;font:400 8px var(--px);letter-spacing:.14em;color:var(--mute)}
-@media (max-width:760px){.ticks button span{display:none}.ringwrap{padding:56px 0 290px}.ring3{width:min(300px,64vw)}.big3{top:calc(50% - 120px)}.hint3{display:none}}
-@media (max-height:720px){.info3 p{display:none}.info3{bottom:96px}.ringwrap{padding-bottom:230px}}
+@media (max-width:760px){.ticks button span{display:none}.ringwrap{padding:56px 0 210px}.ring3{width:min(320px,68vw)}.big3{top:calc(50% - 77px)}.hint3{display:none}}
+@media (max-height:720px){.info3{bottom:104px}.ringwrap{padding-bottom:222px}}
 /* 分隊 */
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .tools select{background:#0006;border:1px solid var(--line);border-radius:99px;padding:9px 14px;font:400 13px var(--mono);color:var(--txt)}
@@ -254,14 +268,16 @@ a.pill{color:inherit;text-decoration:none}
 .team-h span{font:700 17px var(--sans);color:var(--txt)}
 .mems{display:flex;flex-wrap:wrap;gap:9px;padding:0 18px 20px;align-content:flex-start}
 .m{border:1px solid #ffffff30;border-radius:99px;padding:7px 14px;font:700 15px var(--sans);background:#0b0a1766;transition:.2s}
-.team .m,.st .m{font-size:clamp(17px,1.6vw,28px)}
+.team .m,.st .m{font-size:clamp(15px,min(1.5vw,2.8svh),28px)}
+@media (max-width:1250px) and (min-width:901px){.team .m{padding:5px 11px}.team .mems{gap:7px;padding:0 12px 14px}.team-h{padding:14px 14px 10px}}
 button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%,transparent)}
 .m.off{opacity:.62;font-weight:500}
 .m.me{background:var(--tc);color:#111;border-color:var(--tc)}
 .noteam{margin-top:14px}
 /* 排行榜 */
-.board{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
-#tbars{display:flex;flex-direction:column;gap:20px}
+.board{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:stretch}
+#tbars{display:flex;flex-direction:column;gap:20px;flex:1;justify-content:space-evenly}
+.board .ghead b{font:700 clamp(16px,1.3vw,22px) var(--sans)}
 .tb{padding:20px;display:flex;flex-direction:column;gap:14px}
 .trow{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr) minmax(60px,auto) auto;gap:16px;align-items:center}
 .trow b{font:900 clamp(20px,1.8vw,32px) var(--sans);color:var(--tc)}
@@ -269,7 +285,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .track i{display:block;height:100%;width:var(--w,0%);background:var(--tc);box-shadow:0 0 16px var(--tc);border-radius:99px;transition:width .8s var(--ease)}
 .trow .pts{font:800 clamp(28px,2.8vw,52px)/1 var(--disp);text-align:right;font-variant-numeric:tabular-nums}
 .adj{display:flex;gap:4px}
-.adj button{border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:500 12px var(--mono);color:var(--mute)}
+.adj button{border:1px solid #ffffff30;border-radius:12px;min-width:44px;min-height:44px;font:700 15px var(--mono);color:var(--txt)}
 .adj button:hover{border-color:var(--tc);color:var(--txt)}
 .ind{padding:20px}
 .ind ol{list-style:none;display:flex;flex-direction:column;margin-top:8px}
@@ -308,8 +324,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
     <div class="ringwrap"><div class="ring3" id="ring3"></div></div>
     <div class="info3">
       <span id="i3k" hidden></span>
-      <h2 id="i3t"></h2>
-      <p id="i3p"></p>
+      <h2 id="i3t" class="sr" aria-live="polite"></h2>
       <div class="acts"><button class="nav3" id="prev3" type="button" aria-label="上一個遊戲">←</button><span class="acts" id="i3a"></span><button class="nav3" id="next3" type="button" aria-label="下一個遊戲">→</button></div>
     </div>
     <nav class="scrub3" aria-label="遊戲列表"><div class="ticks" id="ticks"></div></nav>
@@ -451,9 +466,9 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
   </section>
   <section class="dsec">
     <h3>準備題目</h3>
-    <div class="row"><button class="pill" id="prepBtn" type="button">請 Gemini 出好全部題目</button></div>
-    <div class="plist"><div><b>九宮格搶答</b><span id="prep_game2"></span></div><div><b>注音大挑戰</b><span id="prep_game4"></span></div></div>
-    <p>活動開始前先分好隊，再按一次，等兩個都好了再離開這頁。題目存在這台裝置，要用同一台、同一個瀏覽器主持。</p>
+    <div class="row"><button class="pill" id="prepBtn" type="button">四個遊戲的題目一次出好</button></div>
+    <div class="plist" id="prepList"><div><b>九宮格搶答</b><span id="prep_game2"></span><button class="x" type="button" data-prep="game2">出新題</button></div><div><b>注音大挑戰</b><span id="prep_game4"></span><button class="x" type="button" data-prep="game4">出新題</button></div><div><b>默契考驗</b><span id="prep_game6"></span><button class="x" type="button" data-prep="game6">出新題</button></div><div><b>畫圖猜謎</b><span id="prep_game7"></span><button class="x" type="button" data-prep="game7">出新題</button></div></div>
+    <p>活動開始前先分好隊再按，等四個都好了再離開這頁（大約 5 到 8 分鐘）。題目存在這台裝置，要用同一台、同一個瀏覽器主持。免費版每天次數有限，不要一直重按。</p>
   </section>
   <section class="dsec">
     <h3>參加名單</h3>
@@ -512,7 +527,7 @@ const GAMES = [
   { id: 'game4', no: '04', file: 'game4.html', en: 'Zhuyin Rush', zh: '注音大挑戰', desc: '看聲母喊出答案，每隊 2 分鐘，一人答一題，答對最多的贏。', status: 'ready', color: '#ffd23f', icon: 'zhuyin', turn: true },
   { id: 'game5', no: '05', file: 'game5.html', en: 'Code Breaker', zh: '猜數字', desc: '每隊一組密碼，用手機猜，看幾 A 幾 B，最先破解的三隊得分。', status: 'ready', color: '#ff8fc7', icon: 'lock' },
   { id: 'game6', no: '06', file: 'game6.html', en: 'Mind Split', zh: '默契考驗', desc: '隊長出題，隊友各寫一個答案，沒有重複才得分。', status: 'ready', color: '#ff6b6b', icon: 'twins', turn: true },
-  { id: 'game7', no: '07', file: 'game7.html', en: 'Quick Draw', zh: '畫圖猜謎', desc: '看題目用手機畫，隊友猜，每隊 2 分鐘，猜中就換人畫。', status: 'ready', color: '#b6f24a', icon: 'pencil', turn: true },
+  { id: 'game7', no: '07', file: 'game7.html', en: 'Quick Draw', zh: '畫圖猜謎', desc: '手機看題目，上台用 iPad 或自己的手機畫，隊友猜，每隊 2 分鐘，猜中就換人畫。', status: 'ready', color: '#b6f24a', icon: 'pencil', turn: true },
 ];
 // 內建名單：主持人第一次打開大廳、而且資料庫還沒有名單時，會自動寫入（之後在「設定」改）
 const DEFAULT_ROSTER = `林妙玉
@@ -736,13 +751,13 @@ function speak(el, bubble, mood, lines, o) {
 function walker(bar) {
   const el = document.createElement('div'); el.className = 'walker spr'; bar.append(el);
   const a = actor(el); let x = null, goal = 0, last = performance.now(), moving = false, dist = 0, v = .1, stride = 9;
-  const STRIDE = 9, SPEED = .1;             // 每格 9px；平常 0.1px/ms（約一秒 100px）
+  const STRIDE = 9, SPEED = .26;            // 每格 9px；平常 0.26px/ms（約一秒 260px）
   a.play('wave', { hold: 0 });
   const tick = now => { requestAnimationFrame(tick); const dt = Math.min(64, now - last); last = now;
     if (x === null) x = goal; const d = goal - x;
     if (Math.abs(d) > 1.5) {
-      if (!moving) { moving = true; v = Math.min(.22, Math.max(SPEED, Math.abs(d) / 3000)); stride = STRIDE * Math.sqrt(v / SPEED); } // 很遠就走快一點（步伐也跟著變大）
-      const mv = Math.min(Math.abs(d), dt * v * Math.min(1, .35 + Math.abs(d) / 60)); x += Math.sign(d) * mv; dist += mv; // 最後 60px 慢慢停下
+      if (!moving) { moving = true; v = Math.min(.7, Math.max(SPEED, Math.abs(d) / 900)); stride = STRIDE * 1.7 * Math.sqrt(v / SPEED); } // 很遠就走快一點（步伐也跟著變大）
+      const mv = Math.min(Math.abs(d), dt * v * Math.min(1, .45 + Math.abs(d) / 40)); x += Math.sign(d) * mv; dist += mv; // 最後 60px 慢慢停下
       a.step('walk', Math.floor(dist / stride)); el.classList.toggle('flip', d < 0);
     } else if (moving) { moving = false; x = goal; dist = 0; el.classList.remove('flip'); a.play('wave', { force: true }); const r = el.getBoundingClientRect(); spark(r.left + r.width / 2, r.top + 10, '#ffd23f', 10); }
     el.style.left = x + 'px'; };
@@ -848,7 +863,7 @@ function teamBars(el, mine) {
 // ---- 遊戲選單：3D 環形（拖曳、左右鍵、點刻度、← → 按鈕都可以切換） ----
 function carousel() {
   const n = GAMES.length, step = 360 / n, ringEl = $('#ring3'), stage = $('#stage3');
-  ringEl.innerHTML = GAMES.map((g, i) => `<div class="c3${g.status !== 'ready' ? ' soon' : ''}" data-i="${i}" style="--cc:${g.color}"><div class="art"></div><div class="ico" data-icon="${g.icon}"></div><span class="cno">${esc(g.no)}</span><div class="cti">${esc(g.en)}<small>${esc(g.zh)}</small></div><span class="tg"></span></div>`).join('');
+  ringEl.innerHTML = GAMES.map((g, i) => `<div class="c3${g.status !== 'ready' ? ' soon' : ''}" data-i="${i}" style="--cc:${g.color}"><div class="art"></div><div class="ico" data-icon="${g.icon}"></div><span class="cno">${esc(g.no)}</span><div class="cti">${esc(g.zh)}<small>${esc(g.en)}</small></div><span class="tg"></span></div>`).join('');
   $$('#ring3 .ico').forEach(s => { const c = gameArt(s.dataset.icon); c.classList.remove('px'); s.append(c); s.parentElement.style.setProperty('--pat', artTile(s.dataset.icon)); });
   $('#ticks').innerHTML = GAMES.map((g, i) => `<button type="button" data-i="${i}"><span>${esc(g.en.toUpperCase())}</span><i></i></button>`).join('') + '<span class="knob3" id="knob3"></span>';
   marquee($('#big3'));
@@ -859,7 +874,6 @@ function carousel() {
   const info = () => {
     const g = GAMES[active], on = L.live?.game === g.id, soon = g.status !== 'ready';
     $('#i3k').textContent = `${g.no} / ${pad(n - 1)} · ${on ? '進行中' : soon ? '準備中' : '可以開始'}`;
-    $('#i3p').textContent = g.zh;
     $('#i3a').innerHTML = on ? `<button class="enter" type="button" data-a="enter" data-g="${g.id}">回到遊戲 ↗</button><button class="enter ghost" type="button" data-a="end" data-g="${g.id}">結束遊戲</button>`
       : soon ? `<button class="enter" type="button" disabled>即將推出</button><button class="enter ghost" type="button" data-a="enter" data-g="${g.id}">預覽 ↗</button>`
       : `<button class="enter" type="button" data-a="start" data-g="${g.id}">開始遊戲 ↗</button>`;
@@ -869,7 +883,7 @@ function carousel() {
     if (i === active) return; active = i; const g = GAMES[i];
     accent(g.color);
     cards.forEach((c, j) => c.classList.toggle('act', j === i));
-    scramble($$('#big3 span'), g.en.toUpperCase()); scramble($('#i3t'), g.en);
+    scramble($$('#big3 span'), g.en.toUpperCase()); $('#i3t').textContent = g.zh;
     ticks.forEach((b, j) => b.classList.toggle('on', j === i));
     measure(); info();
     const r = cards[i].getBoundingClientRect(); if (r.width) spark(r.left + r.width / 2, r.top + 12, g.color, 8);
@@ -921,9 +935,9 @@ function startHost() {
   $('#tCount').value = '4';
   let moving = null;
 
-  $('#hnav').hidden = false; $('#hnav').style.display = 'contents';
+  document.documentElement.classList.add('fit'); $('#hnav').hidden = false; $('#hnav').style.display = 'contents';
   let view = '';
-  const show = v => { if (v === view) return; view = v; $$('#host>section').forEach(x => x.hidden = x.id !== v); $$('#hnav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); scrollTo(0, 0); if (v !== 'stage3') enter($('#' + v)); };
+  const show = v => { if (v === view) return; view = v; $$('#host>section').forEach(x => x.hidden = x.id !== v); $$('#hnav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); scrollTo(0, 0); if (v !== 'stage3') { const s = $('#' + v); s.classList.remove('fade'); void s.offsetWidth; s.classList.add('fade'); } };
   $('#hnav').onclick = e => { const b = e.target.closest('button'); if (b) { blip(); show(b.dataset.v); } };
   const ring = carousel(); show('stage3');
   // 黑市可以一直在背景進行：黑市已經發牌、而且牌在這一台時，其他遊戲改從黑市頁裡面打開，背包才會繼續運作
@@ -1037,17 +1051,23 @@ function startHost() {
   const pTxt = (id, t, ok) => { const e = $('#prep_' + id); e.textContent = t; e.classList.toggle('ok', !!ok); };
   const stored = k => { try { return JSON.parse(localStorage.getItem(k + (DEMO ? '_demo' : '') + (TEST ? '_test' : ''))); } catch { return null; } };
   let prepLeft = 0;
-  function paintPrep() { if (prepLeft) return; const a = stored('gd_quiz_pool')?.length || 0, b = stored('gd_zy')?.ai || 0; pTxt('game2', a ? `已出好 ${a} 隊` : '還沒準備', a); pTxt('game4', b ? `已出好，Gemini ${b} 題` : '還沒準備', b); }
-  $('#prepBtn').onclick = () => {
-    if (prepLeft) return; if (!tCount()) return toast('請先分隊，才知道要出幾隊的題目');
-    const frames = {}, end = id => { if (!frames[id]) return; frames[id].remove(); delete frames[id]; if (!--prepLeft) { $('#prepBtn').disabled = false; removeEventListener('message', on); clearTimeout(tm); } };
+  function paintPrep() { if (prepLeft) return; const a = stored('gd_quiz_pool')?.length || 0, b = stored('gd_zy')?.ai || 0; pTxt('game2', a ? `已出好 ${a} 隊` : '還沒準備', a); pTxt('game4', b ? `已出好 ${b} 題` : '還沒準備', b);
+    [['game6', 'gd_topic'], ['game7', 'gd_draw_ai']].forEach(([id, k]) => { const n = stored(k)?.n || 0; pTxt(id, n ? `已出好 ${n} 題` : '還沒準備', n); }); }
+  // 一個一個出，才不會一次問太多被 Gemini 擋下來
+  const prepRun = ids => {
+    if (prepLeft) return toast('正在出題，等一下'); if (!tCount()) return toast('請先分隊，才知道要出幾隊的題目');
+    const wait = [...ids], frames = {}, lock = b => $$('#prepBtn,#prepList button').forEach(x => x.disabled = b); let tm; prepLeft = ids.length; lock(true);
+    const end = id => { if (!frames[id]) return; clearTimeout(tm); frames[id].remove(); delete frames[id]; if (--prepLeft) run(); else { lock(false); removeEventListener('message', on); } };
     const on = e => { const d = e.data || {}; if (e.origin !== location.origin || !frames[d.prep]) return;
       if (d.prep === 'game2') { pTxt('game2', d.done ? (d.k ? `已出好 ${d.k} 隊${d.k < d.n ? '，其他的遊戲中再出' : ''}` : 'Gemini 沒連上，遊戲中會再試') : `出題中 ${d.k} / 3`, d.done && d.k); if (d.done) end('game2'); }
-      else { pTxt('game4', d.ok ? `已出好，Gemini ${d.ai} 題` : 'Gemini 沒連上或今天用完了，改用備用題庫', d.ok); end('game4'); } };
-    addEventListener('message', on); $('#prepBtn').disabled = true;
-    const tm = setTimeout(() => Object.keys(frames).forEach(id => { pTxt(id, '太久沒回應，請再按一次'); end(id); }), 480000);
-    [['game2', tCount()], ['game4', 1]].forEach(([id, n]) => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-2000px;top:0;width:400px;height:300px;border:0'; f.src = `${id}.html?prep=${n}${MODE && '&' + MODE}`; prepLeft++; frames[id] = f; pTxt(id, '出題中…'); document.body.append(f); });
+      else { pTxt(d.prep, d.ok ? `已出好 ${d.ai || d.n} 題` : 'Gemini 今天用完了或沒連上，會用備用題庫', d.ok); end(d.prep); } };
+    addEventListener('message', on); ids.forEach(id => pTxt(id, '排隊中…'));
+    const run = () => { const id = wait.shift(), f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-2000px;top:0;width:400px;height:300px;border:0'; f.src = `${id}.html?prep=${id === 'game2' ? tCount() : 1}${MODE && '&' + MODE}`; frames[id] = f; pTxt(id, '出題中…'); document.body.append(f);
+      tm = setTimeout(() => { pTxt(id, '太久沒回應，請再按一次'); end(id); }, 600000); };
+    run();
   };
+  $('#prepBtn').onclick = () => prepRun(['game2', 'game4', 'game6', 'game7']);
+  $('#prepList').onclick = e => { const b = e.target.closest('button[data-prep]'); if (b) prepRun([b.dataset.prep]); };
 
   // ---- 設定抽屜 ----
   const openD = o => { $('#drawer').hidden = $('#scrim').hidden = !o; if (o) { $('#rosterIn').value = roster().filter(p => !String(p.uid || '').startsWith('bot_')).map(p => p.name).join('\n'); $('#tNames').value = Array.from({ length: tCount() || 4 }, (_, i) => tName(i)).join(','); renderDrawer(); paintPrep(); } };
