@@ -45,11 +45,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 
 /* ===================== SECTION 02 START · 背景（光暈、格線、顆粒、網點） ===================== */
 .amb{position:fixed;inset:0;z-index:0;pointer-events:none;background:
-  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 30%,transparent),transparent 72%),
-  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 24%,transparent),transparent 68%),
-  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 14%,transparent),transparent 68%),
+  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 44%,transparent),transparent 72%),
+  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 46%,transparent),transparent 68%),
+  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 30%,transparent),transparent 68%),
   linear-gradient(180deg,var(--bg2),var(--bg));transition:background 1.2s}
-.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.amb::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(80% 70% at 50% 45%,#000,transparent)}
+.amb::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000000a 2px 3px)}
+.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1s steps(4) infinite}
 @keyframes gr{25%{transform:translate(3%,-2%)}50%{transform:translate(-2%,3%)}75%{transform:translate(2%,2%)}}
 #fx{position:fixed;inset:0;z-index:80;pointer-events:none;image-rendering:pixelated}
 /* ===================== SECTION 02 END ===================== */
@@ -294,7 +296,7 @@ const RULE = { sec: 40, each: 1, all: 2 };
 /* ===================== SECTION 10 END ===================== */
 
 /* ===================== SECTION 11 START · 現成題目、判斷重複 ===================== */
-const TOPICS = '紅色的東西、圓形的東西、冰箱裡會有的東西、夜市小吃、辦公室裡的東西、會飛的東西、早餐會吃的東西、動物園的動物、包包裡會有的東西、火鍋料、台灣的縣市、水果、飲料店的飲料、聖誕節會想到的東西、海邊會看到的東西、浴室裡的東西、白色的東西、綠色的東西、很貴的東西、會發出聲音的東西、便利商店買得到的東西、學校的科目、運動項目、交通工具、廚房裡的東西、生日會想到的東西、過年會想到的東西、很甜的東西、很冰的東西、軟軟的東西、會讓人開心的事、睡前會做的事、放假想做的事、上班會說的話、怕的東西、有輪子的東西、需要充電的東西、早上起床第一件事、口紅以外的化妝品、旅行會帶的東西'.split('、');
+const TOPICS = '黑色的東西、黃色的東西、藍色的東西、會發光的東西、會融化的東西、需要排隊的地方、公司附近的午餐、會讓人想睡覺的事、開會時會做的事、遲到的理由、下雨天會做的事、颱風天會做的事、夏天會想到的東西、冬天會想到的東西、滷味攤的食物、鹹酥雞攤的食物、麵包店的麵包、冰淇淋的口味、泡麵的口味、早餐店的飲料、牛排館會有的東西、壽司店會點的東西、火車上會看到的東西、飛機上會看到的東西、醫院裡的東西、學校裡的東西、電影院裡會有的東西、健身房裡的東西、遊樂園的設施、百貨公司賣的東西、五金行賣的東西、文具店賣的東西、藥妝店賣的東西、客廳裡的東西、臥室裡的東西、抽屜裡會有的東西、車子裡會有的東西、會掉毛的動物、住在海裡的動物、農場裡的動物、昆蟲、花的名字、蔬菜、世界上的國家、日本的城市、台灣的觀光景點、台灣的夜市、交換禮物會收到的東西、尾牙會抽到的獎品、中秋烤肉的食材、畢業旅行會做的事、第一次約會會去的地方、結婚典禮會有的東西、搬家要買的東西、手機裡會有的App、會讓人生氣的事、會讓人緊張的事、中樂透後想做的事、小時候玩的遊戲、棋類和桌遊、樂器、職業、球類運動、穿在身上的東西、可以喝的東西、可以吃的甜點、辣的食物、酸的食物、有刺的東西、會越用越少的東西、可以折的東西、很重的東西、很薄的東西、圓滾滾的動物、睡不著時會做的事、減肥時會做的事、放鬆心情的方法、常忘記帶的東西、同事間最常聊的話題、最想放假去的國家、紅色的東西、圓形的東西、冰箱裡會有的東西、夜市小吃、辦公室裡的東西、會飛的東西、早餐會吃的東西、動物園的動物、包包裡會有的東西、火鍋料、台灣的縣市、水果、飲料店的飲料、聖誕節會想到的東西、海邊會看到的東西、浴室裡的東西、白色的東西、綠色的東西、很貴的東西、會發出聲音的東西、便利商店買得到的東西、學校的科目、運動項目、交通工具、廚房裡的東西、生日會想到的東西、過年會想到的東西、很甜的東西、很冰的東西、軟軟的東西、會讓人開心的事、睡前會做的事、放假想做的事、上班會說的話、怕的東西、有輪子的東西、需要充電的東西、早上起床第一件事、口紅以外的化妝品、旅行會帶的東西'.split('、');
 // 比對用：去掉空白和標點、英文不分大小寫
 const norm = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
 // 先用 Gemini 出的（用過的排到最後面），不夠再從上面的現成題目隨機補

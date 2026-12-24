@@ -45,11 +45,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 
 /* ===================== SECTION 02 START · 背景（光暈、格線、顆粒、網點） ===================== */
 .amb{position:fixed;inset:0;z-index:0;pointer-events:none;background:
-  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 30%,transparent),transparent 72%),
-  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 24%,transparent),transparent 68%),
-  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 14%,transparent),transparent 68%),
+  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 44%,transparent),transparent 72%),
+  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 46%,transparent),transparent 68%),
+  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 30%,transparent),transparent 68%),
   linear-gradient(180deg,var(--bg2),var(--bg));transition:background 1.2s}
-.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.amb::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(80% 70% at 50% 45%,#000,transparent)}
+.amb::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000000a 2px 3px)}
+.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1s steps(4) infinite}
 @keyframes gr{25%{transform:translate(3%,-2%)}50%{transform:translate(-2%,3%)}75%{transform:translate(2%,2%)}}
 #fx{position:fixed;inset:0;z-index:80;pointer-events:none;image-rendering:pixelated}
 /* ===================== SECTION 02 END ===================== */
@@ -285,9 +287,9 @@ const AIC = { models: ['gemini-3.8-flash', 'gemini-3-flash-preview'], ver: '13.5
 /* ===================== SECTION 11 START · 題庫（備用題目、聲母字表） ===================== */
 // 備用題庫：2、3、4 個字各一行，用空格隔開，可以自己加。每個字都要在下面的字表裡，不在的詞會自動略過
 const WORDS = [
-  '蘋果 香蕉 西瓜 芒果 草莓 鳳梨 番茄 蘿蔔 花生 雞蛋 饅頭 包子 餃子 火鍋 漢堡 披薩 紅茶 豆漿 牛奶 布丁 餅乾 糖果 冰塊 老虎 獅子 猴子 熊貓 斑馬 兔子 松鼠 蜜蜂 蜘蛛 螃蟹 海豚 孔雀 火車 汽車 公車 電腦 電視 手機 鉛筆 書包 課本 剪刀 枕頭 棉被 毛巾 肥皂 鏡子 桌子 沙發 窗戶 電梯 樓梯 帽子 褲子 裙子 鞋子 手錶 彩虹 颱風 下雪 籃球 棒球 唱歌 畫畫 老師 護士 廚師 司機 學校 市場 超市 廁所 廚房 客廳',
-  '巧克力 棒棒糖 冰淇淋 爆米花 三明治 蛋花湯 臭豆腐 荷包蛋 滷肉飯 牛肉麵 炒米粉 鳳梨酥 百香果 火龍果 哈密瓜 馬鈴薯 紅蘿蔔 高麗菜 地瓜球 腳踏車 計程車 救護車 消防車 垃圾車 直升機 斑馬線 停車場 圖書館 麥當勞 洗手台 電風扇 吹風機 吸塵器 電冰箱 電視機 照相機 麥克風 手電筒 充電器 滑鼠墊 鉛筆盒 橡皮擦 口香糖 洗髮精 洗面乳 聖誕樹 聖誕節 母親節 父親節 中秋節 情人節 教師節 北極熊 變色龍 獨角仙 高跟鞋 太空人 機器人 總經理 同學會 溜滑梯 盪鞦韆 仙人掌 向日葵 蝴蝶結 健保卡 提款機 紅包袋 摩天輪 熱水瓶 蘿蔔糕 蔥抓餅 睡美人 灰姑娘',
-  '珍珠奶茶 恭喜發財 大吉大利 心想事成 步步高升 七上八下 十全十美 畫蛇添足 守株待兔 馬到成功 膽小如鼠 騎虎難下 打草驚蛇 精打細算 手忙腳亂 七手八腳 四面八方 人山人海 山明水秀 風和日麗 冰天雪地 家家戶戶 開開心心 高高興興 大風大浪 將心比心 將錯就錯 知錯能改 青梅竹馬 郎才女貌 口是心非 目瞪口呆 垂頭喪氣 哈哈大笑 捧腹大笑 雞毛蒜皮 說到做到 大名鼎鼎 貨真價實 討價還價 白手起家 百發百中 百戰百勝 金榜題名 熟能生巧 將計就計 出口成章 滔滔不絕 理直氣壯 鬼鬼祟祟 急急忙忙 大大方方 乾乾淨淨 整整齊齊 清清楚楚 客家小炒 宮保雞丁 麻婆豆腐 糖醋排骨 番茄炒蛋 紅豆麵包 草莓蛋糕 起司蛋糕 起司漢堡 冰糖葫蘆 蜂蜜檸檬 拔河比賽 高速公路 百貨公司 觀光飯店 三隻小豬 龜兔賽跑 睡前故事 生日蛋糕 生日派對 聖誕老人 交通警察',
+  '白菜 菠菜 豆腐 豆花 肉鬆 吐司 啤酒 奶茶 果凍 果汁 粽子 蛋塔 泡麵 拉麵 炒飯 春捲 檸檬 荔枝 木瓜 海豹 狐狸 河馬 駱駝 蝸牛 恐龍 高鐵 輪船 火箭 飛碟 機場 車票 紅包 燈籠 鞭炮 春聯 冷氣 鍵盤 滑鼠 相機 橡皮 膠帶 白板 粉筆 黑板 筷子 盤子 茶杯 菜刀 臉盆 吹風 掃把 拖把 抹布 垃圾 口罩 手套 拖鞋 領帶 項鍊 戒指 口紅 地球 沙漠 森林 火山 地震 閃電 桌球 排球 拳擊 滑雪 跳繩 爬山 拍照 睡覺 洗澡 打掃 開會 加班 薪水 老闆 農夫 歌手 記者 法官 海邊 教室 書店 花店 飯店 車站 百貨 蘋果 香蕉 西瓜 芒果 草莓 鳳梨 番茄 蘿蔔 花生 雞蛋 饅頭 包子 餃子 火鍋 漢堡 披薩 紅茶 豆漿 牛奶 布丁 餅乾 糖果 冰塊 老虎 獅子 猴子 熊貓 斑馬 兔子 松鼠 蜜蜂 蜘蛛 螃蟹 海豚 孔雀 火車 汽車 公車 電腦 電視 手機 鉛筆 書包 課本 剪刀 枕頭 棉被 毛巾 肥皂 鏡子 桌子 沙發 窗戶 電梯 樓梯 帽子 褲子 裙子 鞋子 手錶 彩虹 颱風 下雪 籃球 棒球 唱歌 畫畫 老師 護士 廚師 司機 學校 市場 超市 廁所 廚房 客廳',
+  '關東煮 鹹酥雞 小黃瓜 紅豆湯 綠豆湯 芒果冰 起司條 手扶梯 紅地毯 橡皮筋 釘書機 計算紙 記事本 化妝包 指甲刀 護手霜 隨身碟 掃地機 果汁機 氣炸鍋 平底鍋 平交道 高鐵站 火車站 飛機場 美術館 健身房 籃球場 棒球場 辦公室 夾腳拖 牛仔帽 蝸牛殼 啄木鳥 大頭貼 自拍棒 滑手機 打瞌睡 打噴嚏 看電視 跑步機 呼拉圈 溜冰鞋 保齡球 躲避球 撲克牌 魔術師 設計師 理髮師 美髮師 聖誕帽 薑餅人 白日夢 雙胞胎 膽小鬼 開心果 千里馬 救生圈 放大鏡 北斗星 龍捲風 土石流 巧克力 棒棒糖 冰淇淋 爆米花 三明治 蛋花湯 臭豆腐 荷包蛋 滷肉飯 牛肉麵 炒米粉 鳳梨酥 百香果 火龍果 哈密瓜 馬鈴薯 紅蘿蔔 高麗菜 地瓜球 腳踏車 計程車 救護車 消防車 垃圾車 直升機 斑馬線 停車場 圖書館 麥當勞 洗手台 電風扇 吹風機 吸塵器 電冰箱 電視機 照相機 麥克風 手電筒 充電器 滑鼠墊 鉛筆盒 橡皮擦 口香糖 洗髮精 洗面乳 聖誕樹 聖誕節 母親節 父親節 中秋節 情人節 教師節 北極熊 變色龍 獨角仙 高跟鞋 太空人 機器人 總經理 同學會 溜滑梯 盪鞦韆 仙人掌 向日葵 蝴蝶結 健保卡 提款機 紅包袋 摩天輪 熱水瓶 蘿蔔糕 蔥抓餅 睡美人 灰姑娘',
+  '四通八達 畫龍點睛 鶴立雞群 雞犬不寧 刻舟求劍 破釜沉舟 紙上談兵 笑口常開 心花怒放 心直口快 口若懸河 啼笑皆非 苦盡甘來 同甘共苦 同舟共濟 齊心協力 眾志成城 勤能補拙 腳踏實地 再接再厲 迫不及待 東山再起 前仆後繼 飛黃騰達 招財進寶 生龍活虎 龍馬精神 粗茶淡飯 酸甜苦辣 清粥小菜 紅燒牛肉 蔥爆牛肉 炭烤雞排 香草冰棒 紅豆牛奶 蘋果西打 電腦鍵盤 健康檢查 垃圾分類 國際機場 沙灘排球 聖誕大餐 恭賀新禧 吵吵鬧鬧 匆匆忙忙 慌慌張張 漂漂亮亮 明明白白 熱熱鬧鬧 珍珠奶茶 恭喜發財 大吉大利 心想事成 步步高升 七上八下 十全十美 畫蛇添足 守株待兔 馬到成功 膽小如鼠 騎虎難下 打草驚蛇 精打細算 手忙腳亂 七手八腳 四面八方 人山人海 山明水秀 風和日麗 冰天雪地 家家戶戶 開開心心 高高興興 大風大浪 將心比心 將錯就錯 知錯能改 青梅竹馬 郎才女貌 口是心非 目瞪口呆 垂頭喪氣 哈哈大笑 捧腹大笑 雞毛蒜皮 說到做到 大名鼎鼎 貨真價實 討價還價 白手起家 百發百中 百戰百勝 金榜題名 熟能生巧 將計就計 出口成章 滔滔不絕 理直氣壯 鬼鬼祟祟 急急忙忙 大大方方 乾乾淨淨 整整齊齊 清清楚楚 客家小炒 宮保雞丁 麻婆豆腐 糖醋排骨 番茄炒蛋 紅豆麵包 草莓蛋糕 起司蛋糕 起司漢堡 冰糖葫蘆 蜂蜜檸檬 拔河比賽 高速公路 百貨公司 觀光飯店 三隻小豬 龜兔賽跑 睡前故事 生日蛋糕 生日派對 聖誕老人 交通警察',
 ];
 // 4 人測試版專用
 const TEST_WORDS = [

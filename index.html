@@ -43,11 +43,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 
 /* ===================== SECTION 02 START · 背景（光暈、格線、顆粒、網點） ===================== */
 .amb{position:fixed;inset:0;z-index:0;pointer-events:none;background:
-  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 30%,transparent),transparent 72%),
-  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 24%,transparent),transparent 68%),
-  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 14%,transparent),transparent 68%),
+  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 44%,transparent),transparent 72%),
+  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 46%,transparent),transparent 68%),
+  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 30%,transparent),transparent 68%),
   linear-gradient(180deg,var(--bg2),var(--bg));transition:background 1.2s}
-.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.amb::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(80% 70% at 50% 45%,#000,transparent)}
+.amb::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000000a 2px 3px)}
+.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1s steps(4) infinite}
 @keyframes gr{25%{transform:translate(3%,-2%)}50%{transform:translate(-2%,3%)}75%{transform:translate(2%,2%)}}
 #fx{position:fixed;inset:0;z-index:80;pointer-events:none;image-rendering:pixelated}
 /* ===================== SECTION 02 END ===================== */
@@ -333,7 +335,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 
   <section class="sec top" id="secJoin">
     <div>
-      <div class="jh"><h1 class="hero" id="heroT">報到</h1><div class="num" id="stC"></div></div>
+      <div class="jh"><h1 class="hero" id="heroT">Good <em>Care.</em></h1><div class="num" id="stC"></div></div>
       <div class="seats" id="seats"></div>
     </div>
     <div class="top-r">
@@ -345,7 +347,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 
 
   <section class="sec" id="secTeams">
-    <div class="sec-h"><h2>分隊</h2>
+    <div class="sec-h"><h2>Teams<em>.</em></h2>
       <div class="tools">
         <select id="tCount" aria-label="隊伍數"></select>
         <label><input type="checkbox" id="tPresent">只分已報到的人</label>
@@ -357,7 +359,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
   </section>
 
   <section class="sec" id="secScore">
-    <div class="sec-h"><h2>排行榜</h2><button class="pill" id="adjBtn" type="button" aria-pressed="false">調整分數</button><div class="char" style="--h:clamp(90px,13vh,160px)"><div class="spr" id="scImg" role="img" aria-label="主持人"></div></div></div>
+    <div class="sec-h"><h2>Score <em>Board.</em></h2><button class="pill" id="adjBtn" type="button" aria-pressed="false">調整分數</button><div class="char" style="--h:clamp(90px,13vh,160px)"><div class="spr" id="scImg" role="img" aria-label="主持人"></div></div></div>
     <div class="board">
       <div class="glass tb"><div class="ghead"><b>隊伍</b><span id="tbNote"></span></div><div id="tbars"></div></div>
       <div class="glass ind"><div class="ghead"><b>個人前十名</b></div><ol id="ind"></ol></div>
@@ -503,12 +505,10 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 #hnav .pill{min-height:42px;padding:0 24px;border:0;background:none;backdrop-filter:none;font:700 17px var(--sans);color:#cfcae8}
 #hnav .pill.on{background:var(--c);color:#111;box-shadow:none}
 /* 遊戲選單：卡片只放圖，名字只在下面出現一次 */
-.big3{top:calc(50% - 118px)}.big3 .mq{-webkit-text-stroke:1.5px #ffffff1f}
+.big3{top:calc(50% - 118px)}
 .ringwrap{padding:80px 0 316px;translate:0 -36px}
 .ring3{width:min(760px,52vw,calc((100svh - 426px) * 1.6))}
 .c3{border-radius:26px}
-.c3 .art{background:radial-gradient(58% 74% at 50% 52%,color-mix(in srgb,var(--cc) 46%,transparent),transparent 76%),#14112c}
-.c3 .art::before,.c3 .art::after{display:none}
 .c3 .ico{inset:0;margin:auto;width:auto;height:62%;aspect-ratio:1;transform:none;display:grid;place-items:center}
 .c3 .tg{right:16px;top:16px;font:800 16px/1 var(--sans);padding:9px 14px;border-radius:99px}
 .info3{bottom:122px;gap:0}
@@ -523,15 +523,10 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .ticks button canvas{width:34px!important;height:34px!important;object-fit:contain;image-rendering:pixelated;animation:none}
 .ticks button.on,.ticks button.on:hover{opacity:0}
 /* 每頁的標題 */
-.sec-h h2,.jh .hero{font:900 clamp(40px,4.4vw,80px)/1.1 var(--sans);letter-spacing:0;text-shadow:none}
 .tools{gap:14px}
 .tools select{min-height:50px;padding:0 18px;border-radius:14px;border-color:#ffffff30;font:700 17px var(--sans)}
 .tools label{font:700 17px var(--sans);color:#e8e5f5;gap:9px}.tools input{width:22px;height:22px;accent-color:var(--c)}
-/* 報到 */
-.seat{border-color:#ffffff14;background:#ffffff08;color:#8f89b3}
-.seat.in{background:color-mix(in srgb,var(--tc) 26%,#14112c);border-color:color-mix(in srgb,var(--tc) 70%,transparent);color:#fff;font-weight:800;box-shadow:none}
 /* 分隊：名字直接排成兩欄，不再一顆一顆框起來 */
-.team,.st{background:color-mix(in srgb,var(--tc) 13%,#14112c);border-color:color-mix(in srgb,var(--tc) 38%,transparent);box-shadow:none}
 .team-h{align-items:center;border-top-width:8px;padding:16px 22px 12px}
 .team .mems{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,5.2em),1fr));gap:.35em .5em;padding:4px 22px 18px;font:700 clamp(17px,min(1.75vw,3.2svh),32px)/1.3 var(--sans)}
 .team .m{border:0;background:none;padding:.18em 0;border-radius:8px;font:inherit;text-align:left;overflow-wrap:anywhere}
@@ -568,7 +563,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .rlist{display:flex;flex-direction:column;gap:12px}
 .rlist div{display:grid;grid-template-columns:8em 1fr auto;align-items:center;gap:16px;padding:16px 20px;border-radius:16px;background:#ffffff0a}
 .rlist b{font:800 19px var(--sans)}.rlist span{font:500 16px var(--sans);color:#cfcae8}
-@media (max-width:900px){.jh .hero{font-size:48px}.ringwrap{padding:80px 0 330px}.ring3{width:min(560px,74vw,calc((100svh - 438px) * 1.6))}.hud #hnav .pill{padding:0 16px}.d2{grid-template-columns:1fr}}
+@media (max-width:900px){.ringwrap{padding:80px 0 330px}.ring3{width:min(560px,74vw,calc((100svh - 438px) * 1.6))}.hud #hnav .pill{padding:0 16px}.d2{grid-template-columns:1fr}}
 @media (max-width:700px){.brand b{display:none}.hud #hnav{position:static;translate:none}.hud #hnav .pill{padding:0 10px;font-size:15px}.info3 h2{font-size:34px}.ticks button{width:38px}.ticks button canvas{width:26px!important;height:26px!important}
   .drawer{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:94svh}.dtabs{flex-direction:row;flex-wrap:wrap;padding:12px}.dtabs h2{display:none}.dtabs button{min-height:44px;padding:0 12px;font-size:16px}.dtabs .dclose{margin:0 0 0 auto}.dbody{padding:20px 18px}.rlist div{grid-template-columns:1fr}}
 </style>
