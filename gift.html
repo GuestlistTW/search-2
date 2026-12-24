@@ -114,7 +114,10 @@ a.pill{color:inherit;text-decoration:none}
 .live::before{content:'';width:7px;height:7px;border-radius:50%;background:#5fd38d;box-shadow:0 0 10px #5fd38d;animation:blink 1.4s steps(2,start) infinite}
 .hud .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .hud .r b{color:var(--c);font-weight:400}
-@media (max-width:600px){.hud .hide-s{display:none}}
+@media (max-width:600px){.hud .hide-s{display:none}
+  .hud{gap:8px;padding:max(12px,env(safe-area-inset-top)) 12px 0}.hud .r{flex-wrap:nowrap;gap:6px}
+  .hud .pill{min-height:40px;padding:0 12px;font-size:14px}.hud #soundBtn{width:40px;padding:0;flex:none}
+  .hud:has(#lobbyLink:not([hidden])) #brandTxt{display:none}}
 /* ===================== SECTION 04 END ===================== */
 
 /* ===================== SECTION 05 START · 主持人人物 + 對話框 ===================== */
@@ -313,7 +316,8 @@ a.pill{color:inherit;text-decoration:none}
 }
 @media (min-width:601px) and (max-width:900px){.open-body{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}   /* iPad 直拿 */
 @media (min-width:901px) and (max-width:1200px){.open .hero{font-size:clamp(30px,3.7vw,44px)}}   /* iPad 橫拿 */
-@media (max-width:600px){.hud .brand b{display:none}.hud .pill{padding:7px 9px;font-size:12px}}
+@media (max-width:600px){.hud .brand b{display:none}#host .xp{display:none}}
+@media (max-width:900px){.stage.ph-idle{min-height:0;padding-bottom:20px}#host.wall-on .stage.ph-idle{padding-top:76px}.ph-idle .hchar{margin-top:14px;--h:92px}}   /* 手機、iPad 直拿：禮物直接接在下面，不用滑過一整頁空白 */
 </style>
 <main id="host" hidden>
   <section class="stage">
@@ -449,54 +453,83 @@ a.pill{color:inherit;text-decoration:none}
 <!-- ===================== SECTION 11 START · 主持人設定抽屜 ===================== -->
 <style>
 .scrim{position:fixed;inset:0;background:#05040dcc;z-index:40}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:41;background:#121027;border-left:1px solid var(--line);padding:24px 22px 40px;overflow:auto;display:flex;flex-direction:column;gap:22px}
-.drawer h2{font:600 22px var(--disp)}
-.drawer h3{font:600 15px var(--sans);margin-bottom:8px}
-.drawer p{font:400 13px/1.6 var(--sans);color:var(--mute)}
-.sec{display:flex;flex-direction:column;gap:10px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.drawer{position:fixed;z-index:41}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.drawer input{background:#0006;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:500 16px var(--sans);width:110px}
 .plist{display:flex;flex-direction:column;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .plist div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #ffffff10;font:500 14px var(--sans)}
 .plist span{color:var(--c);font:400 11px var(--mono)}
 .x{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font:500 12px var(--sans);color:var(--mute)}
 .x:hover{border-color:#ff6b6b;color:#ff6b6b}
 .x.armed{background:#ff6b6b;border-color:#ff6b6b;color:#111}
+/* 設定：左邊選分類，右邊一次只看一種 */
+.drawer{inset:0;margin:auto;width:min(1040px,94vw);height:min(720px,92svh);padding:0;border:1px solid #ffffff24;border-radius:24px;overflow:hidden;display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;background:#14112c}
+.dtabs{display:flex;flex-direction:column;gap:6px;padding:26px 16px;background:#0b0a17}
+.dtabs h2{font:900 28px var(--sans);padding:0 14px 14px}
+.dtabs button{min-height:54px;padding:0 16px;border-radius:14px;text-align:left;font:700 18px var(--sans);color:#cfcae8}
+.dtabs button:hover{background:#ffffff10}.dtabs button.on{background:var(--c);color:#111}
+.dtabs .dclose{margin-top:auto;border:1px solid #ffffff2e;text-align:center}
+.dbody{overflow:auto;padding:30px 34px}
+.dbody section{display:flex;flex-direction:column;gap:14px}
+.dbody h3{font:900 23px/1.3 var(--sans);margin:0}.dbody .plist~h3,.dbody .row~h3,.dbody .d2~h3{margin-top:18px}
+.dbody p{font:500 16px/1.6 var(--sans);color:#cfcae8;max-width:44em}.dbody p:empty{display:none}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.d2{display:grid;grid-template-columns:1fr 1fr;gap:26px}.d2>div{display:flex;flex-direction:column;gap:12px}
+.dbody textarea{min-height:240px;font-size:17px}
+.dbody input[type=text],.dbody input[type=password]{flex:1;min-width:200px;min-height:48px;background:#0006;border:1px solid #ffffff2a;border-radius:12px;padding:0 14px;font:500 17px var(--sans)}
+.dbody .plist{border-color:#ffffff1f;max-height:none;border-radius:16px}.dbody .plist.tall{height:240px}
+.dbody .plist div{padding:10px 18px;min-height:58px;font:700 18px var(--sans)}.dbody .plist.tall div{min-height:50px;padding:6px 14px;font-size:16px}
+.dbody .plist div:last-child{border:0}
+.dbody .plist span{flex:1;text-align:right;font:600 16px var(--sans)}
+.dbody .x{min-height:42px;padding:0 16px;font:700 15px var(--sans);color:#e8e5f5;border-color:#ffffff30}
+.dbody .x:hover{border-color:#ff6b6b;color:#ff8f8f}.dbody .x.armed{color:#111}
+.rlist{display:flex;flex-direction:column;gap:12px}
+.rlist div{display:grid;grid-template-columns:8em 1fr auto;align-items:center;gap:16px;padding:16px 20px;border-radius:16px;background:#ffffff0a}
+.rlist b{font:800 19px var(--sans)}.rlist span{font:500 16px var(--sans);color:#cfcae8}
+.drawer[hidden]{display:none}
+.drawer .go{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:99px;background:var(--c);color:#111;font:800 16px var(--sans)}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:64px;height:64px;border-radius:18px;border:1px solid #ffffff30;background:#ffffff0d;font:700 30px/1 var(--sans)}
+.step button:hover{background:var(--c);color:#111}
+.step input{width:130px;height:64px;text-align:center;border-radius:18px;border:1px solid #ffffff2a;background:#0006;font:800 32px var(--disp);appearance:textfield;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{appearance:none}
+.dbody .plist.names{height:min(400px,46svh)}
+@media (max-width:700px){
+  .drawer{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);width:calc(100vw - 20px);height:calc(100svh - 24px);border-radius:20px}
+  .dtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px}.dtabs h2{grid-column:1/4;font-size:24px;padding:4px 6px;align-self:center}
+  .dtabs button{min-height:46px;padding:0 4px;font-size:15px;text-align:center}.dtabs .dclose{grid-column:4;grid-row:1;margin:0}
+  .dbody{padding:20px 16px 28px}.rlist div{grid-template-columns:1fr auto;gap:6px 12px}.rlist span{grid-column:1/3;grid-row:2}
+  .dbody .plist div{padding:8px 12px;font-size:16px;gap:8px}.dbody .plist span{font-size:14px}}
 </style>
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden aria-label="設定">
-  <div class="row" style="justify-content:space-between"><h2>設定</h2><button class="pill" id="closeSet" type="button">關閉</button></div>
-  <section class="sec">
-    <h3>禮物數量</h3>
-    <div class="row"><input id="cntIn" type="number" min="1" max="99" inputmode="numeric"><button class="pill" id="cntBtn" type="button">套用</button></div>
-    <p>預設 40 個。已經抽出的禮物不受影響。</p>
-  </section>
-  <section class="sec">
-    <h3>加入網址</h3>
-    <div class="row"><button class="pill" id="copyBtn" type="button">複製參加者網址</button></div>
-  </section>
-  <section class="sec">
-    <h3>測試工具（假玩家）</h3>
-    <div class="row">
-      <button class="pill" id="botAdd" type="button">＋ 加 10 個假玩家</button>
-      <button class="pill" id="botJoin" type="button">假玩家全部參加目前禮物</button>
-      <button class="x" id="botClear" type="button">移除所有假玩家</button>
-    </div>
-    <p>彩排用：先加假玩家，點一個禮物開放報名，再按「全部參加」，名字會一個一個跳出來。假玩家名字後面有「·測」。正式活動前記得移除。</p>
-  </section>
-  <section class="sec">
-    <h3>參加者名單 <span id="plCount" style="color:var(--mute);font-weight:400"></span></h3>
-    <div class="plist" id="plist"></div>
-    <p>移除後，那個人要重新輸入名字。換手機的人也可以用這裡把舊名字釋放出來。</p>
-  </section>
-  <section class="sec">
-    <h3>重新開始</h3>
-    <div class="row">
-      <button class="x" id="resetWin" type="button">清除所有抽獎結果（保留名單）</button>
-      <button class="x" id="resetAll" type="button">全部重設（含名單）</button>
-    </div>
-    <p>按一次會變紅，再按一次才會執行。</p>
-  </section>
+  <nav class="dtabs" id="dtabs"><h2>設定</h2><button type="button" data-t="gift">禮物</button><button type="button" data-t="list">名單</button><button type="button" data-t="test">測試</button><button type="button" data-t="reset">重新開始</button><button class="dclose" id="closeSet" type="button">關閉</button></nav>
+  <div class="dbody">
+    <section data-tab="gift">
+      <h3>總共有幾個禮物？</h3>
+      <div class="step"><button type="button" data-n="-1" aria-label="少一個">−</button><input id="cntIn" type="number" min="1" max="99" inputmode="numeric" aria-label="禮物數量"><button type="button" data-n="1" aria-label="多一個">＋</button></div>
+      <p>改了馬上生效。已經抽出的禮物不受影響。</p>
+    </section>
+    <section data-tab="list" hidden>
+      <div class="dh"><h3>參加的人 <span id="plCount"></span></h3><button class="pill" id="copyBtn" type="button">複製參加網址</button></div>
+      <div class="plist names" id="plist"></div>
+      <p>名字打錯或換手機時，按「移除」，他就能重新加入。</p>
+    </section>
+    <section data-tab="test" hidden>
+      <h3>用假玩家試玩</h3>
+      <div class="rlist">
+        <div><b>第 1 步</b><span>加入假玩家，名字後面有「·測」</span><button class="go" id="botAdd" type="button">加 10 個</button></div>
+        <div><b>第 2 步</b><span>關閉設定，點一個禮物開放報名，再回來按</span><button class="go" id="botJoin" type="button">全部參加</button></div>
+        <div><b>試完後</b><span>正式活動前記得移除</span><button class="x" id="botClear" type="button">移除假玩家</button></div>
+      </div>
+    </section>
+    <section data-tab="reset" hidden>
+      <h3>重新開始</h3><p>按一次會變紅，再按一次才會執行。</p>
+      <div class="rlist">
+        <div><b>重新抽獎</b><span>清掉抽獎結果，名單會留著</span><button class="x" id="resetWin" type="button">清除結果</button></div>
+        <div><b>全部重設</b><span>結果、名單、照片都會清掉</span><button class="x" id="resetAll" type="button">全部重設</button></div>
+      </div>
+    </section>
+  </div>
 </aside>
 <!-- ===================== SECTION 11 END ===================== -->
 
@@ -1040,7 +1073,7 @@ function startHost() {
     const wheel = ['ready', 'spinning', 'result'].includes(ph);
     $('.stage').className = 'stage ph-' + ph;
     $('#hIdle').hidden = ph !== 'idle'; $('#hOpen').hidden = ph !== 'open'; $('#hWheel').hidden = !wheel;
-    if (ph !== lastPh) { const el = ph === 'idle' ? $('#hIdle') : ph === 'open' ? $('#hOpen') : (lastPh === 'ready' || lastPh === 'spinning') ? null : $('#hWheel'); if (el) enter(el); lastPh = ph; }
+    if (ph !== lastPh) { const el = ph === 'idle' ? $('#hIdle') : ph === 'open' ? $('#hOpen') : (lastPh === 'ready' || lastPh === 'spinning') ? null : $('#hWheel'); if (el) enter(el); if (lastPh && innerWidth <= 900) scrollTo(0, 0); lastPh = ph; }
     if (ph !== 'result') { $('#hRes').hidden = true; resultShown = null; }
     scramble($$('#hBig span'), ph === 'idle' ? 'PICK A GIFT' : `GIFT ${pad(g)}`);
     if (ph === 'idle') {
@@ -1075,7 +1108,11 @@ function startHost() {
   // ---- 設定抽屜 ----
   const openD = o => { $('#drawer').hidden = $('#scrim').hidden = !o; if (o) { $('#cntIn').value = count(); renderSettings(); } };
   $('#setBtn').onclick = () => openD(true); $('#closeSet').onclick = $('#scrim').onclick = () => openD(false);
-  $('#cntBtn').onclick = () => { const v = Math.max(1, Math.min(99, parseInt($('#cntIn').value, 10) || DEFAULT_COUNT)); api.set('game/state/count', v); toast(`禮物數量改成 ${v} 個`); };
+  const setCnt = v => { v = Math.max(1, Math.min(99, parseInt(v, 10) || DEFAULT_COUNT)); $('#cntIn').value = v; api.set('game/state/count', v); };
+  $('#cntIn').onchange = () => setCnt($('#cntIn').value);
+  $('.step').onclick = e => { const b = e.target.closest('[data-n]'); if (b) setCnt((+$('#cntIn').value || count()) + +b.dataset.n); };
+  const dTab = t => { $$('#dtabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('.dbody>section').forEach(s => s.hidden = s.dataset.tab !== t); $('.dbody').scrollTop = 0; };
+  $('#dtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { blip(); dTab(b.dataset.t); } }; dTab('gift');
   $('#copyBtn').onclick = () => navigator.clipboard?.writeText(joinUrl).then(() => toast('已複製網址'), () => toast(joinUrl));
   const arm = (btn, fn) => btn.onclick = () => { if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn._t = btn.textContent; btn.textContent = '確定？再按一次'; setTimeout(() => { if (btn.classList.contains('armed')) { btn.classList.remove('armed'); btn.textContent = btn._t; } }, 3000); return; } btn.classList.remove('armed'); btn.textContent = btn._t; fn(); };
   arm($('#resetWin'), () => api.update('game', { state: { phase: 'idle', count: count() }, gifts: null, won: null, entries: null }).then(() => toast('已清除抽獎結果')));

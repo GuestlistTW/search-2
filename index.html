@@ -114,7 +114,10 @@ a.pill{color:inherit;text-decoration:none}
 .live::before{content:'';width:7px;height:7px;border-radius:50%;background:#5fd38d;box-shadow:0 0 10px #5fd38d;animation:blink 1.4s steps(2,start) infinite}
 .hud .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .hud .r b{color:var(--c);font-weight:400}
-@media (max-width:600px){.hud .hide-s{display:none}}
+@media (max-width:600px){.hud .hide-s{display:none}
+  .hud{gap:8px;padding:max(12px,env(safe-area-inset-top)) 12px 0}.hud .r{flex-wrap:nowrap;gap:6px}
+  .hud .pill{min-height:40px;padding:0 12px;font-size:14px}.hud #soundBtn{width:40px;padding:0;flex:none}
+  .hud:has(#lobbyLink:not([hidden])) #brandTxt{display:none}}
 /* ===================== SECTION 04 END ===================== */
 
 /* ===================== SECTION 05 START · 主持人人物 + 對話框 ===================== */
@@ -331,6 +334,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
       <div class="acts"><button class="nav3" id="prev3" type="button" aria-label="上一個遊戲">←</button><span class="acts" id="i3a"></span><button class="nav3" id="next3" type="button" aria-label="下一個遊戲">→</button></div>
     </div>
     <nav class="scrub3" aria-label="遊戲列表"><div class="ticks" id="ticks"></div></nav>
+    <button class="endlive" id="endLive" type="button" hidden></button>
   </section>
 
   <section class="sec top" id="secJoin">
@@ -460,6 +464,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .x.armed{background:#ff6b6b;border-color:#ff6b6b;color:#111}
 </style>
 <div class="scrim" id="scrim" hidden></div>
+<div class="confirm" id="ask" role="dialog" aria-modal="true" aria-labelledby="askT" hidden><div class="glass card"><h2 id="askT"></h2><p id="askP"></p><div class="acts"><button class="enter ghost" id="askNo" type="button">取消</button><button class="enter" id="askYes" type="button"></button></div></div></div>
 <aside class="drawer" id="drawer" hidden aria-label="設定">
   <nav class="dtabs" id="dtabs"><h2>設定</h2><button type="button" data-t="quiz">題目</button><button type="button" data-t="list">名單</button><button type="button" data-t="test">測試</button><button type="button" data-t="reset">重新開始</button><button class="dclose" id="closeSet" type="button">關閉</button></nav>
   <div class="dbody">
@@ -522,6 +527,11 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .ticks button:hover{opacity:1;transform:translateY(-4px)}
 .ticks button canvas{width:34px!important;height:34px!important;object-fit:contain;image-rendering:pixelated;animation:none}
 .ticks button.on,.ticks button.on:hover{opacity:0}
+.info3 .acts{flex-wrap:nowrap}.info3 .enter{white-space:nowrap}
+.endlive{position:absolute;right:24px;bottom:26px;z-index:4;min-height:44px;padding:0 18px;border-radius:99px;background:#d62839;border:1px solid #ff7a86;color:#fff;font:700 15px var(--sans);white-space:nowrap}
+.endlive:hover{background:#f5f3ee;color:#b3142a}
+@media (max-width:1150px){.endlive{right:auto;bottom:auto;left:50%;top:74px;translate:-50% 0;min-height:40px}}
+#ask .card{gap:14px;padding:28px 24px}#ask h2{font:900 clamp(24px,6vw,32px)/1.3 var(--sans);letter-spacing:0}#ask .acts{margin-top:8px}#ask .enter{padding:0 14px;white-space:nowrap}
 /* 每頁的標題 */
 .tools{gap:14px}
 .tools select{min-height:50px;padding:0 18px;border-radius:14px;border-color:#ffffff30;font:700 17px var(--sans)}
@@ -565,7 +575,13 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .rlist b{font:800 19px var(--sans)}.rlist span{font:500 16px var(--sans);color:#cfcae8}
 @media (max-width:900px){.ringwrap{padding:80px 0 330px}.ring3{width:min(560px,74vw,calc((100svh - 438px) * 1.6))}.hud #hnav .pill{padding:0 16px}.d2{grid-template-columns:1fr}}
 @media (max-width:700px){.brand b{display:none}.hud #hnav{position:static;translate:none}.hud #hnav .pill{padding:0 10px;font-size:15px}.info3 h2{font-size:34px}.ticks button{width:38px}.ticks button canvas{width:26px!important;height:26px!important}
-  .drawer{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:94svh}.dtabs{flex-direction:row;flex-wrap:wrap;padding:12px}.dtabs h2{display:none}.dtabs button{min-height:44px;padding:0 12px;font-size:16px}.dtabs .dclose{margin:0 0 0 auto}.dbody{padding:20px 18px}.rlist div{grid-template-columns:1fr}}
+  .drawer{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);width:calc(100vw - 20px);height:calc(100svh - 24px);border-radius:20px}
+  .dtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px}.dtabs h2{grid-column:1/4;font-size:24px;padding:4px 6px;align-self:center}
+  .dtabs button{min-height:46px;padding:0 4px;font-size:15px;text-align:center}.dtabs .dclose{grid-column:4;grid-row:1;margin:0}
+  .dbody{padding:20px 16px 28px}.rlist div{grid-template-columns:1fr auto;gap:6px 12px}.rlist span{grid-column:1/3;grid-row:2}
+  .dbody .plist div{padding:8px 12px;font-size:16px;gap:8px}.dbody .plist span{font-size:14px}}
+@media (max-width:600px){.hud #hnav{padding:4px;gap:0}.hud #hnav .pill{min-height:38px;padding:0 9px;font-size:15px}.hud #setBtn{padding:0 11px}.endlive{top:66px}.nav3{width:52px;height:52px}}
+@media (max-width:374px){.hud .brand{display:none}}
 </style>
 <!-- ===================== SECTION 21 END ===================== -->
 
@@ -941,7 +957,7 @@ function carousel() {
   const info = () => {
     const g = GAMES[active], on = L.live?.game === g.id, soon = g.status !== 'ready';
     $('#i3k').textContent = `${g.no} / ${pad(n - 1)} · ${on ? '進行中' : soon ? '準備中' : '可以開始'}`;
-    $('#i3a').innerHTML = on ? `<button class="enter" type="button" data-a="enter" data-g="${g.id}">回到遊戲</button><button class="enter ghost" type="button" data-a="end" data-g="${g.id}">結束遊戲</button>`
+    $('#i3a').innerHTML = on ? `<button class="enter" type="button" data-a="enter" data-g="${g.id}">回到遊戲</button>`
       : soon ? `<button class="enter" type="button" disabled>即將推出</button><button class="enter ghost" type="button" data-a="enter" data-g="${g.id}">預覽 ↗</button>`
       : `<button class="enter" type="button" data-a="start" data-g="${g.id}">開始遊戲</button>`;
     cards.forEach((c, j) => { const gg = GAMES[j], live = L.live?.game === gg.id; c.classList.toggle('live', live); $('.tg', c).hidden = !live && gg.status === 'ready'; $('.tg', c).textContent = live ? '進行中' : gg.status === 'ready' ? '' : '準備中'; });
@@ -1015,12 +1031,16 @@ function startHost() {
   $('#i3a').onclick = e => {
     const b = e.target.closest('button[data-a]'); if (!b) return; const g = gameOf(b.dataset.g);
     if (b.dataset.a === 'start') {
-      if (L.live?.game && L.live.game !== g.id && L.live.game !== 'game1') return toast(`「${gameOf(L.live.game)?.zh}」還在進行，先按「結束」`);
+      const old = gameOf(L.live?.game), go = () =>
       testTeams(g).then(() => api.set('lobby/live', { game: g.id, at: api.TS })).then(() => { $('#goT').textContent = g.zh; $('#goZh').textContent = '準備開始！'; $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []); setTimeout(() => openGame(g), 1300); }, e => toast('失敗：' + e.message));
+      // 別的遊戲還開著：直接問要不要關掉換這個。黑市本來就可以同時進行，不用問
+      if (old && old.id !== g.id && old.id !== 'game1') ask(`要關閉「${old.zh}」嗎？`, `大家的手機會換到「${g.zh}」。`, '關閉並開始', go); else go();
     }
     if (b.dataset.a === 'enter') openGame(g);
-    if (b.dataset.a === 'end') api.set('lobby/live', null).then(() => toast('遊戲結束，大家回到大廳'));
   };
+  let askDo = null; const ask = (t, p, yes, fn) => { $('#askT').textContent = t; $('#askP').textContent = p; $('#askYes').textContent = yes; askDo = fn; $('#ask').hidden = false; $('#askNo').focus(); };
+  $('#ask').onclick = e => { const y = e.target.closest('#askYes'); if (!y && !e.target.closest('#askNo') && e.target !== $('#ask')) return; $('#ask').hidden = true; const f = askDo; askDo = null; if (y && f) { blip(); f(); } };
+  $('#endLive').onclick = () => { const g = gameOf(L.live?.game); if (g) ask(`要結束「${g.zh}」嗎？`, '大家的手機會回到大廳。', '結束', () => api.set('lobby/live', null).then(() => toast('遊戲結束，大家回到大廳'), e => toast('失敗：' + e.message))); };
   // 分隊
   // 隨機分隊：先算好結果，畫面上一個一個抽出來（可以 SKIP），結束時才寫進資料庫，手機才會看到自己的隊伍
   $('#splitBtn').onclick = () => {
@@ -1085,7 +1105,7 @@ function startHost() {
   function render() {
     const list = roster(), n = tCount(), claimed = list.filter(p => p.uid).length, live = gameOf(L.live?.game);
     $('#hudClaim').textContent = `報到 ${claimed}/${list.length}`;
-    $('#hudLive').textContent = '';
+    $('#hudLive').textContent = ''; $('#endLive').hidden = !live; if (live) $('#endLive').textContent = `結束「${live.zh}」`;
     $('#stC').innerHTML = `${claimed}<small>/ ${list.length} 人報到</small>`;
     // 報到名單：報到的人會亮；分隊後變成隊伍的顏色
     const seats = $('#seats'), old = new Set($$('.in', seats).map(x => x.dataset.id));
