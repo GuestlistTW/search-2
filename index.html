@@ -399,7 +399,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .confirm .card{width:min(420px,100%);background:#17143a;text-align:center;align-items:center}
 .confirm .acts{display:flex;gap:10px;width:100%}
 .confirm .enter{flex:1}
-.me-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#meCard{position:relative}#meCard #meName{padding-right:104px;overflow-wrap:anywhere}.me-h{position:absolute;right:16px;top:18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .tbadge{--tc:var(--c);display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:var(--tc);color:#111;font:800 15px var(--disp);box-shadow:0 0 30px -6px var(--tc)}
 .mates{display:flex;flex-wrap:wrap;gap:6px}
 .status{display:flex;align-items:center;gap:10px;font:500 15px var(--sans);color:var(--mute)}
@@ -412,10 +412,6 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .go .k{color:#141311;font-size:11px}
 .go h2{font:800 clamp(44px,12vw,120px)/1 var(--disp);letter-spacing:-.05em;margin:14px 0}
 .go p{font:700 20px var(--sans)}
-/* 黑市進行中：手機下方的背包按鈕 */
-.mkbtn{position:fixed;z-index:30;left:18px;right:18px;bottom:max(14px,env(safe-area-inset-bottom));max-width:524px;margin-inline:auto;min-height:64px;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:99px;background:#5ee7ff;color:#141311;font:900 20px/1 var(--sans);box-shadow:0 0 40px -6px #5ee7ff}
-.mkbtn[hidden]{display:none}.mkbtn svg{width:34px;height:34px}
-#play.mk{padding-bottom:100px}
 </style>
 <main id="play" hidden>
   <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="pBub"></span></div></div>
@@ -431,13 +427,11 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
       <div class="me-h"><span></span><button class="pill" id="notMe" type="button">不是我？</button></div>
       <h2 id="meName"></h2>
       <div id="meTeam"></div>
-      <div class="mates" id="mates"></div>
     </div>
     <div class="glass card" id="liveCard" style="margin-top:16px"></div>
     <div class="glass card mini" style="margin-top:16px"><div class="ghead"><b>隊伍分數</b><span id="myPts"></span></div><div id="ptBars"></div></div>
   </section>
 
-  <button class="mkbtn" id="mkBtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6V4.5a3 3 0 0 1 6 0V6M5 21V11a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v10zM5 14h14M12 13v3"/></svg>黑市背包</button>
   <div class="confirm" id="confirm" hidden><div class="glass card"><h2>你是<br><em id="cfName"></em><br>嗎？</h2><div class="acts"><button class="enter" id="cfYes" type="button">是我</button><button class="enter ghost" id="cfNo" type="button">不是</button></div></div></div>
 </main>
 <!-- ===================== SECTION 09 END ===================== -->
@@ -527,13 +521,13 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .ticks button canvas{width:34px!important;height:34px!important;object-fit:contain;image-rendering:pixelated;animation:none}
 .ticks button.on,.ticks button.on:hover{opacity:0}
 .info3 .acts{flex-wrap:nowrap}.info3 .enter{white-space:nowrap}
-/* 進行中的遊戲：卡片右上角的小標籤，按 ✕ 結束 */
-.c3 .tg{pointer-events:none}
-.c3.live .tg{display:inline-flex;align-items:center;gap:10px;animation:none;background:#0b0a17cc;border:1px solid var(--cc);color:var(--txt);padding:7px 7px 7px 14px;font-size:15px}
-.c3.live .tg[hidden]{display:none}
-.c3.live .tg i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffffff24;font:700 12px/1 var(--sans);transition:.2s}
-.c3.live.act .tg{pointer-events:auto}.c3.live.act .tg::after{content:'';position:absolute;inset:-10px}
-.c3.live.act .tg:hover i{background:#d62839;color:#fff}
+/* 進行中的遊戲：名字旁邊的小標籤，按 ✕ 結束 */
+.c3.live.act .tg{display:none}
+.info3 p{display:flex;align-items:center;justify-content:center;gap:12px;white-space:nowrap}
+.endx{position:relative;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 4px 0 12px;border-radius:99px;border:1px solid var(--c);color:var(--txt);font:700 14px/1 var(--sans)}
+.endx::after{content:'';position:absolute;inset:-9px}
+.endx i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ffffff26;font:700 11px/1 var(--sans)}
+.endx:hover i{background:#d62839}
 #ask .card{gap:14px;padding:28px 24px}#ask h2{font:900 clamp(24px,6vw,32px)/1.3 var(--sans);letter-spacing:0}#ask .acts{margin-top:8px}#ask .enter{padding:0 14px;white-space:nowrap}
 /* 每頁的標題 */
 .tools{gap:14px}
@@ -587,6 +581,46 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 @media (max-width:374px){.hud .brand{display:none}}
 </style>
 <!-- ===================== SECTION 21 END ===================== -->
+
+<!-- ===================== SECTION 30 START · 手機共用排版（每頁都一樣，要改 9 頁一起改） ===================== -->
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.intro p.err{color:var(--txt);font-size:17px;letter-spacing:0}
+.intro p.err button{display:flex;margin:18px auto 14px}
+.intro p.err small{display:block;color:var(--mute);font-size:13px}
+@media (max-width:600px){
+  #host h2,.card h1,.card h2,.ov h2,.status{text-wrap:balance}
+  #play{padding-top:64px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .pclock,.phud .tbadge{flex:none}.wbig,.word span,.phud span{text-wrap:balance}
+  /* 畫圖猜謎：畫板、顏色、按鈕要在同一個畫面，邊畫邊捲會很難用 */
+  #play.draw{padding-top:58px;gap:0}#play.draw .card{padding:8px 10px 10px;gap:7px}
+  #play.draw .word{font-size:25px;min-height:32px}
+  #play.draw #pad{width:min(100%,calc(100svh - 266px));align-self:center}
+  #play.draw .ink button{height:34px}
+  #play.draw .card .r3 .btn{min-height:42px;font-size:17px}#play.draw .card>.btn{min-height:46px;font-size:18px}
+  .pchar{--h:clamp(88px,17svh,136px)}
+  .bubble{font-size:15px}
+  .toast{font-size:15px;width:max-content;top:14px}
+  /* 主持人用手機時：按鈕固定在最下面，不用捲到底才按得到 */
+  #host>.ctl{position:sticky;bottom:0;margin:0;padding:12px 14px max(12px,env(safe-area-inset-bottom));z-index:8;background:linear-gradient(transparent,#100e22 12px);justify-content:center}
+  #host>.ctl p{width:100%;max-width:none;text-align:center}#host>.ctl .btn{padding:0 18px}
+  .btn,.enter{white-space:nowrap}
+  .hud .r{margin-left:auto}
+  .card{padding:18px 18px 20px;gap:12px}
+  .prank{gap:7px}.prank div:not([class]){padding:9px 16px}
+  .pt2{text-wrap:balance}.tin{height:64px}.card .btn.go,#ansF .btn{min-height:62px}
+  /* 九宮格：題目和四個選項要在同一個畫面 */
+  #play.turn #pPts{display:none}
+  #pGame .board{grid-auto-rows:minmax(15svh,1fr)}
+  #play.turn .qp{gap:10px;padding:0}
+  #pGame .qtext{font-size:clamp(19px,5.4vw,24px);line-height:1.35;min-height:0}
+  #pGame .opts{gap:8px}
+  #pGame .opt{min-height:clamp(50px,10.5svh,76px);font-size:clamp(17px,4.8vw,20px)}
+  #pGame .opt i{width:38px;height:38px;min-height:0;align-self:center;font-size:18px}#pGame .opt{padding-top:5px;padding-bottom:5px}
+  #pGame .whoi{max-width:84px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+</style>
+<!-- ===================== SECTION 30 END ===================== -->
 
 <script type="module">
 /* ===================== SECTION 11 START · 設定：Firebase、活動名稱、遊戲清單、隊伍 ===================== */
@@ -875,8 +909,12 @@ let api, offset = 0;
 // 黑市和其他遊戲同時進行時，這一頁顯示在黑市裡面，直接共用外層的連線（每支手機只用 1 個連線）
 async function connect() {
   let up = null; try { up = parent !== window && parent.gdShare ? parent.gdShare(window) : null; } catch {}
+  if (!up && !IS_HOST) { location.replace('game1.html?v=2' + (MODE && '&' + MODE)); return new Promise(() => {}); }   // 手機一律從 game1.html 進去（背包、隊員按鈕在那一頁，而且整場只連線一次）
   if (up) { offset = up.off(); setInterval(() => offset = up.off(), 3000); return up; }
-  const a = await connectDb(); if (!TEST) return a;
+  setTimeout(() => { if ($('#bootMsg').textContent === 'CONNECTING…') bootMsg('網路有點慢，還在連線…', '也可以換 Wi-Fi 或行動網路再試'); }, 12000);
+  const a = await connectDb(); setTimeout(() => { try { sessionStorage.removeItem('gd_retry'); } catch {} }, 15000);
+  let on = false, lost = false, lt = 0; a.onConn(ok => { clearTimeout(lt); if (ok) { if (lost) toast('已重新連線'); on = true; lost = false; } else if (on) lt = setTimeout(() => { lost = true; toast('網路斷線，正在重新連線…'); }, 4000); });
+  if (!TEST) return a;
   const r = p => p.startsWith('host/') ? p : 'games/test/' + p;
   const tag = document.createElement('div'); tag.textContent = '4 人測試版'; tag.style.cssText = 'position:fixed;left:0;top:50%;translate:0 -50%;z-index:99;writing-mode:vertical-rl;padding:10px 1px;border-radius:0 6px 6px 0;background:#ffd23f;color:#141311;font:800 12px/1.2 var(--sans);letter-spacing:.1em;pointer-events:none'; document.body.append(tag);
   return { ...a, watch: (p, cb) => a.watch(r(p), cb), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
@@ -886,7 +924,8 @@ async function connectDb() {
   const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
   const [{ initializeApp }, A, D] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js')]);
   const app = initializeApp(FIREBASE), auth = A.getAuth(app), db = D.getDatabase(app);
-  const user = await new Promise((ok, no) => { const off = A.onAuthStateChanged(auth, u => { if (u) { off(); ok(u); } }); A.signInAnonymously(auth).catch(no); });
+  const signIn = () => new Promise((ok, no) => { const off = A.onAuthStateChanged(auth, u => { if (u) { off(); ok(u); } }); A.signInAnonymously(auth).catch(x => { off(); no(x); }); });
+  let user; for (let i = 0; ; i++) { try { user = await signIn(); break; } catch (x) { if (i >= 3) throw x; await new Promise(r => setTimeout(r, 1000 * 2 ** i + Math.random() * 800)); } }   // 網路不穩時自動再試
   D.onValue(D.ref(db, '.info/serverTimeOffset'), s => offset = s.val() || 0);
   return {
     uid: user.uid, TS: D.serverTimestamp(),
@@ -917,7 +956,15 @@ function demoApi() {
     tx: (p, fn) => { const v = fn(get(load(), p)); return v === undefined ? Promise.resolve(false) : write(d => put(d, p, v)).then(() => true); },
     onConn: cb => cb(true) };
 }
-function fail(e) { console.error(e); const m = $('#bootMsg'); $('#intro').classList.remove('out'); $('#intro').hidden = false; m.className = 'err'; m.textContent = '連不上資料庫：' + (e?.code || e?.message || e) + '。請重新整理頁面。'; }
+// 連線失敗：先自動重試 3 次，還是不行才請他按「重新連線」
+function fail(e) {
+  console.error(e); const m = $('#bootMsg'), K = 'gd_retry', pin = /密碼/.test(e?.message || ''); let n = 3; try { n = +sessionStorage.getItem(K) || 0; } catch {}
+  $('#intro').classList.remove('out'); $('#intro').hidden = false;
+  if (!pin && n < 3) { try { sessionStorage.setItem(K, n + 1); } catch {} m.textContent = '連線中，請稍等…'; setTimeout(() => location.reload(), 1200 * (n + 1) + Math.random() * 1200); return; }
+  try { sessionStorage.removeItem(K); } catch {}
+  bootMsg(pin ? esc(e.message) : '網路不太穩，還沒連上', pin ? '' : `換 Wi-Fi 或行動網路再試<br>代碼：${esc(String(e?.code || e?.message || e).slice(0, 60))}`);
+}
+function bootMsg(t, s) { const m = $('#bootMsg'); m.className = 'err'; m.innerHTML = `${t}<button class="enter" type="button">重新連線</button><small>${s}</small>`; $('button', m).onclick = () => location.reload(); }
 /* ===================== SECTION 16 END ===================== */
 
 /* ===================== SECTION 17 START · 大廳資料 ===================== */
@@ -948,7 +995,7 @@ function teamBars(el, mine) {
 // ---- 遊戲選單：3D 環形（拖曳、左右鍵、點刻度、← → 按鈕都可以切換） ----
 function carousel() {
   const n = GAMES.length, step = 360 / n, ringEl = $('#ring3'), stage = $('#stage3');
-  ringEl.innerHTML = GAMES.map((g, i) => `<div class="c3${g.status !== 'ready' ? ' soon' : ''}" data-i="${i}" style="--cc:${g.color}"><div class="art"></div><div class="ico" data-icon="${g.icon}"></div><button class="tg" type="button" tabindex="-1"></button></div>`).join('');
+  ringEl.innerHTML = GAMES.map((g, i) => `<div class="c3${g.status !== 'ready' ? ' soon' : ''}" data-i="${i}" style="--cc:${g.color}"><div class="art"></div><div class="ico" data-icon="${g.icon}"></div><span class="tg"></span></div>`).join('');
   $$('#ring3 .ico').forEach(s => { const c = gameArt(s.dataset.icon); c.classList.remove('px'); s.append(c); s.parentElement.style.setProperty('--pat', artTile(s.dataset.icon)); });
   $('#ticks').innerHTML = GAMES.map((g, i) => `<button type="button" data-i="${i}" aria-label="${esc(g.zh)}"></button>`).join('') + '<span class="knob3" id="knob3"></span>';
   $$('#ticks button').forEach((b, i) => { const c = gameArt(GAMES[i].icon); c.classList.remove('px'); b.append(c); });
@@ -963,7 +1010,8 @@ function carousel() {
     $('#i3a').innerHTML = on ? `<button class="enter" type="button" data-a="enter" data-g="${g.id}">回到遊戲</button>`
       : soon ? `<button class="enter" type="button" disabled>即將推出</button><button class="enter ghost" type="button" data-a="enter" data-g="${g.id}">預覽 ↗</button>`
       : `<button class="enter" type="button" data-a="start" data-g="${g.id}">開始遊戲</button>`;
-    cards.forEach((c, j) => { const gg = GAMES[j], live = L.live?.game === gg.id; c.classList.toggle('live', live); $('.tg', c).hidden = !live && gg.status === 'ready'; $('.tg', c).innerHTML = live ? '進行中<i aria-hidden="true">✕</i>' : gg.status === 'ready' ? '' : '準備中'; $('.tg', c).tabIndex = live && j === active ? 0 : -1; $('.tg', c).setAttribute('aria-label', live ? `結束「${gg.zh}」` : ''); });
+    cards.forEach((c, j) => { const gg = GAMES[j], live = L.live?.game === gg.id; c.classList.toggle('live', live); $('.tg', c).hidden = !live && gg.status === 'ready'; $('.tg', c).textContent = live ? '進行中' : gg.status === 'ready' ? '' : '準備中'; });
+    $('#i3p').innerHTML = esc(g.zh) + (on ? `<button class="endx" type="button" aria-label="結束「${esc(g.zh)}」">進行中<i aria-hidden="true">✕</i></button>` : '');
   };
   const setActive = i => {
     if (i === active) return; active = i; const g = GAMES[i];
@@ -1043,7 +1091,7 @@ function startHost() {
   };
   let askDo = null; const ask = (t, p, yes, fn) => { $('#askT').textContent = t; $('#askP').textContent = p; $('#askYes').textContent = yes; askDo = fn; $('#ask').hidden = false; $('#askNo').focus(); };
   $('#ask').onclick = e => { const y = e.target.closest('#askYes'); if (!y && !e.target.closest('#askNo') && e.target !== $('#ask')) return; $('#ask').hidden = true; const f = askDo; askDo = null; if (y && f) { blip(); f(); } };
-  $('#ring3').onclick = e => { if (!e.target.closest('.c3.live.act .tg')) return; const g = gameOf(L.live?.game); if (g) ask(`要結束「${g.zh}」嗎？`, '大家的手機會回到大廳。', '結束', () => api.set('lobby/live', null).then(() => toast('遊戲結束，大家回到大廳'), e => toast('失敗：' + e.message))); };
+  $('#i3p').onclick = e => { if (!e.target.closest('.endx')) return; const g = gameOf(L.live?.game); if (g) ask(`要結束「${g.zh}」嗎？`, '大家的手機會回到大廳。', '結束', () => api.set('lobby/live', null).then(() => toast('遊戲結束，大家回到大廳'), e => toast('失敗：' + e.message))); };
   // 分隊
   // 隨機分隊：先算好結果，畫面上一個一個抽出來（可以 SKIP），結束時才寫進資料庫，手機才會看到自己的隊伍
   $('#splitBtn').onclick = () => {
@@ -1217,11 +1265,7 @@ function startHost() {
 /* ===================== SECTION 19 START · 參加者邏輯 ===================== */
 function startPlayer() {
   $('#play').hidden = false; $('#hudClaim').hidden = true;
-  let picking = null, going = false, lastLive = undefined, greeted = false, mk = false;
-  // 黑市還在進行：大廳下方多一個背包按鈕（已經在黑市頁裡面時不用）
-  const inShell = parent !== window, market = gameOf('game1');
-  if (!inShell) api.watch('games/game1/phase', v => { mk = ['deal', 'play', 'over', 'recipe'].includes(v); if (L.roster) render(); });
-  $('#mkBtn').onclick = () => { blip(); location.href = goUrl(market, false); };
+  let picking = null, going = false, lastLive = undefined, greeted = false;
   $('#search').oninput = () => render();
   $('#names').onclick = e => { const b = e.target.closest('.nb'); if (!b || b.disabled) return; picking = b.dataset.id; $('#cfName').textContent = (L.roster || {})[picking]?.name || ''; $('#confirm').hidden = false; unlockAudio(); };
   $('#cfNo').onclick = () => { $('#confirm').hidden = true; picking = null; };
@@ -1239,7 +1283,6 @@ function startPlayer() {
     accent(me?.team != null ? tColor(me.team) : live ? live.color : '#ff8a3d');
     $('#hudLive').textContent = live ? `進行中：${live.zh}` : '';
     $('#pPick').hidden = !!me; $('#pMe').hidden = !me;
-    $('#mkBtn').hidden = !(mk && me); $('#play').classList.toggle('mk', !!(mk && me));
     if (!me) {
       const q = $('#search').value.trim().toLowerCase(), list = roster().filter(p => !q || p.name.toLowerCase().includes(q));
       $('#names').innerHTML = list.length ? list.map(p => `<button class="nb" type="button" data-id="${p.id}" ${p.uid ? 'disabled' : ''}>${esc(p.name)}${p.uid ? '<small>已報到</small>' : ''}</button>`).join('')
@@ -1249,7 +1292,6 @@ function startPlayer() {
     }
     $('#meName').textContent = me.name;
     $('#meTeam').innerHTML = me.team != null ? `<span class="tbadge" style="--tc:${tColor(me.team)}">${esc(tName(me.team))}</span>` : '<span class="status"><i class="dot"></i>等待主持人分隊</span>';
-    $('#mates').innerHTML = me.team != null ? roster().filter(p => p.team === me.team && p.id !== id).map(p => `<span class="m${p.uid ? '' : ' off'}" style="--tc:${tColor(me.team)}">${esc(p.name)}</span>`).join('') : '';
     $('#liveCard').innerHTML = live ? `<h2>${esc(live.zh)}</h2><button class="enter" id="goBtn" type="button">進入遊戲 →</button>`
       : `<h2>等主持人<br><em>開始遊戲</em></h2><div class="status"><i class="dot"></i>開始時手機會自動跳到遊戲畫面</div>`;
     if (live) $('#goBtn').onclick = () => goTo(live);
@@ -1262,9 +1304,10 @@ function startPlayer() {
     else if (!live) lastLive = null;
   }
   function goTo(g) {
+    if (g.id === 'game1') return parent.postMessage('gd-bag', location.origin);   // 黑市就在外層，直接打開
     if (going) return; going = true;
     $('#goT').textContent = g.zh; $('#goZh').textContent = '準備開始！'; accent(g.color); $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []);
-    setTimeout(() => { location.href = goUrl(mk ? market : g, false); }, 1400);   // 黑市進行中：從黑市頁進去，背包才會留在下方
+    setTimeout(() => { location.href = goUrl(g, false); }, 1400);
   }
   return render;
 }
