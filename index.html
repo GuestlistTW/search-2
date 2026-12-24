@@ -43,13 +43,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 
 /* ===================== SECTION 02 START · 背景（光暈、格線、顆粒、網點） ===================== */
 .amb{position:fixed;inset:0;z-index:0;pointer-events:none;background:
-  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 44%,transparent),transparent 72%),
-  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 46%,transparent),transparent 68%),
-  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 30%,transparent),transparent 68%),
+  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 30%,transparent),transparent 72%),
+  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 24%,transparent),transparent 68%),
+  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 14%,transparent),transparent 68%),
   linear-gradient(180deg,var(--bg2),var(--bg));transition:background 1.2s}
-.amb::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(80% 70% at 50% 45%,#000,transparent)}
-.amb::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000000a 2px 3px)}
-.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1s steps(4) infinite}
+.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 @keyframes gr{25%{transform:translate(3%,-2%)}50%{transform:translate(-2%,3%)}75%{transform:translate(2%,2%)}}
 #fx{position:fixed;inset:0;z-index:80;pointer-events:none;image-rendering:pixelated}
 /* ===================== SECTION 02 END ===================== */
@@ -66,10 +64,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 .num small{font:400 13px var(--mono);color:var(--mute);margin-left:8px;letter-spacing:.04em}
 .bar{height:4px;border-radius:4px;background:#ffffff14;overflow:hidden}
 .bar i{display:block;height:100%;width:calc(var(--p,0) * 100%);background:var(--c);box-shadow:0 0 12px var(--c);transition:width .8s var(--ease)}
-.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:8px 14px;backdrop-filter:blur(10px);background:#ffffff0a;font:400 12px var(--mono);white-space:nowrap;transition:.3s var(--ease)}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;min-height:42px;padding:0 18px;backdrop-filter:blur(10px);background:#ffffff0f;font:700 15px var(--sans);white-space:nowrap;transition:.3s var(--ease)}
 button.pill:hover,a.pill:hover{background:var(--txt);color:#111}
 a.pill{color:inherit;text-decoration:none}
 .pill:empty{display:none}
+#soundBtn{width:42px;padding:0;justify-content:center}
+#soundBtn[aria-pressed=false]{opacity:.45;text-decoration:line-through}
 .enter{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;font:600 15px/1 var(--sans);padding:0 28px;border-radius:99px;background:var(--c);color:#111;position:relative;overflow:hidden;box-shadow:0 0 40px -6px var(--c);transition:transform .4s var(--ease),filter .3s,box-shadow .4s}
 .enter:hover{transform:scale(1.04);box-shadow:0 0 60px -4px var(--c)}
 .enter::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff9 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.6s 1s infinite}
@@ -151,11 +151,11 @@ a.pill{color:inherit;text-decoration:none}
 <!-- ===================== SECTION 07 START · HUD 上方列 ===================== -->
 <header class="hud">
   <div class="brand"><span id="logo"></span><b id="brandTxt">GOOD CARE</b></div>
+  <nav id="hnav" aria-label="分頁" hidden><button class="pill" type="button" data-v="stage3">遊戲</button><button class="pill" type="button" data-v="secJoin">報到</button><button class="pill" type="button" data-v="secTeams">分隊</button><button class="pill" type="button" data-v="secScore">排行</button></nav>
   <div class="r">
-    <span class="pill hide-s" id="hudClaim"></span>
+    <span id="hudClaim" hidden></span>
     <span class="pill" id="hudLive"></span>
-    <span id="hnav" hidden style="display:contents"><button class="pill" type="button" data-v="stage3">遊戲</button><button class="pill" type="button" data-v="secJoin">報到</button><button class="pill" type="button" data-v="secTeams">分隊</button><button class="pill" type="button" data-v="secScore">排行</button></span>
-    <button class="pill" id="soundBtn" type="button" aria-pressed="true">♪ ON</button>
+    <button class="pill" id="soundBtn" type="button" aria-pressed="true" aria-label="音效">♪</button>
     <button class="pill" id="setBtn" type="button" hidden>設定</button>
   </div>
 </header>
@@ -324,7 +324,8 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
     <div class="ringwrap"><div class="ring3" id="ring3"></div></div>
     <div class="info3">
       <span id="i3k" hidden></span>
-      <h2 id="i3t" class="sr" aria-live="polite"></h2>
+      <h2 id="i3t"></h2>
+      <p id="i3p" aria-live="polite"></p>
       <div class="acts"><button class="nav3" id="prev3" type="button" aria-label="上一個遊戲">←</button><span class="acts" id="i3a"></span><button class="nav3" id="next3" type="button" aria-label="下一個遊戲">→</button></div>
     </div>
     <nav class="scrub3" aria-label="遊戲列表"><div class="ticks" id="ticks"></div></nav>
@@ -332,7 +333,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 
   <section class="sec top" id="secJoin">
     <div>
-      <div class="jh"><h1 class="hero" id="heroT">Good <em>Care.</em></h1><div class="num" id="stC"></div></div>
+      <div class="jh"><h1 class="hero" id="heroT">報到</h1><div class="num" id="stC"></div></div>
       <div class="seats" id="seats"></div>
     </div>
     <div class="top-r">
@@ -344,10 +345,10 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 
 
   <section class="sec" id="secTeams">
-    <div class="sec-h"><h2>Teams<em>.</em></h2>
+    <div class="sec-h"><h2>分隊</h2>
       <div class="tools">
         <select id="tCount" aria-label="隊伍數"></select>
-        <label><input type="checkbox" id="tPresent"> 只分已報到的人</label>
+        <label><input type="checkbox" id="tPresent">只分已報到的人</label>
         <button class="enter" id="splitBtn" type="button">隨機分隊</button>
       </div>
     </div>
@@ -356,9 +357,9 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
   </section>
 
   <section class="sec" id="secScore">
-    <div class="sec-h"><h2>Score <em>Board.</em></h2><div class="char" style="--h:clamp(90px,13vh,160px)"><div class="spr" id="scImg" role="img" aria-label="主持人"></div></div></div>
+    <div class="sec-h"><h2>排行榜</h2><button class="pill" id="adjBtn" type="button" aria-pressed="false">調整分數</button><div class="char" style="--h:clamp(90px,13vh,160px)"><div class="spr" id="scImg" role="img" aria-label="主持人"></div></div></div>
     <div class="board">
-      <div class="glass tb"><div class="ghead"><b>隊伍總分</b><span id="tbNote"></span></div><div id="tbars"></div></div>
+      <div class="glass tb"><div class="ghead"><b>隊伍</b><span id="tbNote"></span></div><div id="tbars"></div></div>
       <div class="glass ind"><div class="ghead"><b>個人前十名</b></div><ol id="ind"></ol></div>
     </div>
   </section>
@@ -436,7 +437,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 </main>
 <!-- ===================== SECTION 09 END ===================== -->
 
-<div class="go" id="goSplash" hidden><div><div class="char" style="--h:clamp(150px,26vh,260px);justify-content:center;margin-bottom:10px"><div class="spr" id="goImg" role="img" aria-label="主持人"></div></div><span class="k">GAME START</span><h2 id="goT"></h2><p id="goZh"></p></div></div>
+<div class="go" id="goSplash" hidden><div><div class="char" style="--h:clamp(150px,26vh,260px);justify-content:center;margin-bottom:10px"><div class="spr" id="goImg" role="img" aria-label="主持人"></div></div><h2 id="goT"></h2><p id="goZh"></p></div></div>
 <!-- ===================== SECTION 10 START · 主持人設定抽屜 ===================== -->
 <style>
 .scrim{position:fixed;inset:0;background:#05040dcc;z-index:40}
@@ -458,50 +459,120 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 </style>
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden aria-label="設定">
-  <div class="row" style="justify-content:space-between"><h2>設定</h2><button class="pill" id="closeSet" type="button">關閉</button></div>
-  <section class="dsec">
-    <h3>4 人測試版</h3>
-    <div class="row"><button class="pill" id="testGo" type="button">打開 4 人測試版</button><button class="x" id="testClear" type="button" hidden>清空測試資料，重新測試</button></div>
-    <p id="testP">正式開始前，先找 4 個人把每個遊戲玩一遍。測試的名單、分數、照片都分開放，不會影響正式資料。</p>
-  </section>
-  <section class="dsec">
-    <h3>準備題目</h3>
-    <div class="row"><button class="pill" id="prepBtn" type="button">四個遊戲的題目一次出好</button></div>
-    <div class="plist" id="prepList"><div><b>九宮格搶答</b><span id="prep_game2"></span><button class="x" type="button" data-prep="game2">出新題</button></div><div><b>注音大挑戰</b><span id="prep_game4"></span><button class="x" type="button" data-prep="game4">出新題</button></div><div><b>默契考驗</b><span id="prep_game6"></span><button class="x" type="button" data-prep="game6">出新題</button></div><div><b>畫圖猜謎</b><span id="prep_game7"></span><button class="x" type="button" data-prep="game7">出新題</button></div></div>
-    <p>活動開始前先分好隊再按，等四個都好了再離開這頁（大約 5 到 8 分鐘）。題目存在這台裝置，要用同一台、同一個瀏覽器主持。免費版每天次數有限，不要一直重按。</p>
-  </section>
-  <section class="dsec">
-    <h3>參加名單</h3>
-    <textarea id="rosterIn" placeholder="一行一個名字，可以直接從 Excel 整欄複製貼上"></textarea>
-    <div class="row"><button class="pill" id="rosterBtn" type="button">套用名單</button><button class="pill" id="rosterDef" type="button">填入內建名單</button><span class="mono" id="rosterMsg"></span></div>
-    <p>套用時：已經報到的人會保留報到狀態和隊伍；名單裡刪掉的人會被移除。名字重複會自動加上編號。</p>
-  </section>
-  <section class="dsec">
-    <h3>報到狀態 <span id="plCount" style="color:var(--mute);font-weight:400"></span></h3>
-    <div class="plist" id="plist"></div>
-    <p>「解除」＝讓那個名字可以重新被點（點錯人、換手機時用）。</p>
-  </section>
-  <section class="dsec">
-    <h3>隊名</h3>
-    <input type="text" id="tNames" placeholder="用逗號分隔，例如：紅隊,藍隊,黃隊,綠隊">
-    <div class="row"><button class="pill" id="tNameBtn" type="button">套用隊名</button></div>
-  </section>
-  <section class="dsec">
-    <h3>測試工具（假同事）</h3>
-    <div class="row"><button class="pill" id="botAdd" type="button">＋ 加 10 個已報到的假同事</button><button class="x" id="botClear" type="button">移除所有假同事</button></div>
-    <p>彩排用，名字後面有「·測」。正式活動前記得移除。</p>
-  </section>
-  <section class="dsec">
-    <h3>重新開始</h3>
-    <div class="row">
-      <button class="x" id="rsClaim" type="button">清除所有報到</button>
-      <button class="x" id="rsScore" type="button">分數歸零</button>
-      <button class="x" id="rsAll" type="button">全部重設（名單、分隊、分數）</button>
-    </div>
-    <p>按一次會變紅，再按一次才會執行。不會影響各遊戲自己的資料（例如抽獎結果）。</p>
-  </section>
+  <nav class="dtabs" id="dtabs"><h2>設定</h2><button type="button" data-t="quiz">題目</button><button type="button" data-t="list">名單</button><button type="button" data-t="test">測試</button><button type="button" data-t="reset">重新開始</button><button class="dclose" id="closeSet" type="button">關閉</button></nav>
+  <div class="dbody">
+    <section data-tab="quiz">
+      <div class="dh"><h3>先把題目出好</h3><button class="enter" id="prepBtn" type="button">四個遊戲一次出好</button></div>
+      <p>先分好隊再按，大約 5 到 8 分鐘。要用同一台裝置、同一個瀏覽器主持。</p>
+      <div class="plist" id="prepList"><div><b>九宮格搶答</b><span id="prep_game2"></span><button class="x" type="button" data-prep="game2">重新出題</button></div><div><b>注音大挑戰</b><span id="prep_game4"></span><button class="x" type="button" data-prep="game4">重新出題</button></div><div><b>默契考驗</b><span id="prep_game6"></span><button class="x" type="button" data-prep="game6">重新出題</button></div><div><b>畫圖猜謎</b><span id="prep_game7"></span><button class="x" type="button" data-prep="game7">重新出題</button></div></div>
+      <h3>用自己的 Gemini 金鑰</h3>
+      <p>不一定要填。只存在這台裝置，不會放到網頁或資料庫。投影時不要輸入。</p>
+      <div class="row"><input type="password" id="keyIn" placeholder="貼上金鑰" autocomplete="off" spellcheck="false" aria-label="Gemini 金鑰"><button class="pill" id="keySave" type="button">儲存並檢查</button><button class="x" id="keyDel" type="button" hidden>移除金鑰</button></div>
+      <p id="keyMsg" role="status"></p>
+    </section>
+    <section data-tab="list" hidden>
+      <div class="d2"><div><h3>參加名單</h3>
+        <textarea id="rosterIn" placeholder="一行一個名字，可以直接從 Excel 整欄複製貼上"></textarea>
+        <div class="row"><button class="pill" id="rosterBtn" type="button">套用名單</button><button class="pill" id="rosterDef" type="button">填入內建名單</button></div><p id="rosterMsg">已經報到的人會保留。名單裡刪掉的人會被移除。</p></div>
+      <div><h3>報到狀態 <span id="plCount"></span></h3>
+        <div class="plist tall" id="plist"></div><p>點錯人或換手機時，按「解除」就能重新選名字。</p></div></div>
+      <h3>隊名</h3>
+      <div class="row"><input type="text" id="tNames" placeholder="紅隊,藍隊,黃隊,綠隊" aria-label="隊名，用逗號分開"><button class="pill" id="tNameBtn" type="button">套用隊名</button></div>
+    </section>
+    <section data-tab="test" hidden>
+      <div class="dh"><h3>4 人測試版</h3><button class="enter" id="testGo" type="button">打開測試版</button></div>
+      <p id="testP">找 4 個人把每個遊戲玩一遍。名單、分數、照片都分開放，不會影響正式資料，也不會用掉 Gemini 次數。</p>
+      <div class="row"><button class="x" id="testClear" type="button" hidden>清空測試資料</button></div>
+      <h3>假同事</h3>
+      <p>想看很多人的畫面時用，名字後面有「·測」。正式活動前記得移除。</p>
+      <div class="row"><button class="pill" id="botAdd" type="button">加 10 個假同事</button><button class="x" id="botClear" type="button">移除所有假同事</button></div>
+    </section>
+    <section data-tab="reset" hidden>
+      <h3>重新開始</h3><p>按一次會變紅，再按一次才會執行。</p>
+      <div class="rlist"><div><b>清除報到</b><span>大家要重新點名字</span><button class="x" id="rsClaim" type="button">清除所有報到</button></div><div><b>分數歸零</b><span>名單和分隊會留著</span><button class="x" id="rsScore" type="button">分數歸零</button></div><div><b>全部重設</b><span>名單、分隊、分數都清掉</span><button class="x" id="rsAll" type="button">全部重設</button></div></div>
+    </section>
+  </div>
 </aside>
 <!-- ===================== SECTION 10 END ===================== -->
+
+<!-- ===================== SECTION 21 START · 主持人版面（選單、報到、分隊、排行、設定） ===================== -->
+<style>
+/* 上方列：左邊品牌、中間四個分頁、右邊工具 */
+.hud #hnav{position:absolute;left:50%;translate:-50% 0;display:flex;gap:4px;padding:5px;border-radius:99px;background:#0b0a17b3;border:1px solid #ffffff1f}
+.hud #hnav[hidden]{display:none}
+#hnav .pill{min-height:42px;padding:0 24px;border:0;background:none;backdrop-filter:none;font:700 17px var(--sans);color:#cfcae8}
+#hnav .pill.on{background:var(--c);color:#111;box-shadow:none}
+/* 遊戲選單：卡片只放圖，名字只在下面出現一次 */
+.big3{top:calc(50% - 118px)}.big3 .mq{-webkit-text-stroke:1.5px #ffffff1f}
+.ringwrap{padding:80px 0 316px;translate:0 -36px}
+.ring3{width:min(760px,52vw,calc((100svh - 426px) * 1.6))}
+.c3{border-radius:26px}
+.c3 .art{background:radial-gradient(58% 74% at 50% 52%,color-mix(in srgb,var(--cc) 46%,transparent),transparent 76%),#14112c}
+.c3 .art::before,.c3 .art::after{display:none}
+.c3 .ico{inset:0;margin:auto;width:auto;height:62%;aspect-ratio:1;transform:none;display:grid;place-items:center}
+.c3 .tg{right:16px;top:16px;font:800 16px/1 var(--sans);padding:9px 14px;border-radius:99px}
+.info3{bottom:122px;gap:0}
+.info3 h2{font:800 clamp(38px,min(5vw,9svh),84px)/1.1 var(--disp);letter-spacing:-.03em;white-space:nowrap}
+.info3 p{font:800 clamp(20px,min(1.9vw,3.6svh),32px)/1.4 var(--sans);color:var(--c);margin:2px 0 14px}
+.info3 .enter{min-height:56px;padding:0 34px;font:900 19px/1 var(--sans)}
+.nav3{width:56px;height:56px;font-size:22px;border-color:#ffffff30}
+.scrub3{bottom:20px;width:min(660px,90vw)}
+.ticks{height:56px;align-items:center}.ticks::before{display:none}
+.ticks button{width:52px;height:52px;display:grid;place-items:center;gap:0;opacity:.5;transition:opacity .3s,transform .3s var(--ease)}
+.ticks button:hover{opacity:1;transform:translateY(-4px)}
+.ticks button canvas{width:34px!important;height:34px!important;object-fit:contain;image-rendering:pixelated;animation:none}
+.ticks button.on,.ticks button.on:hover{opacity:0}
+/* 每頁的標題 */
+.sec-h h2,.jh .hero{font:900 clamp(40px,4.4vw,80px)/1.1 var(--sans);letter-spacing:0;text-shadow:none}
+.tools{gap:14px}
+.tools select{min-height:50px;padding:0 18px;border-radius:14px;border-color:#ffffff30;font:700 17px var(--sans)}
+.tools label{font:700 17px var(--sans);color:#e8e5f5;gap:9px}.tools input{width:22px;height:22px;accent-color:var(--c)}
+/* 報到 */
+.seat{border-color:#ffffff14;background:#ffffff08;color:#8f89b3}
+.seat.in{background:color-mix(in srgb,var(--tc) 26%,#14112c);border-color:color-mix(in srgb,var(--tc) 70%,transparent);color:#fff;font-weight:800;box-shadow:none}
+/* 分隊：名字直接排成兩欄，不再一顆一顆框起來 */
+.team,.st{background:color-mix(in srgb,var(--tc) 13%,#14112c);border-color:color-mix(in srgb,var(--tc) 38%,transparent);box-shadow:none}
+.team-h{align-items:center;border-top-width:8px;padding:16px 22px 12px}
+.team .mems{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,5.2em),1fr));gap:.35em .5em;padding:4px 22px 18px;font:700 clamp(17px,min(1.75vw,3.2svh),32px)/1.3 var(--sans)}
+.team .m{border:0;background:none;padding:.18em 0;border-radius:8px;font:inherit;text-align:left;overflow-wrap:anywhere}
+.team button.m:hover{background:none;color:var(--tc)}
+.team .m.off{opacity:.45}
+/* 排行榜 */
+.board .ghead b{font:800 clamp(18px,1.6vw,28px) var(--sans)}.board .ghead b::before{display:none}
+.tb,.ind{padding:24px 28px}
+.trow b{font-size:clamp(24px,2.3vw,42px)}
+#tbars .adj{display:none}#tbars.edit .adj{display:flex}
+#tbars:not(.edit) .trow{grid-template-columns:minmax(80px,auto) minmax(0,1fr) minmax(60px,auto)}
+.ind li small{font:800 .8em var(--disp);display:inline-block;min-width:2.8em;margin:0}
+/* 設定：左邊選分類，右邊一次只看一種 */
+.drawer{inset:0;margin:auto;width:min(1040px,94vw);height:min(720px,92svh);padding:0;border:1px solid #ffffff24;border-radius:24px;overflow:hidden;display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;background:#14112c}
+.dtabs{display:flex;flex-direction:column;gap:6px;padding:26px 16px;background:#0b0a17}
+.dtabs h2{font:900 28px var(--sans);padding:0 14px 14px}
+.dtabs button{min-height:54px;padding:0 16px;border-radius:14px;text-align:left;font:700 18px var(--sans);color:#cfcae8}
+.dtabs button:hover{background:#ffffff10}.dtabs button.on{background:var(--c);color:#111}
+.dtabs .dclose{margin-top:auto;border:1px solid #ffffff2e;text-align:center}
+.dbody{overflow:auto;padding:30px 34px}
+.dbody section{display:flex;flex-direction:column;gap:14px}
+.dbody h3{font:900 23px/1.3 var(--sans);margin:0}.dbody .plist~h3,.dbody .row~h3,.dbody .d2~h3{margin-top:18px}
+.dbody p{font:500 16px/1.6 var(--sans);color:#cfcae8;max-width:44em}.dbody p:empty{display:none}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.d2{display:grid;grid-template-columns:1fr 1fr;gap:26px}.d2>div{display:flex;flex-direction:column;gap:12px}
+.dbody textarea{min-height:240px;font-size:17px}
+.dbody input[type=text],.dbody input[type=password]{flex:1;min-width:200px;min-height:48px;background:#0006;border:1px solid #ffffff2a;border-radius:12px;padding:0 14px;font:500 17px var(--sans)}
+.dbody .plist{border-color:#ffffff1f;max-height:none;border-radius:16px}.dbody .plist.tall{height:240px}
+.dbody .plist div{padding:10px 18px;min-height:58px;font:700 18px var(--sans)}.dbody .plist.tall div{min-height:50px;padding:6px 14px;font-size:16px}
+.dbody .plist div:last-child{border:0}
+.dbody .plist span{flex:1;text-align:right;font:600 16px var(--sans)}
+.dbody .x{min-height:42px;padding:0 16px;font:700 15px var(--sans);color:#e8e5f5;border-color:#ffffff30}
+.dbody .x:hover{border-color:#ff6b6b;color:#ff8f8f}.dbody .x.armed{color:#111}
+.rlist{display:flex;flex-direction:column;gap:12px}
+.rlist div{display:grid;grid-template-columns:8em 1fr auto;align-items:center;gap:16px;padding:16px 20px;border-radius:16px;background:#ffffff0a}
+.rlist b{font:800 19px var(--sans)}.rlist span{font:500 16px var(--sans);color:#cfcae8}
+@media (max-width:900px){.jh .hero{font-size:48px}.ringwrap{padding:80px 0 330px}.ring3{width:min(560px,74vw,calc((100svh - 438px) * 1.6))}.hud #hnav .pill{padding:0 16px}.d2{grid-template-columns:1fr}}
+@media (max-width:700px){.brand b{display:none}.hud #hnav{position:static;translate:none}.hud #hnav .pill{padding:0 10px;font-size:15px}.info3 h2{font-size:34px}.ticks button{width:38px}.ticks button canvas{width:26px!important;height:26px!important}
+  .drawer{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:94svh}.dtabs{flex-direction:row;flex-wrap:wrap;padding:12px}.dtabs h2{display:none}.dtabs button{min-height:44px;padding:0 12px;font-size:16px}.dtabs .dclose{margin:0 0 0 auto}.dbody{padding:20px 18px}.rlist div{grid-template-columns:1fr}}
+</style>
+<!-- ===================== SECTION 21 END ===================== -->
 
 <script type="module">
 /* ===================== SECTION 11 START · 設定：Firebase、活動名稱、遊戲清單、隊伍 ===================== */
@@ -777,7 +848,7 @@ function beep(f, d, type = 'square', vol = .05) {
 }
 const fanfare = () => [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, .3, 'triangle', .13), i * 110));
 const blip = () => beep(880, .08, 'square', .05);
-function setSound(on) { sound = on; store.set('gd_sound', on ? '1' : '0'); $('#soundBtn').textContent = on ? '♪ ON' : '♪ OFF'; $('#soundBtn').setAttribute('aria-pressed', on); }
+function setSound(on) { sound = on; store.set('gd_sound', on ? '1' : '0'); $('#soundBtn').setAttribute('aria-pressed', on); }
 $('#soundBtn').onclick = () => { setSound(!sound); if (sound) blip(); };
 setSound(sound);
 const unlockAudio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} };
@@ -863,10 +934,11 @@ function teamBars(el, mine) {
 // ---- 遊戲選單：3D 環形（拖曳、左右鍵、點刻度、← → 按鈕都可以切換） ----
 function carousel() {
   const n = GAMES.length, step = 360 / n, ringEl = $('#ring3'), stage = $('#stage3');
-  ringEl.innerHTML = GAMES.map((g, i) => `<div class="c3${g.status !== 'ready' ? ' soon' : ''}" data-i="${i}" style="--cc:${g.color}"><div class="art"></div><div class="ico" data-icon="${g.icon}"></div><span class="cno">${esc(g.no)}</span><div class="cti">${esc(g.zh)}<small>${esc(g.en)}</small></div><span class="tg"></span></div>`).join('');
+  ringEl.innerHTML = GAMES.map((g, i) => `<div class="c3${g.status !== 'ready' ? ' soon' : ''}" data-i="${i}" style="--cc:${g.color}"><div class="art"></div><div class="ico" data-icon="${g.icon}"></div><span class="tg"></span></div>`).join('');
   $$('#ring3 .ico').forEach(s => { const c = gameArt(s.dataset.icon); c.classList.remove('px'); s.append(c); s.parentElement.style.setProperty('--pat', artTile(s.dataset.icon)); });
-  $('#ticks').innerHTML = GAMES.map((g, i) => `<button type="button" data-i="${i}"><span>${esc(g.en.toUpperCase())}</span><i></i></button>`).join('') + '<span class="knob3" id="knob3"></span>';
-  marquee($('#big3'));
+  $('#ticks').innerHTML = GAMES.map((g, i) => `<button type="button" data-i="${i}" aria-label="${esc(g.zh)}"></button>`).join('') + '<span class="knob3" id="knob3"></span>';
+  $$('#ticks button').forEach((b, i) => { const c = gameArt(GAMES[i].icon); c.classList.remove('px'); b.append(c); });
+  $$('#big3 span').forEach(s => s.textContent = 'GOOD CARE'); marquee($('#big3'));
   const walk = walker($('#ticks')), cards = $$('#ring3 .c3'), ticks = $$('#ticks button');
   const idxOf = id => GAMES.findIndex(g => g.id === id); let booted = false, lastId = null; try { lastId = sessionStorage.getItem('gd_last_game'); } catch {}
   let ang = -Math.max(0, idxOf(lastId)) * step, target = ang, active = -1, R = 0, drag = null;
@@ -874,16 +946,16 @@ function carousel() {
   const info = () => {
     const g = GAMES[active], on = L.live?.game === g.id, soon = g.status !== 'ready';
     $('#i3k').textContent = `${g.no} / ${pad(n - 1)} · ${on ? '進行中' : soon ? '準備中' : '可以開始'}`;
-    $('#i3a').innerHTML = on ? `<button class="enter" type="button" data-a="enter" data-g="${g.id}">回到遊戲 ↗</button><button class="enter ghost" type="button" data-a="end" data-g="${g.id}">結束遊戲</button>`
+    $('#i3a').innerHTML = on ? `<button class="enter" type="button" data-a="enter" data-g="${g.id}">回到遊戲</button><button class="enter ghost" type="button" data-a="end" data-g="${g.id}">結束遊戲</button>`
       : soon ? `<button class="enter" type="button" disabled>即將推出</button><button class="enter ghost" type="button" data-a="enter" data-g="${g.id}">預覽 ↗</button>`
-      : `<button class="enter" type="button" data-a="start" data-g="${g.id}">開始遊戲 ↗</button>`;
+      : `<button class="enter" type="button" data-a="start" data-g="${g.id}">開始遊戲</button>`;
     cards.forEach((c, j) => { const gg = GAMES[j], live = L.live?.game === gg.id; c.classList.toggle('live', live); $('.tg', c).hidden = !live && gg.status === 'ready'; $('.tg', c).textContent = live ? '進行中' : gg.status === 'ready' ? '' : '準備中'; });
   };
   const setActive = i => {
     if (i === active) return; active = i; const g = GAMES[i];
     accent(g.color);
     cards.forEach((c, j) => c.classList.toggle('act', j === i));
-    scramble($$('#big3 span'), g.en.toUpperCase()); $('#i3t').textContent = g.zh;
+    scramble($('#i3t'), g.en); $('#i3p').textContent = g.zh;
     ticks.forEach((b, j) => b.classList.toggle('on', j === i));
     measure(); info();
     const r = cards[i].getBoundingClientRect(); if (r.width) spark(r.left + r.width / 2, r.top + 12, g.color, 8);
@@ -935,7 +1007,7 @@ function startHost() {
   $('#tCount').value = '4';
   let moving = null;
 
-  document.documentElement.classList.add('fit'); $('#hnav').hidden = false; $('#hnav').style.display = 'contents';
+  document.documentElement.classList.add('fit'); $('#hnav').hidden = false;
   let view = '';
   const show = v => { if (v === view) return; view = v; $$('#host>section').forEach(x => x.hidden = x.id !== v); $$('#hnav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); scrollTo(0, 0); if (v !== 'stage3') { const s = $('#' + v); s.classList.remove('fade'); void s.offsetWidth; s.classList.add('fade'); } };
   $('#hnav').onclick = e => { const b = e.target.closest('button'); if (b) { blip(); show(b.dataset.v); } };
@@ -949,7 +1021,7 @@ function startHost() {
     const b = e.target.closest('button[data-a]'); if (!b) return; const g = gameOf(b.dataset.g);
     if (b.dataset.a === 'start') {
       if (L.live?.game && L.live.game !== g.id && L.live.game !== 'game1') return toast(`「${gameOf(L.live.game)?.zh}」還在進行，先按「結束」`);
-      testTeams(g).then(() => api.set('lobby/live', { game: g.id, at: api.TS })).then(() => { $('#goT').textContent = g.en; $('#goZh').textContent = g.zh; $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []); setTimeout(() => openGame(g), 1300); }, e => toast('失敗：' + e.message));
+      testTeams(g).then(() => api.set('lobby/live', { game: g.id, at: api.TS })).then(() => { $('#goT').textContent = g.zh; $('#goZh').textContent = '準備開始！'; $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []); setTimeout(() => openGame(g), 1300); }, e => toast('失敗：' + e.message));
     }
     if (b.dataset.a === 'enter') openGame(g);
     if (b.dataset.a === 'end') api.set('lobby/live', null).then(() => toast('遊戲結束，大家回到大廳'));
@@ -1011,13 +1083,14 @@ function startHost() {
   }
   $('#shTeams').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = +b.dataset.t; api.set(`lobby/roster/${moving}/team`, t < 0 ? null : t); $('#sheet').hidden = true; };
   $('#shClose').onclick = $('#sheet').onclick = e => { if (e.target === e.currentTarget) $('#sheet').hidden = true; };
-  // 隊伍加減分
+  // 隊伍加減分（平常收起來）
+  $('#adjBtn').onclick = () => { const on = $('#tbars').classList.toggle('edit'); $('#adjBtn').textContent = on ? '完成' : '調整分數'; $('#adjBtn').setAttribute('aria-pressed', on); };
   $('#tbars').onclick = e => { const b = e.target.closest('.adj button'); if (!b) return; const t = b.parentElement.dataset.t, d = +b.dataset.d; api.set('lobby/bonus/' + t, (+((L.bonus || {})[t] || 0)) + d); };
 
   function render() {
     const list = roster(), n = tCount(), claimed = list.filter(p => p.uid).length, live = gameOf(L.live?.game);
     $('#hudClaim').textContent = `報到 ${claimed}/${list.length}`;
-    $('#hudLive').textContent = live ? `進行中：${live.zh}` : '';
+    $('#hudLive').textContent = '';
     $('#stC').innerHTML = `${claimed}<small>/ ${list.length} 人報到</small>`;
     // 報到名單：報到的人會亮；分隊後變成隊伍的顏色
     const seats = $('#seats'), old = new Set($$('.in', seats).map(x => x.dataset.id));
@@ -1032,7 +1105,7 @@ function startHost() {
     list.forEach(p => (p.team != null && by[p.team] ? by[p.team] : none).push(p));
     const chip = p => `<button class="m${p.uid ? '' : ' off'}" type="button" data-id="${p.id}">${esc(p.name)}</button>`;
     $('#teams').style.setProperty('--n', n > 5 ? 4 : n || 1);
-    $('#teams').innerHTML = n ? by.map((m, i) => `<div class="glass team" style="--tc:${tColor(i)}"><div class="team-h"><b>${esc(tName(i))}</b><span>${m.filter(p => p.uid).length}/${m.length} 人</span></div><div class="mems">${m.map(chip).join('') || '<span class="empty">沒有人</span>'}</div></div>`).join('')
+    $('#teams').innerHTML = n ? by.map((m, i) => `<div class="glass team" style="--tc:${tColor(i)}"><div class="team-h"><b>${esc(tName(i))}</b><span>${m.every(p => p.uid) ? m.length + ' 人' : `報到 ${m.filter(p => p.uid).length} / ${m.length}`}</span></div><div class="mems">${m.map(chip).join('') || '<span class="empty">沒有人</span>'}</div></div>`).join('')
       : '<p class="empty">還沒分隊。選好隊伍數後按「隨機分隊」。</p>';
     $('#noteam').innerHTML = none.length && n ? `<div class="glass team" style="--tc:#a9a4c4"><div class="team-h"><b>未分隊</b><span>${none.length} 人</span></div><div class="mems">${none.map(chip).join('')}</div></div>` : '';
     // 排行榜
@@ -1045,7 +1118,7 @@ function startHost() {
   // ---- 4 人測試版 ----
   const modeUrl = t => `index.html?host=${encodeURIComponent(PIN)}${DEMO ? '&demo' : ''}${t ? '&test' : ''}#back`;
   $('#testGo').onclick = () => location.href = modeUrl(!TEST);
-  if (TEST) { $('#testGo').textContent = '回到正式版'; $('#testClear').hidden = false; $('#testP').textContent = '現在是測試版。4 個人掃大廳的 QR code，各點一個名字，就能玩每一個遊戲，隊伍會自動分好。'; }
+  if (TEST) { $('#testGo').textContent = '回到正式版'; $('#testClear').hidden = false; $('#testP').textContent = '現在是測試版。4 個人掃 QR code，各點一個名字就能玩，隊伍會自動分好。題目用備用題庫，不會用掉 Gemini 次數。'; }
 
   // ---- 準備題目：用隱藏視窗打開遊戲頁（?prep），由遊戲自己出題並存在這台 ----
   const pTxt = (id, t, ok) => { const e = $('#prep_' + id); e.textContent = t; e.classList.toggle('ok', !!ok); };
@@ -1069,8 +1142,21 @@ function startHost() {
   $('#prepBtn').onclick = () => prepRun(['game2', 'game4', 'game6', 'game7']);
   $('#prepList').onclick = e => { const b = e.target.closest('button[data-prep]'); if (b) prepRun([b.dataset.prep]); };
 
-  // ---- 設定抽屜 ----
-  const openD = o => { $('#drawer').hidden = $('#scrim').hidden = !o; if (o) { $('#rosterIn').value = roster().filter(p => !String(p.uid || '').startsWith('bot_')).map(p => p.name).join('\n'); $('#tNames').value = Array.from({ length: tCount() || 4 }, (_, i) => tName(i)).join(','); renderDrawer(); paintPrep(); } };
+  // ---- 自己的 Gemini 金鑰：只存在這台的瀏覽器。檢查時只問有哪些模型，不會用掉出題次數 ----
+  const KEYK = 'gd_gemini_key', keyPaint = m => { const k = store.get(KEYK, ''); $('#keyDel').hidden = !k; $('#keyIn').placeholder = k ? '已存好，結尾是 ' + k.slice(-4) : '貼上金鑰'; $('#keyMsg').textContent = m || ''; };
+  $('#keySave').onclick = async () => {
+    const k = $('#keyIn').value.trim(); if (!k) return keyPaint('先貼上金鑰'); keyPaint('檢查中…');
+    try { const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': k } });
+      if (!r.ok) return keyPaint(r.status === 400 || r.status === 401 ? '這組金鑰不正確，沒有儲存' : r.status === 403 ? '這組金鑰不能在這個網站使用，請檢查金鑰的限制設定' : `檢查失敗（${r.status}），沒有儲存`);
+      store.set(KEYK, k); $('#keyIn').value = ''; keyPaint('可以用了，之後出題會先用這組金鑰');
+    } catch { keyPaint('連不上 Google，請檢查網路'); }
+  };
+  $('#keyDel').onclick = () => { try { localStorage.removeItem(KEYK); } catch {} keyPaint('已從這台裝置移除'); };
+  const dTab = t => { $$('#dtabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('.dbody>section').forEach(s => s.hidden = s.dataset.tab !== t); $('.dbody').scrollTop = 0; };
+  $('#dtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { blip(); dTab(b.dataset.t); } }; dTab('quiz');
+
+  // ---- 設定視窗 ----
+  const openD = o => { $('#drawer').hidden = $('#scrim').hidden = !o; if (o) { $('#rosterIn').value = roster().filter(p => !String(p.uid || '').startsWith('bot_')).map(p => p.name).join('\n'); $('#tNames').value = Array.from({ length: tCount() || 4 }, (_, i) => tName(i)).join(','); renderDrawer(); paintPrep(); keyPaint(); } };
   $('#setBtn').onclick = () => openD(true); $('#closeSet').onclick = $('#scrim').onclick = () => openD(false);
   $('#rosterBtn').onclick = () => {
     const names = [], seen = {};
@@ -1159,7 +1245,7 @@ function startPlayer() {
   }
   function goTo(g) {
     if (going) return; going = true;
-    $('#goT').textContent = g.en; $('#goZh').textContent = g.zh; accent(g.color); $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []);
+    $('#goT').textContent = g.zh; $('#goZh').textContent = '準備開始！'; accent(g.color); $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []);
     setTimeout(() => { location.href = goUrl(mk ? market : g, false); }, 1400);   // 黑市進行中：從黑市頁進去，背包才會留在下方
   }
   return render;
@@ -1195,7 +1281,7 @@ function leaveIntro() {
         // 從遊戲回到大廳的人（網址帶 #back）直接進入，不用再看開場
         const back = location.hash === '#back';
         setTimeout(() => {
-          if (IS_HOST && !back) { $('#bootMsg').textContent = 'PRESS START'; addEventListener('keydown', leaveIntro, { once: true }); $('#intro').addEventListener('pointerdown', leaveIntro, { once: true }); }
+          if (IS_HOST && !back) { $('#bootMsg').textContent = '點一下開始'; addEventListener('keydown', leaveIntro, { once: true }); $('#intro').addEventListener('pointerdown', leaveIntro, { once: true }); }
           else leaveIntro();
         }, back ? 0 : Math.max(0, 1500 - (performance.now() - t0)));
       }

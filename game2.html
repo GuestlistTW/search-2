@@ -44,13 +44,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 
 /* ===================== SECTION 02 START · 背景（光暈、格線、顆粒、網點） ===================== */
 .amb{position:fixed;inset:0;z-index:0;pointer-events:none;background:
-  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 44%,transparent),transparent 72%),
-  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 46%,transparent),transparent 68%),
-  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 30%,transparent),transparent 68%),
+  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 30%,transparent),transparent 72%),
+  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 24%,transparent),transparent 68%),
+  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 14%,transparent),transparent 68%),
   linear-gradient(180deg,var(--bg2),var(--bg));transition:background 1.2s}
-.amb::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(80% 70% at 50% 45%,#000,transparent)}
-.amb::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000000a 2px 3px)}
-.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1s steps(4) infinite}
+.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 @keyframes gr{25%{transform:translate(3%,-2%)}50%{transform:translate(-2%,3%)}75%{transform:translate(2%,2%)}}
 #fx{position:fixed;inset:0;z-index:80;pointer-events:none;image-rendering:pixelated}
 /* ===================== SECTION 02 END ===================== */
@@ -67,10 +65,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 .num small{font:400 13px var(--mono);color:var(--mute);margin-left:8px;letter-spacing:.04em}
 .bar{height:4px;border-radius:4px;background:#ffffff14;overflow:hidden}
 .bar i{display:block;height:100%;width:calc(var(--p,0) * 100%);background:var(--c);box-shadow:0 0 12px var(--c);transition:width .8s var(--ease)}
-.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:8px 14px;backdrop-filter:blur(10px);background:#ffffff0a;font:400 12px var(--mono);white-space:nowrap;transition:.3s var(--ease)}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;min-height:42px;padding:0 18px;backdrop-filter:blur(10px);background:#ffffff0f;font:700 15px var(--sans);white-space:nowrap;transition:.3s var(--ease)}
 button.pill:hover,a.pill:hover{background:var(--txt);color:#111}
 a.pill{color:inherit;text-decoration:none}
 .pill:empty{display:none}
+#soundBtn{width:42px;padding:0;justify-content:center}
+#soundBtn[aria-pressed=false]{opacity:.45;text-decoration:line-through}
 #endBtn{background:#d62839;border-color:#ff7a86;color:#fff;font-weight:700}
 #endBtn:hover{background:#f5f3ee;color:#b3142a}
 .enter{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;font:600 15px/1 var(--sans);padding:0 28px;border-radius:99px;background:var(--c);color:#111;position:relative;overflow:hidden;box-shadow:0 0 40px -6px var(--c);transition:transform .4s var(--ease),filter .3s,box-shadow .4s}
@@ -108,6 +108,7 @@ a.pill{color:inherit;text-decoration:none}
 .hud>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;letter-spacing:.04em}
 .brand b{font-weight:700;letter-spacing:.14em}
+#brandTxt{font:900 20px/1.2 var(--sans);letter-spacing:0}
 .eyebrow{font:400 12px var(--mono);letter-spacing:.32em;color:var(--mute);margin-bottom:18px}
 .live{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
 .live::before{content:'';width:7px;height:7px;border-radius:50%;background:#5fd38d;box-shadow:0 0 10px #5fd38d;animation:blink 1.4s steps(2,start) infinite}
@@ -147,10 +148,10 @@ a.pill{color:inherit;text-decoration:none}
 
 <!-- ===================== SECTION 07 START · HUD 上方列 ===================== -->
 <header class="hud">
-  <div class="brand"><span id="logo"></span><b>GOOD CARE</b><span class="hide-s" id="brandTxt"></span></div>
+  <div class="brand"><span id="logo"></span><span id="brandTxt"></span></div>
   <div class="r">
     <span class="pill hide-s" id="hudTeam"></span>
-    <button class="pill" id="soundBtn" type="button" aria-pressed="true">♪ ON</button>
+    <button class="pill" id="soundBtn" type="button" aria-pressed="true" aria-label="音效">♪</button>
     <a class="pill" id="lobbyLink" href="index.html" hidden>← 大廳</a>
     <button class="pill" id="endBtn" type="button" hidden>結束遊戲</button>
   </div>
@@ -167,6 +168,10 @@ a.pill{color:inherit;text-decoration:none}
 .btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed;transform:none;box-shadow:none}
 .btn.sec{background:#0b0a1766;color:var(--txt);border:1px solid var(--c);box-shadow:none}
 .btn.sec:hover{background:var(--c);color:#111}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%;margin-top:4svh}
+.rules div{padding:clamp(18px,3svh,32px) clamp(18px,2vw,32px);font:700 clamp(20px,2vw,34px)/1.45 var(--sans)}
+.rules b{display:block;font:400 clamp(20px,1.9vw,32px)/1 var(--px);color:var(--c);margin-bottom:2svh}
+@media (max-width:760px){.rules{grid-template-columns:1fr}}
 .btn.big{min-height:66px;padding:0 44px;font:900 clamp(20px,1.7vw,28px)/1 var(--sans)}
 .btn.sm{min-height:42px;padding:0 18px;font-size:14px}
 .bulbs{display:flex;gap:4px}
@@ -473,6 +478,17 @@ ${cats.map(c => `- ${c}：${CAT_HINT[c] || ''}`).join('\n')}
 ${avoid.slice(-150).map(x => '・' + x).join('\n')}` : ''}`;
 }
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+// 金鑰由主持人在大廳「設定 → 題目」自己輸入，只存在這台裝置的瀏覽器，不會寫進程式或資料庫。沒輸入、或金鑰用不了，就走 Firebase 的免費額度
+async function genAI(model, m, prompt) {
+  const key = store.get('gd_gemini_key', '');
+  if (key) try {
+    const cfg = JSON.parse(JSON.stringify(model.generationConfig || {}), (k, v) => k === 'type' && typeof v === 'string' ? v.toUpperCase() : v);
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: cfg }) });
+    if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 300));
+    const t = ((await r.json()).candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''); if (t) return t;
+  } catch (e) { console.warn('自己的金鑰沒成功，改用免費額度', String(e).slice(0, 200)); }
+  return (await model.generateContent(prompt)).response.text();
+}
 // 請 Gemini 出一批題目（cats 這幾類、每類 n 題）；回傳 { list, model } 或丟出錯誤
 async function askGemini(cats, n, avoid, ms = QUIZ.timeoutMs) {
   let last;
@@ -480,8 +496,8 @@ async function askGemini(cats, n, avoid, ms = QUIZ.timeoutMs) {
     for (let k = 0; k < 2; k++) {        // 每個模型最多試 2 次（忙碌時稍等再試）
       try {
         const model = await aiModel(m);
-        const r = await withTimeout(model.generateContent(quizPrompt(cats, n, avoid)), ms);
-        const raw = JSON.parse(r.response.text()).questions || [];
+        const txt = await withTimeout(genAI(model, m, quizPrompt(cats, n, avoid)), ms);
+        const raw = JSON.parse(txt).questions || [];
         const list = raw.map(x => ({ cat: x.cat, q: String(x.q || '').trim(), o: (x.options || []).map(s => String(s).trim()), a: Math.round(+x.answer), n: String(x.note || '').trim(), src: m }));
         if (list.length) return { list, model: m };
         last = new Error('empty');
@@ -492,7 +508,7 @@ async function askGemini(cats, n, avoid, ms = QUIZ.timeoutMs) {
 }
 // 幫一隊準備題目：分 3 批同時請 Gemini（每批 3 類），檢查格式、去重複、打亂選項，不夠的用備用題庫補
 async function buildBank(seen, onStep) {
-  const groups = [QUIZ.cats.slice(0, 3), QUIZ.cats.slice(3, 6), QUIZ.cats.slice(6, 9)], avoid = seen.map(s => s.q);
+  const groups = TEST ? [] : [QUIZ.cats.slice(0, 3), QUIZ.cats.slice(3, 6), QUIZ.cats.slice(6, 9)]   /* 4 人測試版直接用備用題庫，不花 Gemini 次數 */, avoid = seen.map(s => s.q);
   const out = Object.fromEntries(QUIZ.cats.map(c => [c, []])), used = [...seen], models = new Set();
   let fails = 0;
   await Promise.all(groups.map(async cats => {
@@ -710,7 +726,7 @@ function beep(f, d, type = 'square', vol = .05) {
 }
 const fanfare = () => [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, .3, 'triangle', .13), i * 110));
 const blip = () => beep(880, .08, 'square', .05);
-function setSound(on) { sound = on; store.set('gd_sound', on ? '1' : '0'); $('#soundBtn').textContent = on ? '♪ ON' : '♪ OFF'; $('#soundBtn').setAttribute('aria-pressed', on); }
+function setSound(on) { sound = on; store.set('gd_sound', on ? '1' : '0'); $('#soundBtn').setAttribute('aria-pressed', on); }
 $('#soundBtn').onclick = () => { setSound(!sound); if (sound) blip(); };
 setSound(sound);
 const unlockAudio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} };
@@ -1000,7 +1016,7 @@ function hostGame() {
     const r = (GD.res || {})[t] || { ok: 0, n: 0 };
     const bar = `<div class="qbar"><h2 class="tname">${esc(tName(t))}</h2><span class="clock" id="clk" role="timer">${fmt(GD.endAt - now())}</span><div class="okc">答對<b>${r.ok}</b>題</div></div><div class="bulbs" id="pxb">${bulbs(40, 40)}</div>`;
     if (!ph) {
-      host.innerHTML = `<div class="big"><h2>三分鐘，<br>答對最多的贏</h2><p class="lead">九個類別，隊員誰都可以選、誰都可以搶。先看題目，兩秒後才出選項，第一個按的算數。九格都答過，才會換新的一組。</p></div>`;
+      host.innerHTML = `<div class="big"><h2>三分鐘，答對最多的贏</h2><div class="rules"><div class="pn"><b>1</b>選一個類別<br>隊員誰都可以選</div><div class="pn"><b>2</b>先看題目<br>兩秒後出選項</div><div class="pn"><b>3</b>隊友一起搶答<br>第一個按的算數</div></div></div>`;
       speak($('#hImg'), $('#hBub'), 'talk', ['手指準備好了嗎？']);
     } else if (ph === 'ready' && t == null) {
       host.innerHTML = `<div class="big"><h2>${Object.keys(GD.done || {}).length ? '下一隊是誰？' : '誰先上場？'}</h2><div class="pickteam">${(GD.order || []).map(i => { const d = doneT(i), rr = (GD.res || {})[i];
@@ -1139,7 +1155,7 @@ function playerGame() {
 /* ===================== SECTION 19 END ===================== */
 
 /* ===================== SECTION 20 START · 啟動（一般不用改） ===================== */
-accent(GAME.color); $('#logo').append(giftIcon(2)); $('#brandTxt').textContent = `· ${GAME.en.toUpperCase()}`;
+accent(GAME.color); $('#logo').append(giftIcon(2)); $('#brandTxt').textContent = GAME.zh;
 $('#introH').innerHTML = `${esc(GAME.en.split(' ').slice(0, -1).join(' '))} <em>${esc(GAME.en.split(' ').slice(-1)[0])}.</em>`;
 $('#toLobby').href = lobbyUrl(false);
 // 大廳的「準備題目」（?prep=隊數）：只出題、存在這台，不連資料庫

@@ -45,13 +45,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 
 /* ===================== SECTION 02 START · 背景（光暈、格線、顆粒、網點） ===================== */
 .amb{position:fixed;inset:0;z-index:0;pointer-events:none;background:
-  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 44%,transparent),transparent 72%),
-  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 46%,transparent),transparent 68%),
-  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 30%,transparent),transparent 68%),
+  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 30%,transparent),transparent 72%),
+  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 24%,transparent),transparent 68%),
+  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 14%,transparent),transparent 68%),
   linear-gradient(180deg,var(--bg2),var(--bg));transition:background 1.2s}
-.amb::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(80% 70% at 50% 45%,#000,transparent)}
-.amb::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000000a 2px 3px)}
-.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1s steps(4) infinite}
+.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 @keyframes gr{25%{transform:translate(3%,-2%)}50%{transform:translate(-2%,3%)}75%{transform:translate(2%,2%)}}
 #fx{position:fixed;inset:0;z-index:80;pointer-events:none;image-rendering:pixelated}
 /* ===================== SECTION 02 END ===================== */
@@ -68,10 +66,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 .num small{font:400 13px var(--mono);color:var(--mute);margin-left:8px;letter-spacing:.04em}
 .bar{height:4px;border-radius:4px;background:#ffffff14;overflow:hidden}
 .bar i{display:block;height:100%;width:calc(var(--p,0) * 100%);background:var(--c);box-shadow:0 0 12px var(--c);transition:width .8s var(--ease)}
-.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:8px 14px;backdrop-filter:blur(10px);background:#ffffff0a;font:400 12px var(--mono);white-space:nowrap;transition:.3s var(--ease)}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;min-height:42px;padding:0 18px;backdrop-filter:blur(10px);background:#ffffff0f;font:700 15px var(--sans);white-space:nowrap;transition:.3s var(--ease)}
 button.pill:hover,a.pill:hover{background:var(--txt);color:#111}
 a.pill{color:inherit;text-decoration:none}
 .pill:empty{display:none}
+#soundBtn{width:42px;padding:0;justify-content:center}
+#soundBtn[aria-pressed=false]{opacity:.45;text-decoration:line-through}
 #endBtn{background:#d62839;border-color:#ff7a86;color:#fff;font-weight:700}
 #endBtn:hover{background:#f5f3ee;color:#b3142a}
 .enter{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;font:600 15px/1 var(--sans);padding:0 28px;border-radius:99px;background:var(--c);color:#111;position:relative;overflow:hidden;box-shadow:0 0 40px -6px var(--c);transition:transform .4s var(--ease),filter .3s,box-shadow .4s}
@@ -109,6 +109,7 @@ a.pill{color:inherit;text-decoration:none}
 .hud>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;letter-spacing:.04em}
 .brand b{font-weight:700;letter-spacing:.14em}
+#brandTxt{font:900 20px/1.2 var(--sans);letter-spacing:0}
 .eyebrow{font:400 12px var(--mono);letter-spacing:.32em;color:var(--mute);margin-bottom:18px}
 .live{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
 .live::before{content:'';width:7px;height:7px;border-radius:50%;background:#5fd38d;box-shadow:0 0 10px #5fd38d;animation:blink 1.4s steps(2,start) infinite}
@@ -148,10 +149,10 @@ a.pill{color:inherit;text-decoration:none}
 
 <!-- ===================== SECTION 07 START · HUD 上方列 ===================== -->
 <header class="hud">
-  <div class="brand"><span id="logo"></span><b>GOOD CARE</b><span class="hide-s" id="brandTxt"></span></div>
+  <div class="brand"><span id="logo"></span><span id="brandTxt"></span></div>
   <div class="r">
     <span class="pill hide-s" id="hudTeam"></span>
-    <button class="pill" id="soundBtn" type="button" aria-pressed="true">♪ ON</button>
+    <button class="pill" id="soundBtn" type="button" aria-pressed="true" aria-label="音效">♪</button>
     <a class="pill" id="lobbyLink" href="index.html" hidden>← 大廳</a>
     <button class="pill" id="endBtn" type="button" hidden>結束遊戲</button>
   </div>
@@ -202,7 +203,22 @@ a.pill{color:inherit;text-decoration:none}
 .rvw{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(24px,4vw,70px)}
 .disc{height:min(38svh,32vw);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#15122c 0 3px,#0a0817 3px 6px);display:grid;place-items:center;box-shadow:0 0 0 2px #ffffff22,0 0 90px -10px var(--c);animation:sp 7s linear infinite}
 .disc img{width:56%;height:56%;border-radius:50%;object-fit:cover}
+.disc i{width:38%;height:38%;border-radius:50%;background:radial-gradient(circle,#0a0817 0 12%,var(--c) 13%)}
 @keyframes sp{to{rotate:360deg}}
+/* --- 音樂來源 --- */
+.srcbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.seg{display:inline-flex;padding:6px;border-radius:99px;border:1px solid #ffffff2e;background:#0b0a1799}
+.seg button{min-height:50px;padding:0 24px;border-radius:99px;font:800 clamp(17px,1.4vw,23px)/1 var(--sans);color:#cfcae8;transition:.25s var(--ease)}
+.seg button.on{background:var(--c);color:#111}
+.srcbar label.btn{cursor:pointer}.srcbar label.btn:focus-within{outline:2px solid var(--c);outline-offset:3px}
+.srcbar input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.mus{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#05040ddd;padding:20px}
+.mus>div{width:min(760px,100%);max-height:86svh;display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:20px;background:#17143a;border:1px solid #ffffff24}
+.mus h3{font:900 28px/1.2 var(--sans)}.mus p{font:500 16px/1.5 var(--sans);color:#cfcae8}
+.mus ul{list-style:none;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:60px}
+.mus li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px}
+.mus input{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #ffffff2a;background:#0006;font:700 18px var(--sans)}
+.mus li button{min-width:64px;border-radius:12px;border:1px solid #ffffff2a;font:700 16px var(--sans);color:#ff9aa8}
 .rvw h2{font:900 clamp(40px,min(6.6vw,var(--fit,6.6vw)),124px)/1.15 var(--sans);text-shadow:0 0 70px color-mix(in srgb,var(--c) 70%,transparent)}
 .rvw p{font:700 clamp(24px,2.6vw,46px)/1.3 var(--sans);color:var(--c);margin-top:1svh}
 /* --- 頒獎台 --- */
@@ -343,6 +359,22 @@ const TEST_SONGS = [
   ['大約在冬季', '齊秦', 'KueFDMWV5ps', 0],
   ['一場遊戲一場夢', '王傑', 'B2S1EngkjQk', 0],
 ];
+// ---- 自己的音樂檔：存在主持人這台的瀏覽器（IndexedDB），不會上傳，也不會有廣告。檔名「歌名-歌手.mp3」 ----
+let FILES = [];   // 格式和上面的歌單一樣，最後多一個音樂檔：[歌名, 歌手, 編號, 0, Blob]
+const musDb = () => new Promise((ok, no) => { const r = indexedDB.open('gd_music', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const musDo = async (mode, f) => { const db = await musDb(); try { return await new Promise((ok, no) => { const tx = db.transaction('songs', mode), q = f(tx.objectStore('songs')); tx.oncomplete = () => ok(q?.result); tx.onerror = tx.onabort = () => no(tx.error); }); } finally { db.close(); } };
+async function loadMusic() { try { FILES = ((await musDo('readonly', s => s.getAll())) || []).sort((a, b) => a.id < b.id ? -1 : 1).map(r => [r.t, r.a, r.id, 0, r.blob]); } catch (e) { console.warn('讀不到音樂檔', e); FILES = []; } }
+const saveSong = s => musDo('readwrite', st => st.put({ id: s[2], t: s[0], a: s[1], blob: s[4] }));
+const dropSong = id => musDo('readwrite', st => st.delete(id));
+function nameOf(file) { const n = file.replace(/\.[^.]+$/, '').replace(/^\s*\d{1,3}\s*[.\-_、 ]\s*(?=\S)/, '').split(/\s*[-－–—_]\s*/); return [n[0].trim(), (n[1] || '').trim()]; }
+async function addFiles(list) {
+  let n = 0; const t0 = Date.now(); try { navigator.storage?.persist?.(); } catch {}
+  for (const f of list) { if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(f.name)) continue;
+    const type = f.type || (/\.(m4a|aac)$/i.test(f.name) ? 'audio/mp4' : 'audio/mpeg'), [t, a] = nameOf(f.name); if (!t) continue;
+    const old = FILES.find(x => same(x[0]) === same(t) && same(x[1]) === same(a));
+    await saveSong([t, a, old ? old[2] : `f${t0}_${String(n).padStart(3, '0')}`, 0, new Blob([await f.arrayBuffer()], { type })]); n++; }
+  await loadMusic(); return n;
+}
 const CHECK_VIDEO = 'aN_-5Wl1KqM';   // 試音用的影片（這首不會出題）
 /* ===================== SECTION 11 END ===================== */
 
@@ -521,7 +553,7 @@ function beep(f, d, type = 'square', vol = .05) {
 }
 const fanfare = () => [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, .3, 'triangle', .13), i * 110));
 const blip = () => beep(880, .08, 'square', .05);
-function setSound(on) { sound = on; store.set('gd_sound', on ? '1' : '0'); $('#soundBtn').textContent = on ? '♪ ON' : '♪ OFF'; $('#soundBtn').setAttribute('aria-pressed', on); }
+function setSound(on) { sound = on; store.set('gd_sound', on ? '1' : '0'); $('#soundBtn').setAttribute('aria-pressed', on); }
 $('#soundBtn').onclick = () => { setSound(!sound); if (sound) blip(); };
 setSound(sound);
 const unlockAudio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} };
@@ -633,10 +665,12 @@ const winOf = t => Object.values(GD.win || {}).find(w => w.t === t);
 const ranking = () => Array.from({ length: tCount() }, (_, i) => ({ i, pts: +((GD.tot || {})['t' + i]) || 0 })).sort((a, b) => b.pts - a.pts);
 
 function hostGame() {
-  const host = $('#hGame'), LIST = TEST ? TEST_SONGS : SONGS;
+  const host = $('#hGame'), au = new Audio(); au.preload = 'auto'; au.setAttribute('playsinline', '');
+  let src = store.get('gd_song_src', 'yt'), ytOk = false, auUrl = '';   // src：yt＝YouTube、file＝自己的音樂檔（一場當中不能換）
+  const isFile = () => (GD.phase ? mem.src || 'yt' : src) === 'file', LIST = () => isFile() ? FILES : TEST ? TEST_SONGS : SONGS;
   let mem = (() => { try { return JSON.parse(localStorage.getItem(MEMK)) || {}; } catch { return {}; } })();
   const save = () => store.set(MEMK, JSON.stringify(mem)), G = p => api.update(GPATH, p);
-  const live = () => GD.phase === 'play' || GD.phase === 'stop', song = () => LIST[mem.cur];
+  const live = () => GD.phase === 'play' || GD.phase === 'stop', song = () => LIST()[mem.cur];
 
   // ---------- 播放器 ----------
   let yt = null, ytReady = false, unlocked = false, checking = false, busy = false;
@@ -662,7 +696,7 @@ function hostGame() {
   const showAd = b => { $('#pl').classList.toggle('ad', b); $('#host').classList.toggle('adon', b); };
   // iPad 規定第一次要親手點播放器，之後才能由按鈕控制
   function checked() {
-    if (unlocked) return; unlocked = true; checking = false; yt.pauseVideo(); viewKey = '';
+    if (unlocked) return; unlocked = true; checking = false; if (!isFile()) { ytOk = true; yt.pauseVideo(); } viewKey = '';
     if (GD.phase === 'play' && song()) { refresh(); return listen(mem.heard || 0); }   // 重新整理後回來：從剛才聽到的地方接著播
     if (GD.phase) return refresh();
     refresh(); toast('試音成功');
@@ -670,38 +704,42 @@ function hostGame() {
   function listen(from) {
     const s = song(); if (!s || !unlocked) return;
     on = true; last = -1; moved = Date.now(); stall = false; showAd(false);
-    yt.loadVideoById({ videoId: s[2], startSeconds: s[3] + from });
+    if (!isFile()) return yt.loadVideoById({ videoId: s[2], startSeconds: s[3] + from });
+    if (auUrl) URL.revokeObjectURL(auUrl); auUrl = URL.createObjectURL(s[4]); au.src = auUrl;
+    if (from) au.addEventListener('loadedmetadata', () => { au.currentTime = from; }, { once: true });
+    au.play().catch(e => { if (e.name === 'NotSupportedError') onBad(); });
   }
-  function hush() { on = false; stall = false; showAd(false); try { yt?.pauseVideo(); } catch {} $('#wave')?.classList.remove('on'); }
+  function hush() { on = false; stall = false; showAd(false); try { yt?.pauseVideo(); } catch {} au.pause(); $('#wave')?.classList.remove('on'); }
   function onBad() {   // 這首播不出來：自動換一首
     if (!unlocked) return toast('試音影片播不出來，請檢查網路後重新整理');
     if (on && !busy) { toast('這首播不出來，自動換一首'); swap(); }
   }
   // 依歌曲真正播到第幾秒倒數：網路慢或遇到廣告時，倒數會停下來等
   setInterval(() => {
-    if (!on || !yt?.getCurrentTime || GD.phase !== 'play') return;
-    const s = song(); if (!s) return; const st = yt.getPlayerState();
-    const at = (yt.getCurrentTime() || 0) - s[3], playing = st === 1 && (yt.getVideoData?.() || {}).video_id === s[2];
+    const f = isFile(); if (!on || GD.phase !== 'play' || (!f && !yt?.getCurrentTime)) return;
+    const s = song(); if (!s) return; const st = f ? (au.paused ? 2 : 1) : yt.getPlayerState();
+    const at = ((f ? au.currentTime : yt.getCurrentTime()) || 0) - s[3], playing = st === 1 && (f || (yt.getVideoData?.() || {}).video_id === s[2]);
+    if (f && au.ended) { mem.heard = mem.stopAt; save(); hush(); clock = 0; paintClock(); return G({ phase: 'stop' }); }
     if (playing && at !== last) { if (last >= 0) { moved = Date.now(); if (stall) { stall = false; showAd(false); note(); } $('#wave')?.classList.add('on'); } last = at; }
     else if (Date.now() - moved > 2500 && !stall) { stall = true; $('#wave')?.classList.remove('on'); note(); }
-    if (stall && st !== 3) showAd(true);   // 3＝網路緩衝，不是廣告
+    if (stall && !f && st !== 3) showAd(true);   // 3＝網路緩衝，不是廣告
     if (last < 0) return;
     clock = Math.max(0, Math.min(99, Math.ceil(mem.stopAt - at))); paintClock();
     if (Math.floor(at) !== tick) { tick = Math.floor(at); mem.heard = Math.max(0, at); save(); }
     if (at >= mem.stopAt - .05) { mem.heard = mem.stopAt; save(); hush(); clock = 0; paintClock(); G({ phase: 'stop' }); }
   }, 100);
   function paintClock() { const c = $('#clk'); if (c) { c.textContent = clock; c.classList.toggle('low', clock <= 5); } }
-  function note() { const n = $('#note'); if (n) n.textContent = stall ? '廣告結束就開始，秒數先停住' : GD.phase === 'stop' ? '時間到，還可以繼續答' : '知道就快打歌名！'; }
+  function note() { const n = $('#note'); if (n) n.textContent = stall ? (isFile() ? '音樂還沒出來，可以按「換一首」' : '廣告結束就開始，秒數先停住') : GD.phase === 'stop' ? '時間到，還可以繼續答' : '知道就快打歌名！'; }
 
   // ---------- 流程 ----------
   function nextSong() {   // 隨機抽一首沒出過的；全部出過就重新來
     let used = []; try { used = JSON.parse(store.get(PLAYEDK, '[]')); } catch {}
     const now = mem.used || [];
-    let left = LIST.map((_, i) => i).filter(i => !now.includes(i) && !used.includes(LIST[i][2]));
-    if (!left.length) { used = []; left = LIST.map((_, i) => i).filter(i => !now.includes(i)); }
-    if (!left.length) left = LIST.map((_, i) => i).filter(i => i !== mem.cur);
+    const list = LIST(); let left = list.map((_, i) => i).filter(i => !now.includes(i) && !used.includes(list[i][2]));
+    if (!left.length) { used = []; left = list.map((_, i) => i).filter(i => !now.includes(i)); }
+    if (!left.length) left = list.map((_, i) => i).filter(i => i !== mem.cur);
     if (!left.length) return null;
-    const i = left[rnd(left.length)]; mem.used = [...now, i]; store.set(PLAYEDK, JSON.stringify([...used, LIST[i][2]])); return i;
+    const i = left[rnd(left.length)]; mem.used = [...now, i]; store.set(PLAYEDK, JSON.stringify([...used, list[i][2]])); return i;
   }
   const needTeams = () => Math.max(1, Math.min(RULE.pts.length, new Set(roster().filter(p => p.uid && p.team != null).map(p => p.team)).size || tCount()));
   async function newQ(no) {
@@ -713,8 +751,9 @@ function hostGame() {
   }
   async function start() {
     if (!tCount()) return toast('請先到大廳分隊');
-    mem = { stamp: Date.now(), tot: {}, used: [] }; save();
-    const total = Math.min(TEST ? RULE.testSongs : RULE.songs, LIST.length);
+    if (src === 'file') { if (!FILES.length) return toast('先加入音樂檔'); unlocked = true; }
+    mem = { stamp: Date.now(), tot: {}, used: [], src }; save();
+    const total = Math.min(TEST ? RULE.testSongs : RULE.songs, LIST().length);
     api.set(GPATH, { stamp: mem.stamp, total, tot: {} }); await newQ(1);
   }
   async function swap() { if (busy) return; busy = true; hush(); try { await newQ(GD.no || 1); } finally { busy = false; } }
@@ -724,7 +763,7 @@ function hostGame() {
   }
   function reveal() {
     if (!live() || !song()) return; mem.closed = true; save(); hush();
-    const s = song(); G({ phase: 'rv', rv: { t: s[0], a: s[1], v: s[2] }, g: null, j: null });
+    const s = song(); G({ phase: 'rv', rv: { t: s[0], a: s[1], v: isFile() ? null : s[2] }, g: null, j: null });
   }
   function next() { if (GD.no >= GD.total) return G({ phase: 'end', rv: null }); newQ(GD.no + 1); }
   async function reset() {
@@ -761,15 +800,31 @@ function hostGame() {
     return `<div class="teams">${Array.from({ length: tCount() }, (_, i) => { const w = winOf(i);
       return `<div class="tc${w ? ' ok' : ''}" style="${tVars(i)}"><b>${esc(tName(i))}</b><span>${w ? esc(w.name) : live() ? '猜歌中…' : '沒搶到'}</span><em>${w ? '+' + w.pts : ''}</em>${show ? `<span style="grid-column:1/3">總分 ${show['t' + i] || 0}</span>` : ''}</div>`; }).join('')}</div>`; };
   const inCheck = () => !unlocked && (checking || live() || GD.phase === 'rv');
+  // 選音樂來源、加入音樂檔、檢查歌名
+  const srcHtml = () => `<div class="srcbar"><div class="seg" role="group" aria-label="音樂來源"><button type="button" data-src="file" class="${src === 'file' ? 'on' : ''}">我的音樂檔（沒廣告）</button><button type="button" data-src="yt" class="${src === 'yt' ? 'on' : ''}">YouTube</button></div>${src === 'file' ? `<label class="btn sec">加入音樂檔<input type="file" id="musIn" multiple accept="audio/*,.mp3,.m4a,.aac,.wav"></label>${FILES.length ? `<button class="btn sec" type="button" data-mus="1">看歌單（${FILES.length} 首）</button>` : ''}` : ''}</div>`;
+  host.addEventListener('click', e => {
+    const b = e.target.closest('[data-src],[data-mus]'); if (!b || GD.phase) return; blip();
+    if (b.dataset.src) { src = b.dataset.src; store.set('gd_song_src', src); unlocked = src === 'yt' && ytOk; checking = false; viewKey = ''; return refresh(); }
+    openMus();
+  });
+  host.addEventListener('change', async e => { if (e.target.id !== 'musIn') return; const l = [...e.target.files]; if (!l.length) return; toast('加入中…');
+    try { const n = await addFiles(l); toast(n ? `加入 ${n} 首，請檢查歌名` : '這些不是音樂檔'); if (n) openMus(); } catch (x) { console.error(x); toast('存不進去，可能是空間不夠'); } viewKey = ''; refresh(); });
+  function openMus() {
+    const m = document.createElement('div'); m.className = 'mus'; const close = () => { m.remove(); viewKey = ''; refresh(); };
+    const draw = () => { m.innerHTML = `<div><h3>檢查歌名和歌手</h3><p>大家要打出一模一樣的歌名才算對。投影時不要打開這裡。</p><ul>${FILES.map((s, i) => `<li><input value="${esc(s[0])}" data-i="${i}" data-f="0" maxlength="30" aria-label="歌名"><input value="${esc(s[1])}" data-i="${i}" data-f="1" maxlength="30" placeholder="歌手" aria-label="歌手"><button type="button" data-del="${i}">移除</button></li>`).join('')}</ul><button class="btn" type="button" data-ok="1">完成</button></div>`; };
+    m.onchange = e => { const d = e.target.dataset, s = FILES[d.i]; if (!s) return; const v = e.target.value.trim(); if (d.f === '0' && !v) { e.target.value = s[0]; return; } s[+d.f] = v; saveSong(s).catch(() => toast('沒存成功，再試一次')); };
+    m.onclick = async e => { const b = e.target.closest('button'); if (e.target === m || b?.dataset.ok) return close(); if (b?.dataset.del) { await dropSong(FILES[+b.dataset.del][2]); await loadMusic(); FILES.length ? draw() : close(); } };
+    draw(); document.body.append(m);
+  }
   function view() {
     const ph = GD.phase || '', key = [ph, GD.stamp, GD.qid, inCheck(), JSON.stringify(GD.win || 0), JSON.stringify(GD.tot || 0), tCount(), JSON.stringify(L.teams?.names || 0)].join('|');
-    $('#pl').classList.toggle('on', inCheck());
+    $('#pl').classList.toggle('on', inCheck() && !isFile());
     if (key === viewKey) return; const fresh = viewKey !== ''; viewKey = key;
     if (inCheck()) {
-      host.innerHTML = `<div class="big mid" style="justify-content:flex-start"><h2 style="font-size:clamp(34px,4.4vw,76px)">${ph ? '點一下影片，繼續遊戲' : '先試音，點一下影片'}</h2></div>`;
+      host.innerHTML = `<div class="big mid" style="justify-content:flex-start"><h2 style="font-size:clamp(34px,4.4vw,76px)">${isFile() ? '按「繼續」接著玩' : ph ? '點一下影片，繼續遊戲' : '先試音，點一下影片'}</h2></div>`;
       speak($('#hImg'), $('#hBub'), 'point', ['有聲音嗎？']);
     } else if (!ph) {
-      host.innerHTML = `<div class="big"><h2>聽前奏，猜歌名</h2><div class="rules"><div class="pn"><b>1</b>每首只播 ${RULE.sec} 秒前奏</div><div class="pn"><b>2</b>手機打歌名，要一字不差</div><div class="pn"><b>3</b>前三隊答對<br>得 5、3、2 分</div></div></div>`;
+      host.innerHTML = `<div class="big"><h2>聽前奏，猜歌名</h2><div class="rules"><div class="pn"><b>1</b>每首只播 ${RULE.sec} 秒前奏</div><div class="pn"><b>2</b>手機打歌名，要一字不差</div><div class="pn"><b>3</b>前三隊答對<br>得 5、3、2 分</div></div>${srcHtml()}</div>`;
       speak($('#hImg'), $('#hBub'), 'talk', ['耳朵準備好了嗎？']);
     } else if (live()) {
       const wasOn = on && last >= 0 && !stall;
@@ -780,7 +835,7 @@ function hostGame() {
       speak($('#hImg'), $('#hBub'), n ? 'clap' : ph === 'stop' ? 'confused' : 'pray', [n ? '答對了！' : ph === 'stop' ? '有人知道嗎？' : '仔細聽…']);
     } else if (ph === 'rv' && GD.rv) {
       const n = Object.keys(GD.win || {}).length;
-      host.innerHTML = `<div class="rvw" style="--fit:${(56 / Math.max(5, GD.rv.t.length)).toFixed(1)}vw"><div class="disc"><img src="https://i.ytimg.com/vi/${esc(GD.rv.v)}/hqdefault.jpg" alt=""></div><div><h2>${esc(GD.rv.t)}</h2><p>${esc(GD.rv.a)}</p></div></div>${cards()}`;
+      host.innerHTML = `<div class="rvw" style="--fit:${(56 / Math.max(5, GD.rv.t.length)).toFixed(1)}vw"><div class="disc">${GD.rv.v ? `<img src="https://i.ytimg.com/vi/${esc(GD.rv.v)}/hqdefault.jpg" alt="">` : '<i></i>'}</div><div><h2>${esc(GD.rv.t)}</h2><p>${esc(GD.rv.a)}</p></div></div>${cards()}`;
       speak($('#hImg'), $('#hBub'), n ? 'cheer' : 'shrug', [n ? '厲害！' : '好難喔～']); if (fresh && n) { fanfare(); celebrate(host, GAME.color); }
     } else if (ph === 'end') {
       const rows = ranking(), mx = Math.max(1, rows[0]?.pts || 0), top = rows.filter(x => x.pts === rows[0].pts), seat = [];
@@ -795,8 +850,9 @@ function hostGame() {
     const again = '<button class="btn sec" id="cReset" type="button">重新開始這個遊戲</button>';
     let h = '';
     const login = '<a class="btn sec" href="https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F" target="_blank" rel="noopener">登入 YouTube 會員</a>';
-    if (inCheck()) h = login + (ckHelp ? B('cHeard', '聽到歌了，繼續') : '');
-    else if (!ph) h = !tCount() ? '<p>還沒分隊，先回大廳分隊</p>' : unlocked ? B('cStart', '播第一首') : login + B('cCheck', ytReady ? '開始試音' : '載入播放器…', false, !ytReady);
+    if (inCheck() && isFile()) h = B('cHeard', '繼續');
+    else if (inCheck()) h = login + (ckHelp ? B('cHeard', '聽到歌了，繼續') : '');
+    else if (!ph) h = !tCount() ? '<p>還沒分隊，先回大廳分隊</p>' : src === 'file' ? B('cStart', '播第一首', false, !FILES.length) : unlocked ? B('cStart', '播第一首') : login + B('cCheck', ytReady ? '開始試音' : '載入播放器…', false, !ytReady);
     else if (live()) h = B('cSwap', '換一首', true) + B('cRv', '公布答案', true) + (ph === 'stop' && (mem.more || 0) < RULE.moreMax ? B('cMore', `再聽 ${RULE.more} 秒`) : '');
     else if (ph === 'rv') h = again + B('cNext', GD.no >= GD.total ? '看最後結果' : '下一首');
     else h = again;
@@ -807,12 +863,13 @@ function hostGame() {
     if (b.id === 'cReset') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次，會清除這個遊戲的分數'; setTimeout(() => { delete b.dataset.sure; b.textContent = '重新開始這個遊戲'; }, 4000); } else reset(); }
   };
   function refresh() { view(); paintCtl(); }
+  au.addEventListener('error', () => { if (on && isFile()) onBad(); });
   bootPlayer();
   let first = true;
   return () => {
     if (first) { first = false;
       // 換了裝置，這台沒有答案：直接換一首（分數照資料庫的接著算）
-      if (GD.stamp && mem.stamp !== GD.stamp) { mem = { stamp: GD.stamp, tot: { ...(GD.tot || {}) }, used: [] }; save(); }
+      if (GD.stamp && mem.stamp !== GD.stamp) { mem = { stamp: GD.stamp, tot: { ...(GD.tot || {}) }, used: [], src: src === 'file' && FILES.length ? 'file' : 'yt' }; save(); }
       if (live() && (mem.qid !== GD.qid || !song())) { const no = GD.no; ACT.lost = no; }
       else if (live() && mem.closed) setTimeout(reveal, 500);
       if (mem.stopAt) clock = Math.max(0, Math.ceil(mem.stopAt - (mem.heard || 0)));
@@ -872,7 +929,7 @@ function playerGame() {
 /* ===================== SECTION 19 END ===================== */
 
 /* ===================== SECTION 20 START · 啟動（一般不用改） ===================== */
-accent(GAME.color); $('#logo').append(giftIcon(2)); $('#brandTxt').textContent = `· ${GAME.en.toUpperCase()}`;
+accent(GAME.color); $('#logo').append(giftIcon(2)); $('#brandTxt').textContent = GAME.zh;
 $('#introH').innerHTML = `${esc(GAME.en.split(' ').slice(0, -1).join(' '))} <em>${esc(GAME.en.split(' ').slice(-1)[0])}.</em>`;
 $('#toLobby').href = lobbyUrl(false);
 (async () => {
@@ -880,7 +937,7 @@ $('#toLobby').href = lobbyUrl(false);
     api = await connect(); ME = api.uid;
     if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } }
     let common = () => {}, game;
-    if (IS_HOST) { $('#host').hidden = false; common = hostCommon(); game = hostGame(); } else { $('#play').hidden = false; game = playerGame(); }
+    if (IS_HOST) { $('#host').hidden = false; common = hostCommon(); await loadMusic(); game = hostGame(); } else { $('#play').hidden = false; game = playerGame(); }
     const render = () => {
       if (IS_HOST) { common(); game(); return; }
       const id = myId(), p = id && L.roster[id];
