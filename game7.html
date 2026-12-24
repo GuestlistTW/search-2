@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a17">
+<title>Quick Draw · 畫圖猜謎</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@300;400;500;600&family=Space+Mono&family=Press+Start+2P&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap">
+<!--
+  ================================================================
+  Quick Draw · 畫圖猜謎（game7.html）
+  ----------------------------------------------------------------
+  規則：
+    · 一隊一隊上場，每隊 2 分鐘（4 人測試版 1 分鐘）
+    · 一個隊員在手機按「打開題目」，然後用手指畫，iPad 會即時顯示他的畫板
+    · 隊友用手機打答案，打對自動算 1 分；用喊的也可以，畫的人按「有人喊對了」
+    · 猜中或跳過就換下一個隊員畫；跳過不扣分；不能寫字、不能說話提示
+    · 時間到後主持人可以加減 1 分，同分並列
+    · 隊伍只有 1 個人時（4 人測試版），由其他人幫忙輪流畫和猜
+  單機試玩：加 ?demo
+  ================================================================
+-->
+<style>
+/* ===================== SECTION 01 START · 基本設定 / 顏色 / 字體 ===================== */
+:root{
+  --bg:#100e22; --bg2:#1d1942; --txt:#f5f3ee; --mute:#bdb8d8; --line:#ffffff1c;
+  --c:#ff8a3d;            /* 目前禮物的主色（會隨禮物變色） */
+  --c2:#9b8cff; --cyan:#5ee7ff;
+  --disp:'Unbounded','Noto Sans TC',sans-serif; --sans:'Inter','Noto Sans TC',sans-serif;
+  --px:'Press Start 2P','Noto Sans TC',monospace; --mono:'Space Mono','Noto Sans TC',ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.8,.1,1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ===================== SECTION 01 END ===================== */
+
+/* ===================== SECTION 02 START · 背景（光暈、格線、顆粒、網點） ===================== */
+.amb{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 44%,transparent),transparent 72%),
+  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 46%,transparent),transparent 68%),
+  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 30%,transparent),transparent 68%),
+  linear-gradient(180deg,var(--bg2),var(--bg));transition:background 1.2s}
+.amb::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(80% 70% at 50% 45%,#000,transparent)}
+.amb::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000000a 2px 3px)}
+.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1s steps(4) infinite}
+@keyframes gr{25%{transform:translate(3%,-2%)}50%{transform:translate(-2%,3%)}75%{transform:translate(2%,2%)}}
+#fx{position:fixed;inset:0;z-index:80;pointer-events:none;image-rendering:pixelated}
+/* ===================== SECTION 02 END ===================== */
+
+/* ===================== SECTION 03 START · 共用元件（玻璃卡、按鈕、標籤） ===================== */
+.k{font:400 9px/1.6 var(--px);letter-spacing:.08em;color:var(--c)}
+.mono{font:400 11px var(--mono);letter-spacing:.06em;color:var(--mute)}
+.glass{background:linear-gradient(180deg,#ffffff10,#ffffff05);border:1px solid #ffffff1f;border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 #ffffff1a,0 30px 80px -30px #000c}
+.ghead{display:flex;justify-content:space-between;align-items:center;gap:10px;font:500 12px var(--mono);letter-spacing:.06em}
+.ghead b{display:flex;align-items:center;gap:8px;color:var(--txt);font-weight:400}
+.ghead b::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.ghead span{color:var(--mute)}
+.num{font:300 clamp(40px,4.2vw,72px)/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.num small{font:400 13px var(--mono);color:var(--mute);margin-left:8px;letter-spacing:.04em}
+.bar{height:4px;border-radius:4px;background:#ffffff14;overflow:hidden}
+.bar i{display:block;height:100%;width:calc(var(--p,0) * 100%);background:var(--c);box-shadow:0 0 12px var(--c);transition:width .8s var(--ease)}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:8px 14px;backdrop-filter:blur(10px);background:#ffffff0a;font:400 12px var(--mono);white-space:nowrap;transition:.3s var(--ease)}
+button.pill:hover,a.pill:hover{background:var(--txt);color:#111}
+a.pill{color:inherit;text-decoration:none}
+.pill:empty{display:none}
+.enter{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;font:600 15px/1 var(--sans);padding:0 28px;border-radius:99px;background:var(--c);color:#111;position:relative;overflow:hidden;box-shadow:0 0 40px -6px var(--c);transition:transform .4s var(--ease),filter .3s,box-shadow .4s}
+.enter:hover{transform:scale(1.04);box-shadow:0 0 60px -4px var(--c)}
+.enter::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff9 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.6s 1s infinite}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+.enter:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed;transform:none;box-shadow:none}
+.enter:disabled::after{display:none}
+.enter.ghost{background:transparent;color:var(--txt);border:1px solid var(--c);isolation:isolate;box-shadow:none}
+.enter.ghost::after{display:none}
+.enter.ghost::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--c);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+.enter.ghost:hover{color:#111}.enter.ghost:hover::before{transform:scaleX(1)}
+.enter.huge{min-height:74px;font:800 clamp(22px,5.6vw,30px)/1 var(--disp);letter-spacing:-.02em;padding:0 44px}
+.px{image-rendering:pixelated;display:inline-block;vertical-align:middle;animation:bob2 1.1s steps(2,end) infinite}
+@keyframes bob2{50%{transform:translateY(-3px)}}
+@keyframes rise{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:translateY(14px) scale(.6)}100%{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:.2}}
+.rise{animation:rise .9s var(--ease) both}
+/* 走路小人物：置中用 translate、轉向用 scale，跟「換動作」的彈跳動畫（transform）分開，才不會換動作時跳到右邊 */
+.walker{position:absolute;bottom:2px;height:84px;pointer-events:none;translate:-50% 0;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--c) 50%,transparent))}
+.walker.flip{scale:-1 1}
+.spr.walker.swap{animation:none}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-200%);z-index:90;background:var(--txt);color:#111;font:500 13px var(--sans);padding:10px 18px;border-radius:99px;transition:transform .5s var(--ease);max-width:calc(100vw - 32px);text-align:center}
+.toast.on{transform:translate(-50%,0)}
+/* 像素城垛邊 + 禮物花紋（同參考網站的色帶） */
+.band{--band:var(--c);position:relative;background:var(--c);color:#141311;isolation:isolate}
+.band::before,.band::after{content:'';position:absolute;left:0;right:0;height:12px;background:linear-gradient(90deg,var(--band) 50%,transparent 0) 0 0/24px 12px;z-index:1}
+.band::before{top:-12px}.band::after{bottom:-12px;background-position:12px 0}
+.band .pat{position:absolute;inset:0;z-index:-1;background:var(--pat) 0 0/72px 72px;image-rendering:pixelated;opacity:.14;mix-blend-mode:multiply}
+/* ===================== SECTION 03 END ===================== */
+
+/* ===================== SECTION 04 START · 上方 HUD ===================== */
+.hud{position:fixed;left:0;right:0;top:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:max(18px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left));font:400 12px var(--mono);pointer-events:none}
+.hud>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;letter-spacing:.04em}
+.brand b{font-weight:700;letter-spacing:.14em}
+.eyebrow{font:400 12px var(--mono);letter-spacing:.32em;color:var(--mute);margin-bottom:18px}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
+.live::before{content:'';width:7px;height:7px;border-radius:50%;background:#5fd38d;box-shadow:0 0 10px #5fd38d;animation:blink 1.4s steps(2,start) infinite}
+.hud .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.hud .r b{color:var(--c);font-weight:400}
+@media (max-width:600px){.hud .hide-s{display:none}}
+/* ===================== SECTION 04 END ===================== */
+
+/* ===================== SECTION 05 START · 主持人人物 + 對話框 ===================== */
+.char{display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.spr{background-repeat:no-repeat;image-rendering:pixelated;aspect-ratio:1}
+.char .spr{height:var(--h,190px);flex:none;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--c) 40%,transparent)) drop-shadow(0 18px 30px #000a)}
+.spr.swap{animation:pop .35s var(--ease)}
+.bubble{position:relative;align-self:flex-start;margin-top:8px;background:var(--txt);color:#141311;font:700 clamp(13px,1.2vw,17px)/1.45 var(--sans);padding:12px 16px;max-width:270px;box-shadow:5px 5px 0 var(--c)}
+.bubble::before{content:'';position:absolute;left:-10px;bottom:14px;width:10px;height:10px;background:var(--txt)}
+.bubble::after{content:'';position:absolute;left:-20px;bottom:6px;width:10px;height:10px;background:var(--txt)}
+.bubble small{display:block;font:400 8px/1.6 var(--px);color:#7a7266;margin-bottom:4px;letter-spacing:.08em}
+/* ===================== SECTION 05 END ===================== */
+</style>
+</head>
+<body>
+<div class="amb" id="amb"></div><div class="grain"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status"></div>
+
+<!-- ===================== SECTION 06 START · 開場（連線中） ===================== -->
+<style>
+.intro{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px;transition:clip-path 1s var(--ease);clip-path:inset(0 0 0 0)}
+.intro.out{clip-path:inset(0 0 100% 0)}
+.intro h1{font:800 clamp(40px,8vw,130px)/1 var(--disp);letter-spacing:-.04em}
+.intro h1 em{font-style:normal;color:var(--c)}
+.intro p{margin-top:22px;font:400 clamp(10px,1.1vw,13px)/1.8 var(--px);color:var(--c);letter-spacing:.12em;animation:blink 1s steps(2,start) infinite}
+.intro p.err{animation:none;color:#ff7a7a;font:500 15px/1.6 var(--sans);max-width:36ch;margin-inline:auto}
+</style>
+<div class="intro" id="intro"><div><div class="eyebrow">GOOD CARE · PARTY</div><h1 id="introH"></h1><p id="bootMsg">CONNECTING…</p></div></div>
+<!-- ===================== SECTION 06 END ===================== -->
+
+<!-- ===================== SECTION 07 START · HUD 上方列 ===================== -->
+<header class="hud">
+  <div class="brand"><span id="logo"></span><b>GOOD CARE</b><span class="hide-s" id="brandTxt"></span></div>
+  <div class="r">
+    <span class="pill hide-s" id="hudTeam"></span>
+    <button class="pill" id="soundBtn" type="button" aria-pressed="true">♪ ON</button>
+    <a class="pill" id="lobbyLink" href="index.html" hidden>← 大廳</a>
+    <button class="pill" id="endBtn" type="button" hidden>結束遊戲</button>
+  </div>
+</header>
+<!-- ===================== SECTION 07 END ===================== -->
+
+<!-- ===================== SECTION 08 START · 主持人畫面 ===================== -->
+<style>
+:root{--floor:16svh;--val:76px;--no:#ff5e7a}
+.pn{background:linear-gradient(180deg,#ffffff17,#ffffff08);border:1px solid #ffffff24;border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 #ffffff1a,0 30px 80px -30px #000c}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:99px;background:var(--c);color:#111;font:700 17px/1 var(--sans);text-decoration:none;white-space:nowrap;box-shadow:0 0 40px -6px var(--c);transition:transform .4s var(--ease),filter .3s,box-shadow .4s}
+.btn:hover{transform:scale(1.04);box-shadow:0 0 60px -4px var(--c)}
+.btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed;transform:none;box-shadow:none}
+.btn.sec{background:#0b0a1766;color:var(--txt);border:1px solid var(--c);box-shadow:none}
+.btn.sec:hover{background:var(--c);color:#111}
+.btn.big{min-height:66px;padding:0 40px;font:900 clamp(20px,1.7vw,28px)/1 var(--sans)}
+#host{position:relative;z-index:5;height:100svh;overflow:hidden}
+.area{position:absolute;inset:calc(var(--val) + 1svh) 5vw calc(var(--floor) + 2svh);display:flex;flex-direction:column;gap:2.4svh}
+.ctl{position:absolute;right:5vw;bottom:0;height:var(--floor);display:flex;align-items:center;justify-content:flex-end;gap:14px;z-index:7}
+.hchar{position:fixed;left:5vw;bottom:1.4svh;z-index:6;--h:15.5svh}
+.hchar .bubble{margin-top:2svh}
+.big{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:4svh}
+.big h2{font:900 clamp(42px,5.8vw,104px)/1.2 var(--sans);text-shadow:0 0 70px color-mix(in srgb,var(--c) 70%,transparent)}
+.big.mid{align-items:center;text-align:center;gap:2svh}
+.big.mid p{font:700 clamp(22px,2.4vw,42px)/1.4 var(--sans);color:#e8e5f5}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rules div{padding:clamp(18px,3svh,32px) clamp(18px,2vw,32px);font:700 clamp(20px,2vw,34px)/1.45 var(--sans)}
+.rules b{display:block;font:400 clamp(20px,1.9vw,32px)/1 var(--px);color:var(--c);margin-bottom:2svh}
+.score{font:800 clamp(100px,26svh,280px)/1 var(--disp);color:var(--c);text-shadow:0 0 80px color-mix(in srgb,var(--c) 60%,transparent)}
+.who{font:900 clamp(26px,2.6vw,46px)/1.2 var(--sans);background:var(--c);color:#111;padding:6px 26px 9px;border-radius:99px;box-shadow:0 0 44px -6px var(--c);white-space:nowrap}
+.clock{font:400 clamp(38px,min(9svh,7vw),96px)/1 var(--px);text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 0 40px color-mix(in srgb,var(--c) 75%,transparent)}
+.clock.low{color:var(--no)}
+.cd{flex:1;display:grid;place-items:center;font:400 clamp(120px,38svh,380px)/1 var(--px);color:var(--c);text-shadow:0 0 80px color-mix(in srgb,var(--c) 70%,transparent)}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;width:100%}
+.tc{--tc:var(--c);padding:1.4svh 18px;border-radius:16px;border:1px solid color-mix(in srgb,var(--tc) 50%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 22%,#17143a),#17143acc);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tc b{font:900 clamp(20px,1.9vw,34px)/1.2 var(--sans);color:var(--tc);white-space:nowrap}
+.tc span{font:800 clamp(24px,2.4vw,44px)/1.2 var(--disp)}
+.tc.now{background:var(--tc);color:#111}.tc.now b{color:#111}
+.podium{display:flex;align-items:flex-end;gap:16px;width:100%;flex:1;min-height:0;justify-content:center;padding-left:14vw}
+.podium div{flex:1;max-width:240px;height:var(--h);border-radius:14px 14px 0 0;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);border-bottom:0;background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 62%,#17143a),color-mix(in srgb,var(--tc) 10%,transparent));display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 10px;animation:grow 1.1s var(--ease) both;animation-delay:calc(var(--k)*.25s);transform-origin:bottom}
+.podium b{font:700 clamp(19px,1.7vw,29px)/1.2 var(--sans)}
+.podium span{font:800 clamp(34px,3.8vw,64px)/1.1 var(--disp)}
+.podium small{font:700 clamp(16px,1.5vw,25px)/1.2 var(--sans);color:#e8e5f5}
+@keyframes grow{from{transform:scaleY(0);opacity:0}}
+/* --- 畫圖猜謎 --- */
+.dr{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3vw}
+.bd{position:relative;height:100%;aspect-ratio:1;border-radius:22px;overflow:hidden;border:4px solid var(--c);box-shadow:0 0 70px -12px var(--c);background:#f7f5f0}
+.bd canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bd p{position:absolute;inset:0;margin:auto;height:max-content;text-align:center;color:#5c567c;font:800 clamp(26px,3vw,52px)/1.4 var(--sans)}
+.sd{display:flex;flex-direction:column;gap:2svh;min-height:0;min-width:0}
+.sd .r1{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.sd .art{font:900 clamp(28px,3.2vw,60px)/1.25 var(--sans);overflow-wrap:anywhere}
+.sd .n{font:800 clamp(40px,5.4vw,100px)/1 var(--disp);color:var(--c)}.sd .n small{font:700 clamp(20px,1.8vw,32px)/1 var(--sans);color:#e8e5f5;margin-left:12px}
+.gs{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:9px;align-items:flex-start;mask-image:linear-gradient(#000 82%,transparent)}
+.gs span{max-width:100%;padding:7px 18px 9px;border-radius:14px;background:#ffffff17;font:700 clamp(20px,2vw,36px)/1.25 var(--sans);overflow-wrap:anywhere;animation:gin .3s var(--ease) both}
+.gs span.ok{background:var(--c);color:#111}
+@keyframes gin{from{transform:translateX(30px);opacity:0}}
+@media (orientation:portrait){.dr{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.bd{height:auto;width:min(100%,45svh);margin-inline:auto}}
+@media (max-width:760px){#host{height:auto;min-height:100svh;overflow:visible;padding-bottom:30px}.area,.ctl{position:relative;inset:auto;height:auto;margin:0 18px 16px}.area{padding-top:calc(var(--val) + 10px);min-height:70svh}.ctl{flex-wrap:wrap;justify-content:center}.hchar{display:none}.rules{grid-template-columns:1fr}.teams{grid-template-columns:1fr 1fr}.podium{padding:0;height:50svh;gap:8px}.who{padding:5px 14px 7px;font-size:21px}}
+@media (max-width:600px){.hud .brand b{display:none}.hud .pill{padding:7px 10px}}
+
+</style>
+<main id="host" hidden>
+  <section class="area" id="hGame"></section>
+  <div class="ctl" id="ctl"></div>
+  <div hidden><span id="hK"></span><h1 id="hTitle"></h1><div id="tbars"></div><span id="hCount"></span><div id="mems"></div></div>
+  <div class="char hchar"><div class="spr" id="hImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="hBub"></span></div></div>
+</main>
+<!-- ===================== SECTION 08 END ===================== -->
+
+<!-- ===================== SECTION 09 START · 參加者手機畫面 ===================== -->
+<style>
+#play{position:relative;z-index:5;min-height:100svh;display:flex;flex-direction:column;gap:14px;padding:80px max(18px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));max-width:560px;margin-inline:auto}
+.pchar{--h:144px}
+.card{padding:24px 22px 26px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.card h2{font:900 clamp(29px,8.4vw,40px)/1.25 var(--sans);overflow-wrap:anywhere}
+.card .btn{width:100%}
+#pIn{display:flex;flex-direction:column;gap:14px}
+.who1{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#pName{font:700 25px/1.2 var(--sans)}
+.status{color:var(--mute);font:500 17px/1.5 var(--sans)}
+.tbadge{--tc:var(--c);display:inline-flex;padding:7px 14px;border-radius:99px;background:var(--tc);color:#111;font:800 15px var(--sans)}
+.gain{font:800 76px/1 var(--disp);color:var(--c)}
+.prank{width:100%;display:flex;flex-direction:column;gap:10px}
+.prank div{--tc:var(--c);display:flex;justify-content:space-between;padding:12px 18px;border-radius:12px;background:var(--tc);color:#111;font:900 20px/1.2 var(--sans)}
+/* 要操作時：人物和名字收起來，重要的東西放最上面 */
+#play.turn .pchar,#play.turn .who1{display:none}
+#play.turn #pGame{align-items:stretch}
+.phud{display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 18px/1.2 var(--sans)}
+.tin{width:100%;height:78px;padding:0 18px;border-radius:16px;border:2px solid var(--c);background:#0b0a17cc;color:var(--txt);font:700 28px/1 var(--sans);text-align:center;user-select:text;-webkit-user-select:text}
+.tin::placeholder{color:#8f89b3;font-weight:500}
+.card .btn.go{min-height:74px;font:900 26px/1 var(--sans)}
+.pmsg{min-height:1.5em;text-align:center;font:700 20px/1.5 var(--sans)}
+.word{display:flex;justify-content:space-between;align-items:center;gap:10px;font:900 30px/1.2 var(--sans)}
+.pclock{font:400 24px/1 var(--px);color:var(--c);white-space:nowrap}
+#pad{width:100%;aspect-ratio:1;border-radius:16px;display:block;touch-action:none;background:#f7f5f0;user-select:none;-webkit-user-select:none}
+.ink{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.ink button{height:46px;border-radius:12px;background:var(--k);border:3px solid #ffffff40}
+.ink button.on{border-color:#fff;box-shadow:0 0 0 3px var(--c)}
+.r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.card .r3 .btn{min-height:50px;padding:0 6px;font:800 18px/1 var(--sans)}
+#play.draw{padding-top:66px;gap:8px}
+#play.draw .card{padding:14px;gap:10px}
+.open{min-height:42svh;border-radius:20px;background:var(--c);color:#111;font:900 40px/1.3 var(--sans)}
+</style>
+<main id="play" hidden>
+  <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="pBub"></span></div></div>
+  <section class="pn card" id="pNo" hidden>
+    <h2>先回大廳<br>點你的名字</h2>
+    <a class="btn big" id="toLobby" href="index.html">回大廳報到</a>
+  </section>
+  <section id="pIn" hidden>
+    <span id="pK" hidden></span><div class="who1"><span id="pName"></span><span id="pTeam"></span></div>
+    <div class="pn card" id="pGame"></div>
+    <div id="pPts" hidden></div>
+  </section>
+</main>
+<!-- ===================== SECTION 09 END ===================== -->
+
+<script type="module">
+/* ===================== SECTION 10 START · 這個遊戲的設定 ===================== */
+const GAME = { id: 'game7', en: 'Quick Draw', zh: '畫圖猜謎', no: '07', color: '#b6f24a' };
+const FIREBASE = {
+  apiKey: "AIzaSyBnoj5FhXiBz2Plm6rfw0QpV5fDp7nCPb0",
+  authDomain: "game-online-74ecd.firebaseapp.com",
+  databaseURL: "https://game-online-74ecd-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "game-online-74ecd",
+  storageBucket: "game-online-74ecd.firebasestorage.app",
+  messagingSenderId: "15408505901",
+  appId: "1:15408505901:web:8f191ed7002cdb5eb584a4"
+};
+const FB_VER = "10.12.2";
+// 隊伍顏色與預設隊名（要和大廳 index.html 的 SECTION 11 一致）
+const TEAM_COLORS = ['#ff5e7a', '#5ee7ff', '#ffd23f', '#5fd38d', '#9b8cff', '#ff8a3d', '#ff8fc7', '#4f7cff'];
+const TEAM_NAMES = ['紅隊', '藍隊', '黃隊', '綠隊', '紫隊', '橘隊', '粉隊', '靛隊'];
+// 遊戲規則的數字：sec 每隊秒數、testSec 測試版秒數
+const RULE = { sec: 120, testSec: 60 };
+const SEC = () => TEST ? RULE.testSec : RULE.sec;
+/* ===================== SECTION 10 END ===================== */
+
+/* ===================== SECTION 11 START · 題庫、畫板 ===================== */
+// 題庫：用「|」隔開的是同義詞，猜哪一個都算對，畫的人只會看到第一個
+const WORDS = '蘋果 香蕉 西瓜 鳳梨 草莓 葡萄 檸檬 芒果 櫻桃 玉米 紅蘿蔔 蘑菇 辣椒 漢堡 薯條 披薩 熱狗 壽司 拉麵 飯糰 荷包蛋 吐司 甜甜圈 冰淇淋 棒棒糖 生日蛋糕 珍珠奶茶 咖啡 啤酒 火鍋 粽子 水餃 臭豆腐 貓咪|貓 小狗|狗 兔子 大象 長頸鹿 獅子 老虎 猴子 企鵝 熊貓|貓熊 無尾熊 袋鼠 斑馬 小豬|豬 母雞|雞 鴨子 青蛙 烏龜 鱷魚 鯊魚 鯨魚 章魚 螃蟹 海星 蝴蝶 蜜蜂 蜘蛛 蝸牛 蚊子 毛毛蟲 恐龍 貓頭鷹 蝙蝠 太陽 月亮 星星 彩虹 閃電 雪人 下雨 火山 瀑布 沙漠 小島|島 森林 向日葵 仙人掌 聖誕樹 椰子樹 樹葉 地球 汽車|車子 公車|巴士 機車|摩托車 腳踏車|自行車|單車 火車 捷運 飛機 直升機 熱氣球 帆船 潛水艇 火箭 救護車 消防車 挖土機 紅綠燈 摩天輪 雲霄飛車 溜滑梯 盪鞦韆|鞦韆 雨傘 眼鏡 手錶 帽子 襪子 高跟鞋 拖鞋 領帶 裙子 外套 口罩 手套 圍巾 皇冠 戒指 項鍊 口紅 書包|背包 皮夾|錢包 手機 電腦|筆電 滑鼠 鍵盤 耳機 電視 相機 遙控器 電風扇 冰箱 洗衣機 吹風機 吸塵器 電燈泡|燈泡 手電筒 時鐘|鬧鐘 鑰匙 剪刀 鉛筆 橡皮擦 釘書機 膠帶 迴紋針 信封 放大鏡 望遠鏡 計算機 沙發 椅子 桌子 馬桶 浴缸 牙刷 衛生紙 梳子 鏡子 掃把 垃圾桶 梯子 鐵鎚|槌子|錘子 螺絲起子 蠟燭 枕頭 衣架 茶壺 湯匙 叉子 筷子 菜刀 平底鍋 籃球 足球 棒球 羽毛球 桌球|乒乓球 保齡球 游泳 跑步 跳繩 釣魚 滑雪 溜冰 衝浪 舉重 射箭 拳擊 吉他 鋼琴 小提琴 打鼓|鼓 喇叭 麥克風 風箏 氣球 骰子 撲克牌 積木 機器人 金字塔 城堡 台北101|101 自由女神 長城|萬里長城 風車 燈塔 聖誕老人 小丑 公主 忍者 海盜 醫生 廚師 警察 消防員 太空人 魔術師 天使 惡魔 幽靈|鬼 吸血鬼 木乃伊 外星人 美人魚 骷髏頭|骷髏 睡覺 刷牙 洗澡 結婚 打噴嚏 照相|拍照 看書 唱歌 跳舞 塞車 紅包 禮物 鞭炮|炮竹 地震 露營 投籃 減肥 加班'.split(' ');
+const norm = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+const USEDK = () => 'gd_draw_used' + (DEMO ? '_demo' : '') + (TEST ? '_test' : '');
+// 抽一題：玩過的先不出，全部出完才重來（記在主持人這台）
+function takeWord() {
+  let used = []; try { used = JSON.parse(localStorage.getItem(USEDK())) || []; } catch {}
+  let left = WORDS.filter(w => !used.includes(w)); if (!left.length) { used = []; left = WORDS; }
+  const w = left[rnd(left.length)]; store.set(USEDK(), JSON.stringify([...used, w])); return w;
+}
+// 題目不用原字存，避免不小心看到（不是真正的加密）
+const hide = w => btoa(encodeURIComponent(w)), unhide = s => { try { return decodeURIComponent(atob(s)); } catch { return ''; } };
+// ---- 畫板：座標 0～1000。一筆分成很多小段送出：{s 第幾筆, c 顏色, p 'x,y,x,y…'}，{u:1} 復原，{x:1} 清空 ----
+const INKS = ['#15122b', '#e5383b', '#2f6bff', '#1fa64a', '#f2a900', '#8b5a2b'];
+const opsOf = q => { const d = (GD.d || {})[q] || {}; return Object.keys(d).sort((a, b) => a.slice(1) - b.slice(1)).map(k => d[k]).filter(Boolean); };
+function drawBoard(cv, ops) {
+  const px = Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1)) || 600; if (cv.width !== px) cv.width = cv.height = px;
+  const g = cv.getContext('2d'), z = px / 1000; let st = [];
+  ops.forEach(o => { if (o.x) st = []; else if (o.u) st.pop(); else { const l = st[st.length - 1], p = String(o.p).split(',').map(Number); if (l && l.s === o.s) l.p.push(...p); else st.push({ s: o.s, c: INKS[o.c] || INKS[0], p }); } });
+  g.fillStyle = '#f7f5f0'; g.fillRect(0, 0, px, px); g.lineCap = g.lineJoin = 'round'; g.lineWidth = 15 * z;
+  st.forEach(s => { g.strokeStyle = s.c; g.beginPath(); g.moveTo(s.p[0] * z, s.p[1] * z); if (s.p.length < 4) g.lineTo(s.p[0] * z + .1, s.p[1] * z); for (let i = 2; i + 1 < s.p.length; i += 2) g.lineTo(s.p[i] * z, s.p[i + 1] * z); g.stroke(); });
+}
+/* ===================== SECTION 11 END ===================== */
+
+/* ===================== SECTION 12 START · 工具函式 ===================== */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const TAU = Math.PI * 2, mod = x => ((x % TAU) + TAU) % TAU;
+const QS = new URLSearchParams(location.search);
+const DEMO = QS.has('demo'), TEST = QS.has('test'), PIN = QS.get('host'), IS_HOST = PIN != null;
+const MODE = [DEMO && 'demo', TEST && 'test'].filter(Boolean).join('&');   // 換頁時要帶著走的網址參數
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nk = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.#$\[\]\/]/g, '_');
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+// 輪盤每格的顏色（霓虹色系）
+const PALETTE = ['#ff8a3d', '#5ee7ff', '#9b8cff', '#ffd23f', '#5fd38d', '#ff8fc7', '#4f7cff', '#f4a711', '#9fd67f', '#ff5e7a'];
+const giftColor = g => PALETTE[(+g - 1) % PALETTE.length];
+const rgba = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+let curAccent = '';
+function accent(c) { if (c === curAccent) return; curAccent = c; document.documentElement.style.setProperty('--c', c); }
+// 文字亂碼特效（同參考網站）
+function scramble(el, text) {
+  const els = [].concat(el); el = els[0]; if (!el || el._to === text) return; el._to = text;
+  const chars = '!<>-_\\/[]{}=+*^?#01', from = el.textContent, len = Math.max(from.length, text.length), q = [];
+  for (let i = 0; i < len; i++) q.push({ to: text[i] || '', s: Math.random() * 12 | 0, e: (Math.random() * 12 | 0) + 12 });
+  let f = 0; cancelAnimationFrame(el._r);
+  const tick = () => { let out = '', done = 0;
+    q.forEach((c, i) => { if (f >= c.e) { done++; out += c.to; } else if (f >= c.s) out += chars[Math.random() * chars.length | 0]; else out += from[i] || ''; });
+    els.forEach(e => e.textContent = out); if (done < q.length) { f++; el._r = requestAnimationFrame(tick); } };
+  tick();
+}
+function marquee(track) {
+  let x = 0, t0 = performance.now(); const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick = now => { const w = track.firstElementChild.offsetWidth; if (!still && w) { x = (x - (now - t0) * .022) % w; track.style.transform = `translateX(${x}px)`; } t0 = now; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+// 換畫面時的進場動畫
+function enter(el) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); }
+/* ===================== SECTION 12 END ===================== */
+
+/* ===================== SECTION 13 START · 像素圖（禮物、走路小人、火花） ===================== */
+const PX = { K: '#66769c', W: '#f2efe8', Y: '#ffd23f', R: '#e8453c', B: '#4f7cff', V: '#9b8cff', G: '#5fd38d', O: '#ff8a3d', D: '#2f9150', L: '#3fa34d', F: '#f2c79a', T: '#a8743c' };
+const box = (a, b) => `...YY..YY...
+....YYYY....
+.....YY.....
+.${a}${a}${a}${a}YY${a}${a}${a}${a}.
+.${a}${a}${a}${a}YY${a}${a}${a}${a}.
+.KKKKYYKKKK.
+..${b}${b}${b}YY${b}${b}${b}..
+..${b}${b}${b}YY${b}${b}${b}..
+..${b}${b}${b}YY${b}${b}${b}..
+..${b}${b}${b}YY${b}${b}${b}..
+..${b}${b}${b}YY${b}${b}${b}..
+..KKKKKKKK..`.split('\n');
+const GIFTS = [box('R', 'R'), box('B', 'B'), box('V', 'V'), box('G', 'G'), box('O', 'O'), box('W', 'R'), box('Y', 'B'), box('R', 'G')];
+const GIFT = GIFTS[0];
+function paint(ctx, rows, y = 0, x = 0) { rows.forEach((r, ry) => [...r].forEach((ch, rx) => { if (ch === '.') return; ctx.fillStyle = PX[ch]; ctx.fillRect(x + rx, y + ry, 1, 1); })); }
+function giftIcon(scale = 2, rows = GIFT) { const cv = document.createElement('canvas'); cv.width = cv.height = 12; cv.className = 'px'; cv.style.width = cv.style.height = 12 * scale + 'px'; paint(cv.getContext('2d'), rows); return cv; }
+function giftTile() { const cv = document.createElement('canvas'); cv.width = cv.height = 20; paint(cv.getContext('2d'), GIFT, 4, 4); return cv.toDataURL(); }
+document.documentElement.style.setProperty('--pat', `url(${giftTile()})`);
+// 火花：方形像素粒子，4px 格線、15fps
+const fx = $('#fx'), fxc = fx.getContext('2d'); let sparks = [], fxRaf = 0, fxLast = 0;
+function spark(x, y, colour, n = 14) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 2 + Math.random() * 6; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, life: 10 + Math.random() * 10 | 0, c: [colour, '#fff', '#ffd23f'][i % 3], s: Math.random() < .3 ? 8 : 4 }); }
+  if (!fxRaf) fxRaf = requestAnimationFrame(fxTick);
+}
+function fxTick(now) {
+  if (now - fxLast > 66) { fxLast = now; fx.width = innerWidth; fx.height = innerHeight; fxc.clearRect(0, 0, fx.width, fx.height);
+    sparks = sparks.filter(p => --p.life > 0); sparks.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .6; fxc.fillStyle = p.c; fxc.globalAlpha = Math.min(1, p.life / 5); fxc.fillRect(Math.round(p.x / 4) * 4, Math.round(p.y / 4) * 4, p.s, p.s); }); fxc.globalAlpha = 1; }
+  fxRaf = sparks.length ? requestAnimationFrame(fxTick) : (fxc.clearRect(0, 0, fx.width, fx.height), 0);
+}
+function celebrate(el, colour) { const r = el.getBoundingClientRect(); for (let i = 0; i < 7; i++) setTimeout(() => spark(r.left + Math.random() * r.width, r.top + Math.random() * r.height * .7, colour, 18), i * 130); }
+// ---- 主持人人物：動畫都放在 chars/ 資料夾，每個檔案是一排畫格（256×256 一格）----
+// 要換人物或加動作：換掉 chars/ 裡的圖，或在 ANIM 加一行（n＝格數、ms＝每格毫秒、loop＝是否循環、w＝一格的寬高比）
+const ANIM = {
+  cheer:    { c: 12, n: 12, ms: 100, loop: true },   // 歡呼
+  cheerup:  { c: 12, n: 12, ms: 100, loop: true },   // 加油
+  clap:     { c: 10, n: 10, ms: 100, loop: true },   // 拍手
+  confused: { c: 10, n: 10, ms: 100, loop: true },   // 困惑
+  go:       { c: 10, n: 10, ms: 100, loop: false },   // 出發（播一次）
+  point:    { c: 8, n: 8, ms: 100, loop: true },   // 指向旁邊（掃這裡）
+  pray:     { c: 8, n: 8, ms: 100, loop: true },   // 雙手合十（期待）
+  shrug:    { c: 10, n: 10, ms: 100, loop: true },   // 聳肩
+  surprise: { c: 8, n: 8, ms: 100, loop: false },   // 驚訝（播一次）
+  thumb:    { c: 10, n: 10, ms: 100, loop: true },   // 比讚
+  trophy:   { c: 12, n: 12, ms: 100, loop: true },   // 舉獎盃
+  wave:     { c: 12, n: 12, ms: 100, loop: false },   // 揮手（播一次）
+  idle:     { c: 12, n: 36, ms: 70, loop: true },   // 待機（金色禮服）
+  talk:     { c: 12, n: 36, ms: 70, loop: true },   // 說明 / 宣布（麥克風）
+  draw:     { c: 12, n: 48, ms: 120, loop: true, w: 1.25 },   // 抽獎箱（準備抽獎）
+  win:      { c: 12, n: 36, ms: 70, loop: true },   // 舉杯（公布得主）
+  team:     { c: 12, n: 36, ms: 70, loop: true },   // 紅包（分隊）
+  walk:     { c: 8, n: 8, ms: 110, loop: true },   // 側面走路（進度條）
+};
+// CHAR_V：每次換人物圖就把數字 +1，瀏覽器才會抓新圖，不會新網頁配到舊圖
+const CHAR_V = 5;
+const charUrl = k => `chars/${k}.webp?v=${CHAR_V}`;
+const loaded = {};
+function preload(k) { return loaded[k] || (loaded[k] = new Promise(ok => { const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = charUrl(k); })); }
+// 一個會動的人物：el 是一個 <div class="spr">；play('cheer') 循環播放；play('wave', {then: 'idle'}) 播一次再接下一個
+function actor(el) {
+  if (el._a) return el._a;
+  let cur = null, f = 0, t0 = 0, opts = {}, want = null, lockUntil = 0, pend = null, lt = 0;
+  // 畫格排成格子：每排 c 格（最多 12），從左到右、從上到下
+  const grid = a => { const c = a.c || a.n; return [c, Math.ceil(a.n / c)]; };
+  const show = k => { const [c, r] = grid(ANIM[k]); el.style.aspectRatio = ANIM[k].w || 1; el.style.backgroundImage = `url(${charUrl(k)})`; el.style.backgroundSize = `${c * 100}% ${r * 100}%`; el.style.backgroundPosition = '0 0'; };
+  const frame = n => { const [c, r] = grid(ANIM[cur]); el.style.backgroundPosition = `${c > 1 ? (n % c) / (c - 1) * 100 : 0}% ${r > 1 ? Math.floor(n / c) / (r - 1) * 100 : 0}%`; };
+  const tick = now => {
+    requestAnimationFrame(tick); if (!cur || el.offsetParent === null) return;
+    const a = ANIM[cur], k = Math.floor((now - t0) / a.ms);
+    if (opts.hold != null) { if (f !== opts.hold) frame(f = opts.hold); return; }
+    if (a.loop || opts.loop) { const n = k % a.n; if (n !== f) frame(f = n); return; }
+    if (k < a.n) { if (k !== f) frame(f = k); return; }
+    const then = opts.then; opts = { hold: a.n - 1 }; if (then) me.play(then, { force: true });
+  };
+  requestAnimationFrame(tick);
+  const me = {
+    get now() { return want; },
+    // 直接指定停在第幾格（走路用：腳步跟著實際移動的距離換格，腳才不會在地上滑）
+    step(k, n) { if (cur !== k || want !== k) { want = k; cur = k; show(k); } opts = { hold: n % ANIM[k].n }; },
+    // o.lock＝這段動作至少播幾毫秒（期間其他指令先排隊）；o.then＝播完接哪個；o.hold＝停在第幾格
+    play(k, o = {}) {
+      if (!ANIM[k]) k = 'idle';
+      const now = performance.now();
+      if (now < lockUntil && !o.force) { pend = [k, o]; clearTimeout(lt); lt = setTimeout(() => { const p = pend; pend = null; if (p) me.play(p[0], { ...p[1], force: true }); }, lockUntil - now); return me; }
+      if (o.lock) lockUntil = now + o.lock;
+      if (want === k && !o.restart && o.hold == null) return me; want = k;
+      preload(k).then(ok => { if (want !== k) return; if (!ok) return; cur = k; opts = o; f = -1; t0 = performance.now(); show(k); el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); });
+      return me;
+    },
+  };
+  return (el._a = me);
+}
+// 人物＋對話框：mood 是動畫名稱（見 ANIM），lines 是要說的話（會一個字一個字打出來）
+const MOOD = { open: 'talk', wait: 'talk', ready: 'draw', spin: 'pray' };
+function speak(el, bubble, mood, lines, o) {
+  if (el) actor(el).play(MOOD[mood] || mood, o);
+  if (!bubble) return;
+  const txt = lines.join('\n'); if (bubble._t === txt) return; bubble._t = txt;
+  clearInterval(bubble._iv); let i = 0; const all = [...txt];
+  const draw = () => { bubble.textContent = ''; all.slice(0, i).join('').split('\n').forEach((l, j) => { if (j) bubble.append(document.createElement('br')); bubble.append(l); }); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { i = all.length; return draw(); }
+  bubble._iv = setInterval(() => { i++; draw(); if (i % 3 === 1 && all[i - 1] !== '\n') beep(1100 + rnd(300), .015, 'square', .012); if (i >= all.length) clearInterval(bubble._iv); }, 32);
+}
+// 進度條上的小主持人：真的走路（側面畫格），走到位置後轉正面揮手
+// 腳步跟著移動距離換格：每走 STRIDE 像素換一格，所以不管走快走慢，腳都踩在地上不會滑
+function walker(bar) {
+  const el = document.createElement('div'); el.className = 'walker spr'; bar.append(el);
+  const a = actor(el); let x = null, goal = 0, last = performance.now(), moving = false, dist = 0, v = .1, stride = 9;
+  const STRIDE = 9, SPEED = .1;             // 每格 9px；平常 0.1px/ms（約一秒 100px）
+  a.play('wave', { hold: 0 });
+  const tick = now => { requestAnimationFrame(tick); const dt = Math.min(64, now - last); last = now;
+    if (x === null) x = goal; const d = goal - x;
+    if (Math.abs(d) > 1.5) {
+      if (!moving) { moving = true; v = Math.min(.22, Math.max(SPEED, Math.abs(d) / 3000)); stride = STRIDE * Math.sqrt(v / SPEED); } // 很遠就走快一點（步伐也跟著變大）
+      const mv = Math.min(Math.abs(d), dt * v * Math.min(1, .35 + Math.abs(d) / 60)); x += Math.sign(d) * mv; dist += mv; // 最後 60px 慢慢停下
+      a.step('walk', Math.floor(dist / stride)); el.classList.toggle('flip', d < 0);
+    } else if (moving) { moving = false; x = goal; dist = 0; el.classList.remove('flip'); a.play('wave', { force: true }); const r = el.getBoundingClientRect(); spark(r.left + r.width / 2, r.top + 10, '#ffd23f', 10); }
+    el.style.left = x + 'px'; };
+  requestAnimationFrame(tick);
+  return px => { goal = px; };
+}
+/* ===================== SECTION 13 END ===================== */
+
+/* ===================== SECTION 14 START · 音效 ===================== */
+let ac = null, sound = store.get('gd_sound', '1') === '1';
+function beep(f, d, type = 'square', vol = .05) {
+  if (!sound) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch {}
+}
+const fanfare = () => [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, .3, 'triangle', .13), i * 110));
+const blip = () => beep(880, .08, 'square', .05);
+function setSound(on) { sound = on; store.set('gd_sound', on ? '1' : '0'); $('#soundBtn').textContent = on ? '♪ ON' : '♪ OFF'; $('#soundBtn').setAttribute('aria-pressed', on); }
+$('#soundBtn').onclick = () => { setSound(!sound); if (sound) blip(); };
+setSound(sound);
+const unlockAudio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} };
+addEventListener('pointerdown', unlockAudio, { once: true });
+/* ===================== SECTION 14 END ===================== */
+
+/* ===================== SECTION 15 START · 資料庫連線（Firebase，或 ?demo 單機版） ===================== */
+let api, offset = 0;
+// 4 人測試版（網址加 ?test）：所有資料改放 games/test/ 底下，正式的名單、分數、照片都不會動到
+// 黑市和其他遊戲同時進行時，這一頁顯示在黑市裡面，直接共用外層的連線（每支手機只用 1 個連線）
+async function connect() {
+  let up = null; try { up = parent !== window && parent.gdShare ? parent.gdShare(window) : null; } catch {}
+  if (up) { offset = up.off(); setInterval(() => offset = up.off(), 3000); return up; }
+  const a = await connectDb(); if (!TEST) return a;
+  const r = p => p.startsWith('host/') ? p : 'games/test/' + p;
+  const tag = document.createElement('div'); tag.textContent = '4 人測試版'; tag.style.cssText = 'position:fixed;left:0;top:50%;translate:0 -50%;z-index:99;writing-mode:vertical-rl;padding:10px 1px;border-radius:0 6px 6px 0;background:#ffd23f;color:#141311;font:800 12px/1.2 var(--sans);letter-spacing:.1em;pointer-events:none'; document.body.append(tag);
+  return { ...a, watch: (p, cb) => a.watch(r(p), cb), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
+}
+async function connectDb() {
+  if (DEMO) return demoApi();
+  const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+  const [{ initializeApp }, A, D] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js')]);
+  const app = initializeApp(FIREBASE), auth = A.getAuth(app), db = D.getDatabase(app);
+  const user = await new Promise((ok, no) => { const off = A.onAuthStateChanged(auth, u => { if (u) { off(); ok(u); } }); A.signInAnonymously(auth).catch(no); });
+  D.onValue(D.ref(db, '.info/serverTimeOffset'), s => offset = s.val() || 0);
+  return {
+    uid: user.uid, TS: D.serverTimestamp(),
+    watch: (p, cb) => D.onValue(D.ref(db, p), s => cb(s.val()), e => fail(e)),
+    set: (p, v) => D.set(D.ref(db, p), v),
+    update: (p, o) => D.update(D.ref(db, p), o),
+    del: p => D.remove(D.ref(db, p)),
+    tx: (p, fn) => D.runTransaction(D.ref(db, p), fn).then(r => r.committed),
+    onConn: cb => D.onValue(D.ref(db, '.info/connected'), s => cb(!!s.val())),
+  };
+}
+// 單機示範：資料存在這台電腦，同一個瀏覽器的分頁之間會同步
+function demoApi() {
+  const KEY = 'gd_demo_db', bc = new BroadcastChannel('gd_demo'), subs = [];
+  let uid = sessionStorage.getItem('gd_demo_uid'); if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 9); sessionStorage.setItem('gd_demo_uid', uid); }
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const get = (o, p) => p.split('/').filter(Boolean).reduce((a, k) => a == null ? null : a[k], o) ?? null;
+  const fix = v => v === '__TS__' ? Date.now() : Array.isArray(v) ? v.map(fix) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
+  const put = (o, p, v) => { const ks = p.split('/').filter(Boolean), last = ks.pop(); let a = o; for (const k of ks) { if (typeof a[k] !== 'object' || a[k] === null) a[k] = {}; a = a[k]; } if (v == null) delete a[last]; else a[last] = fix(v); };
+  const emit = () => { const d = load(); subs.forEach(([p, cb]) => cb(structuredClone(get(d, p)))); };
+  const write = f => { const d = load(); f(d); localStorage.setItem(KEY, JSON.stringify(d)); bc.postMessage(1); emit(); return Promise.resolve(); };
+  bc.onmessage = emit; addEventListener('storage', emit);
+  return { uid, TS: '__TS__',
+    watch: (p, cb) => { const s = [p, cb]; subs.push(s); cb(get(load(), p)); return () => { const i = subs.indexOf(s); if (i >= 0) subs.splice(i, 1); }; },
+    set: (p, v) => write(d => put(d, p, v)),
+    update: (p, o) => write(d => Object.entries(o).forEach(([k, v]) => put(d, p + '/' + k, v))),
+    del: p => write(d => put(d, p, null)),
+    tx: (p, fn) => { const v = fn(get(load(), p)); return v === undefined ? Promise.resolve(false) : write(d => put(d, p, v)).then(() => true); },
+    onConn: cb => cb(true) };
+}
+function fail(e) { console.error(e); const m = $('#bootMsg'); $('#intro').classList.remove('out'); $('#intro').hidden = false; m.className = 'err'; m.textContent = '連不上資料庫：' + (e?.code || e?.message || e) + '。請重新整理頁面。'; }
+/* ===================== SECTION 15 END ===================== */
+
+/* ===================== SECTION 16 START · 大廳串接（身分、隊伍、計分、跳轉）—— 一般不用改 ===================== */
+let L = {}, GD = {}, ME = '';       // L＝大廳資料，GD＝這個遊戲自己的資料（games/遊戲id）
+const GPATH = 'games/' + GAME.id;
+const roster = () => Object.entries(L.roster || {}).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.o || 0) - (b.o || 0));
+const tCount = () => L.teams?.count || 0;
+const tName = i => (L.teams?.names || [])[i] || TEAM_NAMES[i] || `第 ${i + 1} 隊`;
+const tColor = i => TEAM_COLORS[i % TEAM_COLORS.length];
+const myId = () => { const id = (L.uids || {})[ME]; return id && (L.roster || {})[id]?.uid === ME ? id : null; };
+const gamePts = id => +(((L.scores || {})[id] || {})[GAME.id] || 0);
+// 加分（減分就給負數）：寫進大廳排行榜，這個遊戲的分數欄
+const addScore = (pid, d) => api.tx(`lobby/scores/${pid}/${GAME.id}`, cur => (+cur || 0) + d);
+// 幫整隊加分：記在大廳的隊伍加減分
+const addTeam = (t, d) => api.tx(`lobby/bonus/${t}`, cur => (+cur || 0) + d);
+function teamGamePts() {
+  const t = Array.from({ length: tCount() }, (_, i) => ({ i, pts: 0 }));
+  roster().forEach(p => { if (p.team != null && t[p.team]) t[p.team].pts += gamePts(p.id); });
+  return t;
+}
+const lobbyUrl = host => 'index.html' + (host ? `?host=${encodeURIComponent(PIN)}${MODE && '&' + MODE}` : MODE && '?' + MODE) + '#back';
+/* ===================== SECTION 16 END ===================== */
+
+/* ===================== SECTION 17 START · 主持人：共用工具（分數、參加者、結束遊戲） ===================== */
+function hostCommon() {
+  $('#lobbyLink').hidden = false; $('#lobbyLink').href = lobbyUrl(true);
+  $('#hK').textContent = `GAME ${GAME.no} · ${GAME.zh}`;
+  const w = GAME.en.split(' '); $('#hTitle').innerHTML = esc(w.slice(0, -1).join(' ')) + (w.length > 1 ? '<br>' : '') + `<em>${esc(w[w.length - 1])}.</em>`;
+  $('#endBtn').hidden = false; $('#endBtn').onclick = () => api.set('lobby/live', null).then(() => location.href = lobbyUrl(true));
+  $('#tbars').onclick = e => { const b = e.target.closest('.adj button'); if (!b) return; addTeam(+b.parentElement.dataset.t, +b.dataset.d); };
+  return () => {
+    const t = teamGamePts(), bonus = L.bonus || {}, max = Math.max(1, ...t.map(x => Math.abs(x.pts + (+bonus[x.i] || 0))));
+    $('#tbars').innerHTML = t.length ? t.map(x => { const v = x.pts + (+bonus[x.i] || 0);
+      return `<div class="trow" style="--tc:${tColor(x.i)}"><b>${esc(tName(x.i))}</b><div class="track"><i style="--w:${Math.max(0, v) / max * 100}%"></i></div><div class="pts">${v}</div><div class="adj" data-t="${x.i}"><button type="button" data-d="-1">−1</button><button type="button" data-d="1">+1</button><button type="button" data-d="5">+5</button></div></div>`; }).join('')
+      : '<p class="empty">還沒分隊（到大廳分隊）</p>';
+    const list = roster(); $('#hCount').textContent = `${list.filter(p => p.uid).length}/${list.length} 已報到`;
+    $('#mems').innerHTML = list.map(p => `<span class="m${p.uid ? '' : ' off'}" style="${p.team != null ? `--tc:${tColor(p.team)}` : ''}">${esc(p.name)}</span>`).join('') || '<p class="empty">大廳還沒有名單</p>';
+  };
+}
+/* ===================== SECTION 17 END ===================== */
+
+/* ===================== SECTION 18 START · 主持人：遊戲邏輯（在這裡寫遊戲） ===================== */
+const tVars = i => i == null ? '' : `--tc:${tColor(i)}`;
+const arr = x => (Array.isArray(x) ? x : Object.values(x || {})).filter(v => v != null);
+const now = () => Date.now() + offset;
+const mmss = s => s >= 60 ? `${Math.floor(s / 60)}:${pad(s % 60)}` : String(s);
+const totOf = i => +((GD.tot || {})['t' + i]) || 0;
+const inTeam = t => roster().filter(p => p.uid && p.team === t);   // 這一隊已報到的人
+const teamsHtml = cur => `<div class="teams">${Array.from({ length: tCount() }, (_, i) => `<div class="tc${i === cur ? ' now' : ''}" style="${tVars(i)}"><b>${esc(tName(i))}</b><span>${totOf(i)}</span></div>`).join('')}</div>`;
+// 頒獎台：rows＝[{i 隊伍, pts, key 同名次的判斷, note 小字}]，由高到低
+function podiumHtml(rows) {
+  const mx = Math.max(1, rows[0]?.pts || 0), top = rows.filter(x => x.key === rows[0].key), seat = [];
+  rows.forEach((x, k) => k % 2 ? seat.unshift([x, k]) : seat.push([x, k]));   // 第一名放中間
+  return `<div class="big mid"><h2 style="font-size:clamp(40px,5.2vw,92px)">${!rows[0]?.pts ? '這次沒有隊伍得分' : (top.length > 1 ? '並列冠軍：' : '冠軍是') + esc(top.map(x => tName(x.i)).join('、'))}</h2><div class="podium">${seat.map(([x, k]) => `<div style="${tVars(x.i)};--h:${36 + 60 * x.pts / mx + (k ? 0 : 4)}%;--k:${rows.length - k}"><b>${esc(tName(x.i))}</b><span>${x.pts}</span>${x.note ? `<small>${esc(x.note)}</small>` : ''}</div>`).join('')}</div></div>`;
+}
+const prankHtml = (rows, mine) => { const top = rows[0]?.pts && rows.find(x => x.i === mine)?.key === rows[0].key; return [top, `<h2>${top ? '我們第一名！' : '最後結果'}</h2><div class="prank">${rows.map(x => `<div style="${tVars(x.i)}"><span>${esc(tName(x.i))}</span><span>${x.pts}</span></div>`).join('')}</div>`]; };
+// 主持人下方的按鈕：ACT＝{按鈕 id: 要做的事}；「重新開始」要按兩次
+const B = (id, txt, sec, dis) => `<button class="btn ${sec ? 'sec' : 'big'}" id="${id}" type="button"${dis ? ' disabled' : ''}>${txt}</button>`;
+const AGAIN = '<button class="btn sec" id="cReset" type="button">重新開始這個遊戲</button>';
+function buttons(ACT, reset) {
+  const c = $('#ctl');
+  c.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; if (ACT[b.id]) return ACT[b.id]();
+    if (b.id === 'cReset') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次，會清除這個遊戲的分數'; setTimeout(() => { delete b.dataset.sure; b.textContent = '重新開始這個遊戲'; }, 4000); } else reset(); }
+  };
+  return h => { if (c._h === h) return; c._h = h; c.innerHTML = h; };
+}
+// 一次只做一件事，避免連按兩下重複執行
+function oneAtATime() { let busy = false; const once = f => async (...a) => { if (busy) return; busy = true; try { return await f(...a); } finally { busy = false; } }; once.busy = () => busy; return once; }
+// 資料放在 games/game7：
+//   phase: play（畫圖中）| done（這一隊結束）| end（全部結束的排名）
+//   stamp 這一場的編號、qid 每一題的流水號、round 第幾輪、team 上場隊伍、who 畫的人、qn 這一隊第幾題、w 題目、end 結束時間、ok 這一隊答對幾題、last 上一題結果
+//   o/{qid} 已打開題目、d/{qid}/{k1…} 筆畫、g/{qid}/{…} 隊友猜的、b/{qid} 畫的人按的（ok 有人喊對、skip 跳過）、tot 各隊累計分數
+// 上場的人：平常就是這一隊；隊伍只有 1 個人時（4 人測試版），其他人也一起來幫忙
+const squad = t => { const a = inTeam(t); return a.length > 1 ? a : [...a, ...roster().filter(p => p.uid && p.team !== t)]; };
+const ranking = () => Array.from({ length: tCount() }, (_, i) => ({ i, pts: totOf(i), key: totOf(i) })).sort((a, b) => b.pts - a.pts);
+const guessesOf = q => Object.values((GD.g || {})[q] || {}).filter(x => x?.v).sort((a, b) => (a.at || 0) - (b.at || 0));
+
+function hostGame() {
+  const host = $('#hGame'), G = p => api.update(GPATH, p), once = oneAtATime(); let viewKey = '', lastS = -1, nOps = '', nG = '';
+  const active = () => Array.from({ length: tCount() }, (_, i) => i).filter(i => inTeam(i).length);
+  const nm = id => (L.roster || {})[id]?.name || '？';
+  // 出下一題：qn 每題加 1，畫的人依序輪流；第二輪從還沒畫過的人接著
+  function question(team, qn, round) {
+    const sq = squad(team), base = round === GD.round && team === GD.team ? GD.base || 0 : ((GD.pos || {})['t' + team] || 0), w = takeWord();
+    return { qid: Date.now(), team, qn, base, who: sq[(base + qn) % sq.length].id, ['pos/t' + team]: base + qn + 1, w: hide(w), d: null, g: null, o: null, b: null };
+  }
+  const begin = (team, round) => ({ ...question(team, 0, round), phase: 'play', stamp: GD.stamp || Date.now(), round, ok: 0, last: null, end: now() + SEC() * 1000 + 800 });
+  const start = once(async () => {
+    if (!tCount()) return toast('請先到大廳分隊'); if (!active().length) return toast('還沒有人報到'); if (squad(active()[0]).length < 2) return toast('至少要 2 個人報到');
+    lastS = -1; await G(begin(active()[0], (GD.round || 0) + 1)); fanfare();
+  });
+  const advance = once(async (ok, by) => {
+    if (GD.phase !== 'play' || now() > GD.end + 400) return;
+    await G({ ...question(GD.team, (GD.qn || 0) + 1, GD.round), ok: (GD.ok || 0) + (ok ? 1 : 0), last: { ok: !!ok, w: unhide(GD.w).split('|')[0], by: by || '' } });
+    if (ok) { fanfare(); celebrate($('.sd', host) || host, '#ffffff'); } else beep(300, .12, 'triangle', .08);
+  });
+  const finish = once(async () => { if (GD.phase !== 'play') return; await G({ phase: 'done', last: { ok: false, w: unhide(GD.w).split('|')[0], by: '' } }); fanfare(); });
+  const fix = d => once(() => G({ ok: Math.max(0, (GD.ok || 0) + d) }));
+  const next = once(async () => {
+    if (GD.phase !== 'done') return; const t = GD.team, p = GD.ok || 0, i = active().find(x => x > t), tot = { ['tot/t' + t]: totOf(t) + p }; lastS = -1;
+    await G(i == null ? { phase: 'end', d: null, g: null, o: null, b: null, ...tot } : { ...begin(i, GD.round), ...tot }); if (p) await addTeam(t, p);
+  });
+  const reset = once(async () => { const t = { ...(GD.tot || {}) }; await api.set(GPATH, null); for (const k in t) if (t[k]) await addTeam(+k.slice(1), -t[k]); });
+
+  // 判斷隊友打的答案、畫的人按的按鈕
+  function judge() {
+    if (GD.phase !== 'play' || once.busy()) return; const ws = unhide(GD.w).split('|').map(norm), hit = guessesOf(GD.qid).find(x => ws.includes(norm(x.v)) && x.p !== GD.who), b = (GD.b || {})[GD.qid];
+    if (hit) advance(true, nm(hit.p)); else if (b === 'ok') advance(true); else if (b === 'skip') advance(false);
+  }
+  function view() {
+    const ph = GD.phase || '', key = [ph, GD.qid, GD.ok, tCount(), JSON.stringify([L.teams?.names, GD.tot])].join('|');
+    if (key !== viewKey) {
+      const was = viewKey.split('|')[0]; viewKey = key; nOps = nG = '';
+      const say = (m, x) => speak($('#hImg'), $('#hBub'), m, [x]), tag = `<span class="who" style="${tVars(GD.team)}">${esc(tName(GD.team))}</span>`; accent(ph && ph !== 'end' ? tColor(GD.team) : GAME.color);
+      if (!ph) {
+        host.innerHTML = `<div class="big"><h2>隊友畫，你來猜</h2><div class="rules"><div class="pn"><b>1</b>打開題目<br>用手機畫</div><div class="pn"><b>2</b>隊友用手機<br>打答案</div><div class="pn"><b>3</b>猜中 +1<br>換下一個人畫</div></div></div>`; say('talk', `每隊 ${SEC() / 60} 分鐘！`);
+      } else if (ph === 'play') {
+        const l = GD.last; host.innerHTML = `<div class="dr"><div class="bd"><canvas id="bd"></canvas><p id="bdt"></p></div><div class="sd"><div class="r1">${tag}<div class="clock" id="clock"></div></div><div class="art">${esc(nm(GD.who))} 在畫</div><div class="n">${GD.ok || 0}<small>題猜中</small></div><div class="gs" id="gs"></div></div></div>`;
+        say(l?.ok ? 'cheer' : 'cheerup', l ? `${l.ok ? '答對' : '上一題'}：${l.w}` : '不能寫字喔！'); tick();
+      } else if (ph === 'done') {
+        host.innerHTML = `<div class="big mid">${tag}<div class="score">${GD.ok || 0}</div><p>最後一題是「${esc(GD.last?.w || '')}」</p></div>${teamsHtml(GD.team)}`; say('clap', '時間到！'); if (was === 'play') celebrate(host, '#ffffff');
+      } else { host.innerHTML = podiumHtml(ranking()); say('trophy', '恭喜！'); fanfare(); celebrate(host, '#ffffff'); }
+    }
+    if (ph !== 'play') return;
+    // 筆畫和猜的答案一直在變，只更新那一塊
+    const ops = opsOf(GD.qid), open = (GD.o || {})[GD.qid], cv = $('#bd'), sig = ops.length + '/' + !!open + '/' + cv.clientWidth;
+    if (sig !== nOps) { nOps = sig; drawBoard(cv, ops); $('#bdt').innerHTML = ops.length ? '' : open ? '準備下筆…' : `${esc(nm(GD.who))}<br>請打開題目`; }
+    const gs = guessesOf(GD.qid), l = GD.last, gsig = gs.length + '';
+    if (gsig !== nG) { nG = gsig; $('#gs').innerHTML = gs.slice(-7).reverse().map(x => `<span>${esc(x.v)}</span>`).join('') || (l ? `<span class="${l.ok ? 'ok' : ''}">${l.ok ? `答對「${esc(l.w)}」${l.by ? '　' + esc(l.by) : ''}` : `跳過「${esc(l.w)}」`}</span>` : ''); }
+  }
+  const ctl = buttons({ cStart: start, cSkip: () => advance(false), cOk: () => advance(true), cDn: () => fix(-1)(), cUp: () => fix(1)(), cNext: next }, reset);
+  function paintCtl() {
+    const ph = GD.phase, last = !active().some(x => x > GD.team);
+    ctl(!ph ? (tCount() ? B('cStart', '第一隊開始') : '<p>還沒分隊，先回大廳分隊</p>') : ph === 'play' ? B('cSkip', '跳過', true) + B('cOk', '答對', true) : ph === 'done' ? B('cDn', '少 1 分', true) + B('cUp', '多 1 分', true) + B('cNext', last ? '看排名' : '下一隊開始') : AGAIN + B('cStart', '再來一輪'));
+  }
+  function tick() {
+    if (GD.phase !== 'play') return; const s = Math.max(0, Math.ceil((GD.end - now()) / 1000)), c = $('#clock'); if (c) { c.textContent = mmss(Math.min(s, SEC())); c.classList.toggle('low', s <= 10); }
+    if (s !== lastS && s <= 5 && s > 0) beep(880, .07, 'square', .05); lastS = s; judge(); if (now() > GD.end + 500) finish();
+  }
+  setInterval(tick, 200); addEventListener('resize', () => { if (GD.phase === 'play') { nOps = ''; view(); } });
+  return () => { view(); paintCtl(); judge(); };
+}
+/* ===================== SECTION 18 END ===================== */
+
+/* ===================== SECTION 19 START · 手機：遊戲邏輯（在這裡寫遊戲） ===================== */
+// 手機：畫的人有畫板，隊友打答案
+function playerGame() {
+  const box = $('#pGame'), play = $('#play'); let key = '', me = null, ink = 0, ops = [], seq = 0, st = 0, cur = null, buf = [], opened = 0, msg = '', n = 0;
+  const path = s => `${GPATH}/${s}/${GD.qid}`, drawing = () => GD.phase === 'play' && GD.who === me?.id && now() < GD.end;
+  const push = o => { ops.push(o); api.set(`${path('d')}/k${++seq}`, o).catch(() => {}); };
+  const flush = () => { if (!cur || !buf.length) return; push({ s: cur.s, c: cur.c, p: buf.join(',') }); buf = []; };
+  const redraw = () => { const c = $('#pad'); if (c) drawBoard(c, buf.length && cur ? [...ops, { s: cur.s, c: cur.c, p: buf.join(',') }] : ops); };
+  setInterval(() => { flush(); const c = $('.pclock', box); if (c && GD.phase === 'play') { const s = Math.max(0, Math.ceil((GD.end - now()) / 1000)); c.textContent = mmss(Math.min(s, SEC())); } }, 130);
+  const at = e => { const r = $('#pad').getBoundingClientRect(), f = (v, a, w) => Math.max(0, Math.min(1000, Math.round((v - a) / w * 1000))); return [f(e.clientX, r.left, r.width), f(e.clientY, r.top, r.height)]; };
+  box.addEventListener('pointerdown', e => { if (e.target.id !== 'pad' || cur || !drawing()) return; e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch {} cur = { id: e.pointerId, s: ++st, c: ink }; buf.push(...at(e)); redraw(); });
+  box.addEventListener('pointermove', e => { if (!cur || e.pointerId !== cur.id || !$('#pad')) return; const [x, y] = at(e), k = buf.length; if (k && Math.abs(buf[k - 2] - x) + Math.abs(buf[k - 1] - y) < 6) return; buf.push(x, y); redraw(); });
+  const up = e => { if (!cur || e.pointerId !== cur.id) return; flush(); cur = null; };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.k != null) { ink = +d.k; $$('.ink button', box).forEach((x, i) => x.classList.toggle('on', i === ink)); return; }
+    if (!d.do || !drawing()) return; blip();
+    if (d.do === 'open') { opened = GD.qid; api.set(path('o'), 1); paint(); }
+    if (d.do === 'undo' && ops.length) { push({ u: 1 }); redraw(); }
+    if (d.do === 'clear' && ops.length) { push({ x: 1 }); redraw(); }
+    if (d.do === 'ok' || d.do === 'skip') { $$('[data-do]', box).forEach(x => x.disabled = true); api.set(path('b'), d.do); }
+  });
+  box.addEventListener('submit', e => {
+    e.preventDefault(); const i = $('#gIn'), v = i.value.trim().slice(0, 12), q = GD.qid; if (!v || GD.phase !== 'play') return; i.value = ''; i.focus(); blip();
+    api.set(`${path('g')}/${me.id}_${Date.now().toString(36)}${n++}`, { p: me.id, v, at: api.TS }).catch(() => toast('沒送出去，再試一次'));
+    setTimeout(() => { if (GD.phase === 'play' && GD.qid === q && $('.pmsg', box)) $('.pmsg', box).textContent = `「${v}」不對，再猜`; }, 900);
+  });
+  function paint() {
+    const p = me, ph = GD.phase || '', mine = ph === 'play' && GD.who === p.id, mate = ph === 'play' && !mine && squad(GD.team).some(x => x.id === p.id), open = opened === GD.qid || !!(GD.o || {})[GD.qid];
+    const k = [ph, GD.stamp, GD.qid, mine, mate, open && mine, p.team, GD.ok, JSON.stringify(GD.tot)].join('|'); if (k === key) return; const nq = key.split('|')[2] !== String(GD.qid); key = k;
+    accent(ph && ph !== 'end' ? tColor(GD.team) : p.team != null ? tColor(p.team) : GAME.color); play.classList.toggle('turn', mine || mate); play.classList.toggle('draw', mine && open);
+    const say = (m, x) => speak($('#pImg'), $('#pBub'), m, [x]);
+    if (nq) { cur = null; buf = []; ops = mine ? opsOf(GD.qid) : []; seq = mine ? Math.max(0, ...Object.keys((GD.d || {})[GD.qid] || {}).map(x => +x.slice(1))) : 0; st = Math.max(0, ...ops.map(o => o.s || 0)); if (mine) navigator.vibrate?.([80, 60, 80]); }
+    if (!ph) { box.innerHTML = '<h2>畫圖猜謎</h2><p class="status">等主持人開始</p>'; return say('idle', '手指準備好！'); }
+    if (mine && !open) { box.innerHTML = '<div class="phud"><span>換你畫，別讓隊友看到</span><span class="pclock"></span></div><button class="open" type="button" data-do="open">打開題目</button>'; return; }
+    if (mine) {
+      box.innerHTML = `<div class="word"><span>${esc(unhide(GD.w).split('|')[0])}</span><span class="pclock"></span></div><canvas id="pad"></canvas><div class="ink">${INKS.map((c, i) => `<button type="button" data-k="${i}" style="--k:${c}"${i === ink ? ' class="on"' : ''} aria-label="顏色 ${i + 1}"></button>`).join('')}</div><div class="r3"><button class="btn sec" type="button" data-do="undo">復原</button><button class="btn sec" type="button" data-do="clear">清空</button><button class="btn sec" type="button" data-do="skip">跳過</button></div><button class="btn" type="button" data-do="ok">有人喊對了</button>`;
+      scrollTo(0, 0); return redraw();
+    }
+    if (mate) {   // 換題時保留輸入框，鍵盤才不會一直收起來
+      if (!$('#gIn', box)) box.innerHTML = '<div class="phud"><span id="gWho"></span><span class="pclock"></span></div><form><input class="tin" id="gIn" maxlength="12" placeholder="他在畫什麼？" autocomplete="off" enterkeyhint="send" aria-label="答案"><button class="btn go" type="submit" style="margin-top:12px">送出</button></form><p class="pmsg"></p>';
+      $('#gWho').textContent = `${(L.roster || {})[GD.who]?.name || ''} 在畫，看大螢幕`; if (nq) $('.pmsg', box).textContent = GD.last ? `${GD.last.ok ? '答對了' : '跳過'}：${GD.last.w}` : ''; return;
+    }
+    if (ph === 'play') { box.innerHTML = `<h2>${esc(tName(GD.team))}<br>畫圖中</h2><p class="status">別幫他們喊答案</p>`; return say('cheerup', '看大螢幕！'); }
+    if (ph === 'done') { box.innerHTML = `<h2>${esc(tName(GD.team))}猜中</h2><div class="gain">${GD.ok || 0}</div>`; return say('clap', '時間到！'); }
+    const [top, html] = prankHtml(ranking(), p.team); box.innerHTML = html; say(top ? 'cheer' : 'clap', top ? '太強了！' : '辛苦了！');
+  }
+  return p => { me = p; paint(); };
+}
+/* ===================== SECTION 19 END ===================== */
+
+/* ===================== SECTION 20 START · 啟動（一般不用改） ===================== */
+accent(GAME.color); $('#logo').append(giftIcon(2)); $('#brandTxt').textContent = `· ${GAME.en.toUpperCase()}`;
+$('#introH').innerHTML = `${esc(GAME.en.split(' ').slice(0, -1).join(' '))} <em>${esc(GAME.en.split(' ').slice(-1)[0])}.</em>`;
+$('#toLobby').href = lobbyUrl(false);
+(async () => {
+  try {
+    api = await connect(); ME = api.uid;
+    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } }
+    let common = () => {}, game;
+    if (IS_HOST) { $('#host').hidden = false; common = hostCommon(); game = hostGame(); } else { $('#play').hidden = false; game = playerGame(); }
+    const render = () => {
+      if (IS_HOST) { common(); game(); return; }
+      const id = myId(), p = id && L.roster[id];
+      $('#pNo').hidden = !!p; $('#pIn').hidden = !p;
+      $('#hudTeam').textContent = p?.team != null ? tName(p.team) : '';
+      if (!p) return speak($('#pImg'), $('#pBub'), 'confused', ['先回大廳報到喔']);
+      $('#pK').textContent = `GAME ${GAME.no} · ${GAME.zh}`; $('#pName').textContent = p.name;
+      $('#pTeam').innerHTML = p.team != null ? `<span class="tbadge" style="--tc:${tColor(p.team)}">${esc(tName(p.team))}</span>` : '';
+      $('#pPts').textContent = `這個遊戲得分：${gamePts(id)}`;
+      game({ id, ...p });
+    };
+    let gotL = false, gotG = false, seenLive;
+    const ready = () => { if (gotL && gotG && !$('#intro').classList.contains('out')) { $('#intro').classList.add('out'); setTimeout(() => $('#intro').hidden = true, 1000); } };
+    api.watch('lobby', v => {
+      L = v || {}; gotL = true;
+      // 手機：主持人結束這個遊戲（或換到別的遊戲）就自動回大廳
+      if (!IS_HOST) { const gm = L.live?.game || null; if (seenLive === undefined ? gm && gm !== GAME.id : seenLive === GAME.id && gm !== GAME.id) return location.href = lobbyUrl(false); seenLive = gm; }
+      ready(); render();
+    });
+    api.watch(GPATH, v => { GD = v || {}; gotG = true; ready(); render(); });
+  } catch (e) { fail(e); }
+})();
+/* ===================== SECTION 20 END ===================== */
+</script>
+</body>
+</html>

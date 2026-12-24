@@ -510,7 +510,9 @@ const GAMES = [
   { id: 'game2', no: '02', file: 'game2.html', en: 'Quiz Grid', zh: '九宮格搶答', desc: '每隊 3 分鐘，九宮格選類別、全隊搶答，Gemini 即時出題。', status: 'ready', color: '#9b8cff', icon: 2 },
   { id: 'game3', no: '03', file: 'game3.html', en: 'Intro Quiz', zh: '前奏猜歌', desc: '聽 20 秒前奏，用手機打出歌名，前三隊答對得 5、3、2 分。', status: 'ready', color: '#5fd38d', icon: 3 },
   { id: 'game4', no: '04', file: 'game4.html', en: 'Zhuyin Rush', zh: '聲母猜詞', desc: '看聲母喊出答案，每隊 2 分鐘，一人答一題，答對最多的贏。', status: 'ready', color: '#ffd23f', icon: 6 },
-  { id: 'game5', no: '05', file: 'game5.html', en: 'Game Five', zh: '遊戲 5（待定）', desc: '預留的遊戲位置，已接好大廳的名單、分隊和計分。', status: 'soon', color: '#ff8fc7', icon: 5 },
+  { id: 'game5', no: '05', file: 'game5.html', en: 'Code Breaker', zh: '猜數字', desc: '每隊一組密碼，用手機猜，看幾 A 幾 B，最先破解的三隊得分。', status: 'ready', color: '#ff8fc7', icon: 5 },
+  { id: 'game6', no: '06', file: 'game6.html', en: 'Mind Split', zh: '默契考驗', desc: '隊長出題，隊友各寫一個答案，沒有重複才得分。', status: 'ready', color: '#ff6b6b', icon: 4 },
+  { id: 'game7', no: '07', file: 'game7.html', en: 'Quick Draw', zh: '畫圖猜謎', desc: '看題目用手機畫，隊友猜，每隊 2 分鐘，猜中就換人畫。', status: 'ready', color: '#b6f24a', icon: 7 },
 ];
 // 內建名單：主持人第一次打開大廳、而且資料庫還沒有名單時，會自動寫入（之後在「設定」改）
 const DEFAULT_ROSTER = `林妙玉
@@ -890,14 +892,18 @@ function startHost() {
   const show = v => { if (v === view) return; view = v; $$('#host>section').forEach(x => x.hidden = x.id !== v); $$('#hnav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); scrollTo(0, 0); if (v !== 'stage3') enter($('#' + v)); };
   $('#hnav').onclick = e => { const b = e.target.closest('button'); if (b) { blip(); show(b.dataset.v); } };
   const ring = carousel(); show('stage3');
+  // 黑市可以一直在背景進行：黑市已經發牌、而且牌在這一台時，其他遊戲改從黑市頁裡面打開，背包才會繼續運作
+  const mk = {}; if (parent === window) ['phase', 'stamp'].forEach(k => api.watch('games/game1/' + k, v => mk[k] = v));
+  const mkHere = () => { try { return ['deal', 'play', 'over', 'recipe'].includes(mk.phase) && JSON.parse(localStorage.getItem('gd_market' + (DEMO ? '_demo' : '') + (TEST ? '_test' : ''))).stamp === mk.stamp; } catch { return false; } };
+  const openGame = g => { const K = 'gd_mk_away' + (TEST ? '_test' : ''), via = g.id !== 'game1' && mkHere(); if (parent === window) { if (via) sessionStorage.setItem(K, '1'); else if (g.id === 'game1') sessionStorage.removeItem(K); } location.href = goUrl(via ? gameOf('game1') : g, true); };
   // 遊戲按鈕（開始 / 回到遊戲 / 結束 / 預覽）
   $('#i3a').onclick = e => {
     const b = e.target.closest('button[data-a]'); if (!b) return; const g = gameOf(b.dataset.g);
     if (b.dataset.a === 'start') {
-      if (L.live?.game && L.live.game !== g.id) return toast(`「${gameOf(L.live.game)?.zh}」還在進行，先按「結束」`);
-      api.set('lobby/live', { game: g.id, at: api.TS }).then(() => { $('#goT').textContent = g.en; $('#goZh').textContent = g.zh; $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []); setTimeout(() => location.href = goUrl(g, true), 1300); }, e => toast('失敗：' + e.message));
+      if (L.live?.game && L.live.game !== g.id && L.live.game !== 'game1') return toast(`「${gameOf(L.live.game)?.zh}」還在進行，先按「結束」`);
+      api.set('lobby/live', { game: g.id, at: api.TS }).then(() => { $('#goT').textContent = g.en; $('#goZh').textContent = g.zh; $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []); setTimeout(() => openGame(g), 1300); }, e => toast('失敗：' + e.message));
     }
-    if (b.dataset.a === 'enter') location.href = goUrl(g, true);
+    if (b.dataset.a === 'enter') openGame(g);
     if (b.dataset.a === 'end') api.set('lobby/live', null).then(() => toast('遊戲結束，大家回到大廳'));
   };
   // 分隊

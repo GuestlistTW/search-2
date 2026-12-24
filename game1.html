@@ -414,7 +414,7 @@ const MK = {
   bonus: n => n >= 8 ? 10 : n >= 6 ? 6 : n >= 5 ? 3 : 0,   // 全隊湊到幾種成分，隊伍總分加幾分
 };
 const ITEM = { steal: '搶奪卡', peek: '預言家卡' };
-const GAME_NAMES = { gift: '交換禮物', game2: '九宮格' };   // 背包列上「去…」的名稱，沒寫到的顯示「遊戲」
+const GAME_NAMES = { gift: '交換禮物', game2: '九宮格', game3: '前奏猜歌', game4: '聲母猜詞', game5: '猜數字', game6: '默契考驗', game7: '畫圖猜謎' };   // 背包列上「去…」的名稱，沒寫到的顯示「遊戲」
 const FRAMED = self !== top && (() => { try { return top.location.pathname.endsWith('/game1.html'); } catch { return false; } })();                                // 這一頁是不是被黑市包在裡面
 /* ===================== SECTION 10 END ===================== */
 
@@ -745,6 +745,7 @@ function hostCommon() {
 // 寫到 games/game1 的資料：
 //   phase: deal（發牌，看任務）| play（交易中）| over（全部換完或收市）| recipe（公布配方）| final（排行）
 //   stamp 這一場的編號、pl 上場的人和隊伍、done 已經換過牌的人、drop 空投過了沒、res 最後結果
+//   try 試玩背包中：隨機發牌和道具、不計分、不限人數，手機可以自己再抽一張
 //   me/{玩家} 只給那個人看的內容（打亂過，不會直接被看到）、req/{玩家} 手機送來的動作
 const now = () => Date.now() + offset;
 const sgn = n => n > 0 ? '+' + n : n < 0 ? '−' + -n : '0';
@@ -803,6 +804,26 @@ function hostGame() {
     starting = false; refresh();
   }
 
+  // ---------- 試玩背包：不管幾個人、有沒有分隊，每個報到的人隨機拿到牌、任務、道具，不計分 ----------
+  const here = () => roster().filter(p => p.uid);
+  let tryDeck = [], tryN = 0;
+  function tryGive(id, n = 0) {   // 給一個人新的牌和道具
+    if (!tryDeck.length) tryDeck = makeDeck(99);
+    const old = mem.p[id], used = new Set(P().map(([, p]) => p.code)), lp = (L.roster || {})[id]; let code = old?.code; while (!code || (!old && used.has(code))) code = String(1000 + rnd(9000));
+    Object.entries(mem.inv).forEach(([k, v]) => { if (v.a === id || v.b === id) delete mem.inv[k]; });
+    const t = old ? old.t : lp?.team != null ? lp.team % 4 : tryN % 4, item = old?.item ? (old.item === 'steal' ? 'peek' : 'steal') : tryN % 2 ? 'peek' : 'steal'; if (!old) tryN++;
+    mem.p[id] = { t, card: tryDeck.pop(), code, done: false, item, n, seen: old?.seen, r: old?.r };
+  }
+  async function tryDeal() {
+    if (starting) return; if (!here().length) return toast('還沒有人報到，先請大家掃碼點名字'); starting = true; tryN = 0; tryDeck = [];
+    const pr = shuf([0, 1, 2, 3]), cl = shuf([0, 1, 2, 3]);
+    mem = { stamp: Date.now(), phase: 'play', try: true, out: mem.out || {}, drop: true, inv: {}, iid: 0, deals: 0, team: pr.map((x, t) => ({ prod: x, col: cl[t] })), p: {} };
+    here().forEach(p => tryGive(p.id)); saveMem();
+    try { await api.set(GPATH, nest(pubData())); fanfare(); } catch (e) { mem.stamp = 0; saveMem(); toast('寫入失敗：' + (e?.code || e?.message || e)); }
+    starting = false; refresh();
+  }
+  async function tryEnd() { mem = { out: mem.out }; saveMem(); await api.set(GPATH, null); viewKey = ''; refresh(); }
+
   // ---------- 把結果送給手機 ----------
   const liveItem = p => !p.item ? null : p.used ? 'used' : p.item === 'steal' && p.done ? 'void' : 'ok';
   function viewOf(pid) {
@@ -812,6 +833,7 @@ function hostGame() {
     if (p.peek) o.peek = p.peek;
     if (p.r) o.r = p.r;
     if (p.lock > now()) o.lock = p.lock;
+    if (p.n) o.n = p.n;
     const iv = Object.entries(mem.inv || {}), out = iv.find(([, v]) => v.a === pid), inn = iv.filter(([, v]) => v.b === pid);
     if (out) o.out = { id: out[0], w: out[1].b, exp: out[1].exp };
     if (inn.length) o.inn = inn.map(([id, v]) => ({ id, w: v.a, exp: v.exp }));
@@ -822,6 +844,7 @@ function hostGame() {
     const o = { stamp: mem.stamp, phase: mem.phase, drop: !!mem.drop };
     P().forEach(([pid, p]) => { o['pl/' + pid] = p.t; o['me/' + pid] = viewOf(pid); if (p.done) o['done/' + pid] = true; });
     if (mem.phase === 'final') o.res = mem.res;
+    if (mem.try) o.try = true;
     return o;
   }
   const nest = o => { const r = {}; Object.entries(o).forEach(([k, v]) => { const [a, b] = k.split('/'); if (b) (r[a] = r[a] || {})[b] = v; else r[a] = v; }); return r; };
@@ -849,6 +872,7 @@ function hostGame() {
   function act(pid, p, r) {
     const t = now(), q = r.to && mem.p[r.to];
     if (mem.phase !== 'play') return say(p, '現在不能操作');
+    if (r.t === 'again') { if (mem.try) tryGive(pid, (p.n || 0) + 1); return; }
     if (r.t === 'peek') {
       if (p.item !== 'peek' || p.used) return say(p, '沒有可以用的預言家卡');
       if (!q || q.t === p.t) return say(p, '請選別隊的人');
@@ -885,6 +909,7 @@ function hostGame() {
       clr['req/' + pid] = null; const p = mem.p[pid];
       if (!p || r.stamp !== mem.stamp || p.seen === r.id) return;
       p.seen = r.id; act(pid, p, r);
+      if (r.t === 'again' && mem.try) clr['done/' + pid] = null;
     });
     pub(clr); working = false; refresh();
   }
@@ -948,18 +973,19 @@ function hostGame() {
     const c = $('#ctl'), ph = live() ? mem.phase : GD.stamp ? 'lost' : '', B = (id, txt, sec, dis) => `<button class="btn ${sec ? 'sec' : 'big'}" id="${id}" type="button"${dis ? ' disabled' : ''}>${txt}</button>`;
     const again = B('cReset', '重新開始這個遊戲', true); let h = '';
     if (!judge) h = '<p>另一個分頁正在主持，請先關掉那個分頁。</p>';
-    else if (!ph) { const m = problem(); h = `<p>${m || `${teamsIn().flat().filter(p => !p.off && !p.out).length} 人上場`}</p>` + B('cDeal', '發牌', false, !!m); }
+    else if (!ph) { const m = problem(); h = `<p>${m || `${teamsIn().flat().filter(p => !p.off && !p.out).length} 人上場`}</p>` + B('cTry', '試玩背包', true, !here().length) + B('cDeal', '發牌', false, !!m); }
+    else if (mem.try) h = B('cTryEnd', '結束試玩', true) + B('cTry', '重新隨機發卡');
     else if (ph === 'lost') h = again;
     else if (ph === 'deal') h = again + B('cGo', '開始交易');
     else if (ph === 'play') h = B('cStop', '提前收市', true) + B('cDrop', mem.drop ? '已空投' : '空投道具', false, !!mem.drop);
     else if (ph === 'over') h = B('cRec', '公布配方');
     else if (ph === 'recipe') h = B('cFin', '公布排行');
     else if (ph === 'final') h = again;
-    if (judge && ['play', 'over', 'recipe', 'final'].includes(ph)) h = B('cAway', '去玩其他遊戲', true) + h;
+    if (judge && ['deal', 'play', 'over', 'recipe', 'final'].includes(ph)) h = B('cAway', '去玩其他遊戲', true) + h;
     if (c._h === h) return; c._h = h; c.innerHTML = h;
     const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
     on('cDeal', deal); on('cGo', begin); on('cDrop', airdrop); on('cRec', toRecipe); on('cFin', toFinal);
-    on('cAway', goAway);
+    on('cAway', goAway); on('cTry', tryDeal); on('cTryEnd', tryEnd);
     twice($('#cStop'), '再按一次就收市', stop); twice($('#cReset'), '再按一次，會清除這個遊戲的分數', resetAll);
   }
   host.addEventListener('click', e => {
@@ -972,7 +998,7 @@ function hostGame() {
   const names = ids => esc(ids.slice(0, 5).map(nameOf).join('、')) + (ids.length > 5 ? ` 等 ${ids.length} 人` : '');
   function view() {
     const ph = live() ? mem.phase : GD.stamp ? 'lost' : '';
-    const key = ph ? [ph, GD.stamp, JSON.stringify(L.teams || 0)].join('|') : JSON.stringify([mem.out, tCount(), L.teams, roster().map(p => [p.id, p.name, p.team, !!p.uid])]);
+    const key = ph ? [ph, GD.stamp, JSON.stringify(L.teams || 0), mem.try ? P().length : ''].join('|') : JSON.stringify([mem.out, tCount(), L.teams, roster().map(p => [p.id, p.name, p.team, !!p.uid])]);
     if (key !== viewKey) {
       const fresh = !viewKey || viewKey.split('|')[0] !== ph; viewKey = key; draw(ph, fresh);
     }
@@ -991,6 +1017,9 @@ function hostGame() {
     } else if (ph === 'deal') {
       host.innerHTML = `<div class="big"><div class="su-h" style="width:100%"><h2>牌發好了，<br>先看手機</h2><div class="fan">${[0, 1, 2, 3, 4, 5, 6].map(i => backHtml().replace('class="gc bk "', `class="gc bk" style="--i:${i}"`)).join('')}</div></div><div class="steps"><div class="pn"><i>1</i>找別隊的人，當面談</div><div class="pn"><i>2</i>輸入對方的 4 位數字</div><div class="pn"><i>3</i>對方同意就成交，每人只能換一次</div></div></div>`;
       speak($('#hImg'), $('#hBub'), 'point', ['任務別被看到喔']);
+    } else if (ph === 'play' && mem.try) {
+      host.innerHTML = `<div class="big mid"><h2>背包試玩中</h2><p class="lead">${P().length} 個人拿到隨機的牌和道具，不計分</p><div class="chips" style="justify-content:center">${P().map(([id]) => `<button type="button" disabled style="opacity:1;color:#f5f3ee">${esc(nameOf(id))}</button>`).join('')}</div></div>`;
+      speak($('#hImg'), $('#hBub'), 'point', ['點背包裡的東西看看！']);
     } else if (ph === 'play') {
       host.innerHTML = `<div class="qbar"><h2 class="tname">交易中</h2><div class="okc">還有<b id="left"></b>人沒換牌</div></div><div class="mk">${[0, 1, 2, 3].map(t => `<div class="mt" data-t="${t}" style="${tVars(t)}"><b>${esc(tName(t))}</b><span></span></div>`).join('')}</div>`;
       speak($('#hImg'), $('#hBub'), 'go', ['開始交易！'], { lock: 1100, then: 'cheerup' });
@@ -1012,7 +1041,8 @@ function hostGame() {
   // ---------- 同時進行其他遊戲 ----------
   const shell = $('#shell'), running = () => live(), AWAYK = 'gd_mk_away' + (TEST ? '_test' : ''), leave = $('#endBtn').onclick;
   function goAway() {
-    if (!shell.firstChild) { const f = document.createElement('iframe'); f.src = lobbyUrl(true).replace('#back', ''); f.title = '其他遊戲'; f.allow = 'camera; fullscreen'; shell.append(f); }
+    const cur = L.live?.game;   // 已經有別的遊戲在進行：直接打開那個遊戲，否則打開大廳
+    if (!shell.firstChild) { const f = document.createElement('iframe'); f.src = cur && cur !== GAME.id ? lobbyUrl(true).replace('index.html', cur + '.html').replace('#back', '#go') : lobbyUrl(true).replace('#back', ''); f.title = '其他遊戲'; f.allow = 'camera; fullscreen'; shell.append(f); }
     away = true; sessionStorage.setItem(AWAYK, '1'); refresh();
     if (L.live?.game === GAME.id) api.set('lobby/live', null);
   }
@@ -1023,7 +1053,7 @@ function hostGame() {
   function paintAway() {
     shell.hidden = !away; const go = running();
     $('#endBtn').hidden = $('#lobbyLink').hidden = go;                       // 黑市還沒結算前，不能離開這一頁
-    const pill = $('#hPill'), h = `<svg viewBox="0 0 100 100">${ART.bag}</svg>${!live() ? '回黑市' : mem.phase === 'play' ? `黑市　還有 ${undone().length} 人` : '黑市交易已完成'}`;
+    const pill = $('#hPill'), h = `<svg viewBox="0 0 100 100">${ART.bag}</svg>${!live() ? '回黑市' : mem.try ? '回背包試玩' : mem.phase === 'deal' ? '回黑市（還沒開始）' : mem.phase === 'play' ? `黑市　還有 ${undone().length} 人` : '黑市交易已完成'}`;
     pill.hidden = !away; if (pill._h !== h) { pill._h = h; pill.innerHTML = h; }
     const end = $('#hEnd'), show = away && ended; if (show && end.hidden) { end.innerHTML = '<div><h2>黑市交易已完成</h2><div class="r2"><button class="btn sec big" type="button" data-x="1">等一下再看</button><button class="btn big" type="button">看結果</button></div></div>'; celebrate(end.parentElement, '#5ee7ff'); } end.hidden = !show;
   }
@@ -1037,7 +1067,8 @@ function hostGame() {
     const t = now();
     // 該空投了：按鈕會發光提醒主持人
     $('#cDrop')?.classList.toggle('hot', !mem.drop && undone().length <= Math.max(4, Math.round(P().length * .6)));
-    if (allDone()) return stop();
+    if (mem.try) { const add = here().filter(p => !mem.p[p.id]); if (add.length) { add.forEach(p => tryGive(p.id)); pub(); refresh(); } }   // 試玩中才報到的人也會拿到牌
+    else if (allDone()) return stop();
     let ch = false;
     Object.entries(mem.inv).forEach(([id, v]) => { if (v.exp <= t) { delete mem.inv[id]; say(mem.p[v.a], `${nameOf(v.b)} 沒有回應`); ch = true; } });
     if (ch) pub();
@@ -1075,7 +1106,7 @@ function playerGame() {
   box.addEventListener('submit', e => { e.preventDefault(); if (typed.length < 4 || pending()) return; const c = typed; $('#gIn').blur(); typed = $('#gIn').value = ''; digits(); send({ t: 'ask', code: c }); });
   box.addEventListener('click', e => {
     const b = e.target.closest('[data-do]'); if (!b) return; const d = b.dataset.do;
-    if (d === 'cancel') return send({ t: 'cancel' });
+    if (d === 'cancel' || d === 'again') return send({ t: d });
     if (d === 'look') { blip(); look = b.dataset.k; delete fresh[look]; paint(); paintOv(); }
   });
   ov.addEventListener('click', e => {
@@ -1145,6 +1176,7 @@ function playerGame() {
   const message = (k, h) => { skeleton('m' + k, false); put($('#gMsg'), `<div class="pn card">${h}</div>`); };
   function tradeHtml(ph) {
     const code = `<div class="ticket"><span>你的數字</span><b>${V.code}</b></div>`, duel = (w, b) => `<div class="duel${w ? ' wait' : ''}">${cardHtml(V.card, 'foil')}${SWAP}${b || backHtml()}</div>`;
+    if (GD.try && !V.trying) { V.trying = 1; const h = tradeHtml(ph); V.trying = 0; return h + '<button class="btn sec" type="button" data-do="again" style="width:100%;margin-top:12px">試玩：再隨機抽一張</button>'; }
     if (V.done) return `<div class="table"><p class="line">${V.how === 'robbed' ? `<b>${esc(nameOf(V.w))}</b>搶走了你的牌` : V.how === 'steal' ? `你搶了<b>${esc(nameOf(V.w))}</b>的牌` : `跟<b>${esc(nameOf(V.w))}</b>換好了`}</p>${duel(false, cardHtml(V.gave, 'dead'))}</div>`;
     if (ph === 'deal') return `<div class="table">${duel()}${code}<p class="line">先看背包裡的任務</p></div>`;
     if (V.out) return `<div class="table">${duel(true)}<p class="line">等<b>${esc(nameOf(V.out.w))}</b>回應　<b data-until="${V.out.exp}">${secs(V.out.exp)}</b></p><button class="btn sec" type="button" data-do="cancel">取消邀請</button></div>`;
@@ -1188,6 +1220,7 @@ function playerGame() {
       if (V.done && !prev.done) { const w = nameOf(V.w); picking = sure = look = null;
         pop = V.how === 'robbed' ? { h: '你的牌被搶了！', p: `${esc(w)}用搶奪卡換走你的牌，你拿到這張。` } : { h: V.how === 'steal' ? '搶到了！' : '成交！' };
         V.how === 'robbed' ? beep(160, .4, 'sawtooth', .06) : fanfare(); buzz([80, 60, 80]); }
+      if ((V.n || 0) > (prev.n || 0)) { picking = sure = look = null; pop = { h: '抽到新的牌' }; fresh.item = 1; }
       if (V.item && !prev.item) { fresh.item = 1; toast(`你拿到${ITEM[V.item]}！`); fanfare(); buzz([60, 40, 60, 40, 120]); }
       if ((V.inn?.length || 0) > (prev.inn?.length || 0)) { beep(740, .15, 'triangle', .12); buzz([120, 80, 120]); }
     }
