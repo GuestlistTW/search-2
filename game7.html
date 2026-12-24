@@ -13,7 +13,7 @@
   Quick Draw · 畫圖猜謎（game7.html）
   ----------------------------------------------------------------
   規則：
-    · 一隊一隊上場，每隊 2 分鐘（4 人測試版 1 分鐘）
+    · 一隊一隊上場，由主持人選隊或隨機抽，每隊 2 分鐘（4 人測試版 1 分鐘）
     · 一個隊員在手機按「打開題目」，然後用手指畫，iPad 會即時顯示他的畫板
     · 隊友用手機打答案，打對自動算 1 分；用喊的也可以，畫的人按「有人喊對了」
     · 猜中或跳過就換下一個隊員畫；跳過不扣分；不能寫字、不能說話提示
@@ -72,6 +72,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 button.pill:hover,a.pill:hover{background:var(--txt);color:#111}
 a.pill{color:inherit;text-decoration:none}
 .pill:empty{display:none}
+#endBtn{background:#d62839;border-color:#ff7a86;color:#fff;font-weight:700}
+#endBtn:hover{background:#f5f3ee;color:#b3142a}
 .enter{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;font:600 15px/1 var(--sans);padding:0 28px;border-radius:99px;background:var(--c);color:#111;position:relative;overflow:hidden;box-shadow:0 0 40px -6px var(--c);transition:transform .4s var(--ease),filter .3s,box-shadow .4s}
 .enter:hover{transform:scale(1.04);box-shadow:0 0 60px -4px var(--c)}
 .enter::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff9 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.6s 1s infinite}
@@ -194,6 +196,15 @@ a.pill{color:inherit;text-decoration:none}
 .podium span{font:800 clamp(34px,3.8vw,64px)/1.1 var(--disp)}
 .podium small{font:700 clamp(16px,1.5vw,25px)/1.2 var(--sans);color:#e8e5f5}
 @keyframes grow{from{transform:scaleY(0);opacity:0}}
+/* --- 選隊 --- */
+.pickteam{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;width:100%;flex:0 1 40svh}
+.tcard{--tc:var(--c);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:24px 26px;border-radius:14px;border:1px solid color-mix(in srgb,var(--tc) 48%,transparent);background:radial-gradient(120% 70% at 50% 108%,color-mix(in srgb,var(--tc) 62%,transparent),transparent 78%),#17143ad9;color:var(--txt);text-align:left;transition:translate .2s var(--ease),border-color .3s}
+.tcard b{font:900 clamp(32px,3.2vw,56px)/1.2 var(--sans);color:var(--tc)}
+.tcard span{font:700 clamp(18px,1.5vw,26px)/1.5 var(--sans)}
+.tcard.done{background:#0b0a1799;border-color:#ffffff12}
+.tcard.done b,.tcard.done span{color:#9c96bd}
+.tcard.hot{background:var(--tc);border-color:#fff;box-shadow:0 0 60px -8px var(--tc);translate:0 -8px}
+.tcard.hot b,.tcard.hot span{color:#111}
 /* --- 畫圖猜謎 --- */
 .dr{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3vw}
 .bd{position:relative;height:100%;aspect-ratio:1;border-radius:22px;overflow:hidden;border:4px solid var(--c);box-shadow:0 0 70px -12px var(--c);background:#f7f5f0}
@@ -571,10 +582,11 @@ const lobbyUrl = host => 'index.html' + (host ? `?host=${encodeURIComponent(PIN)
 
 /* ===================== SECTION 17 START · 主持人：共用工具（分數、參加者、結束遊戲） ===================== */
 function hostCommon() {
-  $('#lobbyLink').hidden = false; $('#lobbyLink').href = lobbyUrl(true);
+  const last = () => { try { sessionStorage.setItem('gd_last_game', GAME.id); } catch {} };   // 回大廳時，選單停在這個遊戲
+  $('#lobbyLink').hidden = false; $('#lobbyLink').href = lobbyUrl(true); $('#lobbyLink').addEventListener('click', last);
   $('#hK').textContent = `GAME ${GAME.no} · ${GAME.zh}`;
   const w = GAME.en.split(' '); $('#hTitle').innerHTML = esc(w.slice(0, -1).join(' ')) + (w.length > 1 ? '<br>' : '') + `<em>${esc(w[w.length - 1])}.</em>`;
-  $('#endBtn').hidden = false; $('#endBtn').onclick = () => api.set('lobby/live', null).then(() => location.href = lobbyUrl(true));
+  $('#endBtn').hidden = false; $('#endBtn').onclick = () => api.set('lobby/live', null).then(() => { last(); location.href = lobbyUrl(true); });
   $('#tbars').onclick = e => { const b = e.target.closest('.adj button'); if (!b) return; addTeam(+b.parentElement.dataset.t, +b.dataset.d); };
   return () => {
     const t = teamGamePts(), bonus = L.bonus || {}, max = Math.max(1, ...t.map(x => Math.abs(x.pts + (+bonus[x.i] || 0))));
@@ -616,28 +628,50 @@ function buttons(ACT, reset) {
 // 一次只做一件事，避免連按兩下重複執行
 function oneAtATime() { let busy = false; const once = f => async (...a) => { if (busy) return; busy = true; try { return await f(...a); } finally { busy = false; } }; once.busy = () => busy; return once; }
 // 資料放在 games/game7：
-//   phase: play（畫圖中）| done（這一隊結束）| end（全部結束的排名）
-//   stamp 這一場的編號、qid 每一題的流水號、round 第幾輪、team 上場隊伍、who 畫的人、qn 這一隊第幾題、w 題目、end 結束時間、ok 這一隊答對幾題、last 上一題結果
+//   phase: pick（選下一隊）| ready（選好了，等開始計時）| play（畫圖中）| done（這一隊結束）| end（全部結束的排名）
+//   stamp 這一場的編號、qid 每一題的流水號、round 第幾輪、went 這一輪上場過的隊伍、team 上場隊伍、who 畫的人、qn 這一隊第幾題、w 題目、end 結束時間、ok 這一隊答對幾題、last 上一題結果
 //   o/{qid} 已打開題目、d/{qid}/{k1…} 筆畫、g/{qid}/{…} 隊友猜的、b/{qid} 畫的人按的（ok 有人喊對、skip 跳過）、tot 各隊累計分數
 // 上場的人：平常就是這一隊；隊伍只有 1 個人時（4 人測試版），其他人也一起來幫忙
 const squad = t => { const a = inTeam(t); return a.length > 1 ? a : [...a, ...roster().filter(p => p.uid && p.team !== t)]; };
 const ranking = () => Array.from({ length: tCount() }, (_, i) => ({ i, pts: totOf(i), key: totOf(i) })).sort((a, b) => b.pts - a.pts);
 const guessesOf = q => Object.values((GD.g || {})[q] || {}).filter(x => x?.v).sort((a, b) => (a.at || 0) - (b.at || 0));
 
+// ---- 選隊：主持人點隊伍，或按「隨機抽一隊」 ----
+// 4 人測試版：4 個人都在同一隊，選到哪一隊，大家就一起換到那一隊
+const moveTest = t => TEST ? api.update('lobby', Object.fromEntries(roster().map(p => ['roster/' + p.id + '/team', t]))) : Promise.resolve();
+let rolling = false;
+async function rollTeam(ids) {   // 亮框在隊伍之間跑，慢慢停在抽中的那一隊
+  if (rolling || !ids.length) return null; rolling = true;
+  const els = ids.map(i => $(`#hGame .tcard[data-t="${i}"]`)), win = rnd(ids.length), n = ids.length > 1 ? ids.length * 4 + win + 1 : 1;
+  for (let k = 0; k < n; k++) { els.forEach((e, j) => e?.classList.toggle('hot', j === k % ids.length)); beep(520 + (k % 5) * 60, .05, 'square', .05); await new Promise(r => setTimeout(r, 60 + (k / n) ** 3 * 300)); }
+  fanfare(); await new Promise(r => setTimeout(r, 900)); rolling = false; return ids[win];
+}
+// cards＝[{i 隊伍, done 已上場過, sub 小字}]
+const pickHtml = (title, cards) => `<div class="big"><h2>${title}</h2><div class="pickteam">${cards.map(x => x.done ? `<div class="tcard done"><b>${esc(tName(x.i))}</b><span>${x.sub}</span></div>` : `<button class="tcard" type="button" data-t="${x.i}" style="${tVars(x.i)}"><b>${esc(tName(x.i))}</b><span>${x.sub}</span></button>`).join('')}</div></div>`;
+const headN = i => TEST ? '' : `${roster().filter(p => p.team === i).length} 人`;
+const went = t => !!(GD.went || {})['t' + t];
+
 function hostGame() {
   const host = $('#hGame'), G = p => api.update(GPATH, p), once = oneAtATime(); let viewKey = '', lastS = -1, nOps = '', nG = '';
-  const active = () => Array.from({ length: tCount() }, (_, i) => i).filter(i => inTeam(i).length);
+  const active = () => Array.from({ length: tCount() }, (_, i) => i).filter(i => TEST || inTeam(i).length), rest = () => active().filter(t => !went(t));
+  host.addEventListener('click', e => { const b = e.target.closest('button.tcard'); if (b && !rolling) choose(+b.dataset.t); });
   const nm = id => (L.roster || {})[id]?.name || '？';
   // 出下一題：qn 每題加 1，畫的人依序輪流；第二輪從還沒畫過的人接著
   function question(team, qn, round) {
-    const sq = squad(team), base = round === GD.round && team === GD.team ? GD.base || 0 : ((GD.pos || {})['t' + team] || 0), w = takeWord();
+    const sq = squad(team), base = GD.phase === 'play' ? GD.base || 0 : ((GD.pos || {})['t' + team] || 0), w = takeWord();
     return { qid: Date.now(), team, qn, base, who: sq[(base + qn) % sq.length].id, ['pos/t' + team]: base + qn + 1, w: hide(w), d: null, g: null, o: null, b: null };
   }
   const begin = (team, round) => ({ ...question(team, 0, round), phase: 'play', stamp: GD.stamp || Date.now(), round, ok: 0, last: null, end: now() + SEC() * 1000 + 800 });
   const start = once(async () => {
     if (!tCount()) return toast('請先到大廳分隊'); if (!active().length) return toast('還沒有人報到'); if (squad(active()[0]).length < 2) return toast('至少要 2 個人報到');
-    lastS = -1; await G(begin(active()[0], (GD.round || 0) + 1)); fanfare();
+    await G({ phase: 'pick', stamp: GD.stamp || Date.now(), round: (GD.round || 0) + 1, team: null, went: null, ok: 0, last: null });
   });
+  const up = t => ({ phase: 'ready', team: t, ok: 0, last: null, d: null, g: null, o: null, b: null, ['went/t' + t]: 1 });
+  const choose = t => once(async () => { if (GD.phase !== 'pick' || !rest().includes(t)) return; blip(); await moveTest(t); await G(up(t)); })();
+  const roll = () => rollTeam(rest()).then(t => t != null && choose(t));
+  const repick = once(() => G({ phase: 'pick', ['went/t' + GD.team]: null, team: null }));
+  const go = once(async () => { if (GD.phase !== 'ready') return; lastS = -1; await G(begin(GD.team, GD.round)); fanfare(); });
+  const firstUp = t => { const sq = squad(t); return sq[((GD.pos || {})['t' + t] || 0) % sq.length]?.name || ''; };
   const advance = once(async (ok, by) => {
     if (GD.phase !== 'play' || now() > GD.end + 400) return;
     await G({ ...question(GD.team, (GD.qn || 0) + 1, GD.round), ok: (GD.ok || 0) + (ok ? 1 : 0), last: { ok: !!ok, w: unhide(GD.w).split('|')[0], by: by || '' } });
@@ -646,8 +680,9 @@ function hostGame() {
   const finish = once(async () => { if (GD.phase !== 'play') return; await G({ phase: 'done', last: { ok: false, w: unhide(GD.w).split('|')[0], by: '' } }); fanfare(); });
   const fix = d => once(() => G({ ok: Math.max(0, (GD.ok || 0) + d) }));
   const next = once(async () => {
-    if (GD.phase !== 'done') return; const t = GD.team, p = GD.ok || 0, i = active().find(x => x > t), tot = { ['tot/t' + t]: totOf(t) + p }; lastS = -1;
-    await G(i == null ? { phase: 'end', d: null, g: null, o: null, b: null, ...tot } : { ...begin(i, GD.round), ...tot }); if (p) await addTeam(t, p);
+    if (GD.phase !== 'done') return; const t = GD.team, p = GD.ok || 0, left = rest(), tot = { ['tot/t' + t]: totOf(t) + p };
+    if (left.length === 1) await moveTest(left[0]);   // 只剩一隊就不用選了
+    await G(!left.length ? { phase: 'end', d: null, g: null, o: null, b: null, ...tot } : left.length === 1 ? { ...up(left[0]), ...tot } : { phase: 'pick', team: null, ...tot }); if (p) await addTeam(t, p);
   });
   const reset = once(async () => { const t = { ...(GD.tot || {}) }; await api.set(GPATH, null); for (const k in t) if (t[k]) await addTeam(+k.slice(1), -t[k]); });
 
@@ -660,9 +695,13 @@ function hostGame() {
     const ph = GD.phase || '', key = [ph, GD.qid, GD.ok, tCount(), JSON.stringify([L.teams?.names, GD.tot])].join('|');
     if (key !== viewKey) {
       const was = viewKey.split('|')[0]; viewKey = key; nOps = nG = '';
-      const say = (m, x) => speak($('#hImg'), $('#hBub'), m, [x]), tag = `<span class="who" style="${tVars(GD.team)}">${esc(tName(GD.team))}</span>`; accent(ph && ph !== 'end' ? tColor(GD.team) : GAME.color);
+      const say = (m, x) => speak($('#hImg'), $('#hBub'), m, [x]), tag = `<span class="who" style="${tVars(GD.team)}">${esc(tName(GD.team))}</span>`; accent(ph && ph !== 'end' && ph !== 'pick' ? tColor(GD.team) : GAME.color);
       if (!ph) {
         host.innerHTML = `<div class="big"><h2>隊友畫，你來猜</h2><div class="rules"><div class="pn"><b>1</b>打開題目<br>用手機畫</div><div class="pn"><b>2</b>隊友用手機<br>打答案</div><div class="pn"><b>3</b>猜中 +1<br>換下一個人畫</div></div></div>`; say('talk', `每隊 ${SEC() / 60} 分鐘！`);
+      } else if (ph === 'pick') {
+        const any = Object.keys(GD.went || {}).length; host.innerHTML = pickHtml(any ? '下一隊是誰？' : '誰先上場？', active().map(i => ({ i, done: went(i), sub: went(i) ? `${totOf(i)} 分` : headN(i) }))); say('shrug', '誰先來？');
+      } else if (ph === 'ready') {
+        host.innerHTML = `<div class="big mid"><h2 style="font-size:clamp(64px,10vw,180px);color:var(--c)">${esc(tName(GD.team))}</h2><p>第一個畫：${esc(firstUp(GD.team))}</p></div>${teamsHtml(GD.team)}`; say('point', '換你們上場！');
       } else if (ph === 'play') {
         const l = GD.last; host.innerHTML = `<div class="dr"><div class="bd"><canvas id="bd"></canvas><p id="bdt"></p></div><div class="sd"><div class="r1">${tag}<div class="clock" id="clock"></div></div><div class="art">${esc(nm(GD.who))} 在畫</div><div class="n">${GD.ok || 0}<small>題猜中</small></div><div class="gs" id="gs"></div></div></div>`;
         say(l?.ok ? 'cheer' : 'cheerup', l ? `${l.ok ? '答對' : '上一題'}：${l.w}` : '不能寫字喔！'); tick();
@@ -677,10 +716,10 @@ function hostGame() {
     const gs = guessesOf(GD.qid), l = GD.last, gsig = gs.length + '';
     if (gsig !== nG) { nG = gsig; $('#gs').innerHTML = gs.slice(-7).reverse().map(x => `<span>${esc(x.v)}</span>`).join('') || (l ? `<span class="${l.ok ? 'ok' : ''}">${l.ok ? `答對「${esc(l.w)}」${l.by ? '　' + esc(l.by) : ''}` : `跳過「${esc(l.w)}」`}</span>` : ''); }
   }
-  const ctl = buttons({ cStart: start, cSkip: () => advance(false), cOk: () => advance(true), cDn: () => fix(-1)(), cUp: () => fix(1)(), cNext: next }, reset);
+  const ctl = buttons({ cRoll: roll, cRe: repick, cGo: go, cStart: start, cSkip: () => advance(false), cOk: () => advance(true), cDn: () => fix(-1)(), cUp: () => fix(1)(), cNext: next }, reset);
   function paintCtl() {
-    const ph = GD.phase, last = !active().some(x => x > GD.team);
-    ctl(!ph ? (tCount() ? B('cStart', '第一隊開始') : '<p>還沒分隊，先回大廳分隊</p>') : ph === 'play' ? B('cSkip', '跳過', true) + B('cOk', '答對', true) : ph === 'done' ? B('cDn', '少 1 分', true) + B('cUp', '多 1 分', true) + B('cNext', last ? '看排名' : '下一隊開始') : AGAIN + B('cStart', '再來一輪'));
+    const ph = GD.phase, last = !rest().length;
+    ctl(!ph ? (tCount() ? B('cStart', '開始') : '<p>還沒分隊，先回大廳分隊</p>') : ph === 'pick' ? AGAIN + B('cRoll', '隨機抽一隊') : ph === 'ready' ? (rest().length ? B('cRe', '換別隊', true) : '') + B('cGo', '開始計時') : ph === 'play' ? B('cSkip', '跳過', true) + B('cOk', '答對', true) : ph === 'done' ? B('cDn', '少 1 分', true) + B('cUp', '多 1 分', true) + B('cNext', last ? '看排名' : '下一隊') : AGAIN + B('cStart', '再來一輪'));
   }
   function tick() {
     if (GD.phase !== 'play') return; const s = Math.max(0, Math.ceil((GD.end - now()) / 1000)), c = $('#clock'); if (c) { c.textContent = mmss(Math.min(s, SEC())); c.classList.toggle('low', s <= 10); }
@@ -721,11 +760,13 @@ function playerGame() {
   });
   function paint() {
     const p = me, ph = GD.phase || '', mine = ph === 'play' && GD.who === p.id, mate = ph === 'play' && !mine && squad(GD.team).some(x => x.id === p.id), open = opened === GD.qid || !!(GD.o || {})[GD.qid];
-    const k = [ph, GD.stamp, GD.qid, mine, mate, open && mine, p.team, GD.ok, JSON.stringify(GD.tot)].join('|'); if (k === key) return; const nq = key.split('|')[2] !== String(GD.qid); key = k;
-    accent(ph && ph !== 'end' ? tColor(GD.team) : p.team != null ? tColor(p.team) : GAME.color); play.classList.toggle('turn', mine || mate); play.classList.toggle('draw', mine && open);
+    const k = [ph, GD.stamp, GD.qid, mine, mate, open && mine, p.team, GD.team, GD.ok, JSON.stringify(GD.tot)].join('|'); if (k === key) return; const nq = key.split('|')[2] !== String(GD.qid); key = k;
+    accent(ph && ph !== 'end' && ph !== 'pick' ? tColor(GD.team) : p.team != null ? tColor(p.team) : GAME.color); play.classList.toggle('turn', mine || mate); play.classList.toggle('draw', mine && open);
     const say = (m, x) => speak($('#pImg'), $('#pBub'), m, [x]);
     if (nq) { cur = null; buf = []; ops = mine ? opsOf(GD.qid) : []; seq = mine ? Math.max(0, ...Object.keys((GD.d || {})[GD.qid] || {}).map(x => +x.slice(1))) : 0; st = Math.max(0, ...ops.map(o => o.s || 0)); if (mine) navigator.vibrate?.([80, 60, 80]); }
     if (!ph) { box.innerHTML = '<h2>畫圖猜謎</h2><p class="status">等主持人開始</p>'; return say('idle', '手指準備好！'); }
+    if (ph === 'pick') { const can = p.team != null && !(GD.went || {})['t' + p.team]; box.innerHTML = `<h2>${can ? '下一隊會<br>是你們嗎？' : '換別隊了'}</h2><p class="status">${can ? '主持人正在選' : '幫他們加油'}</p>`; return say(can ? 'shrug' : 'clap', can ? '下一隊是誰呢？' : '辛苦了！'); }
+    if (ph === 'ready') { const us = p.team === GD.team; box.innerHTML = us ? '<h2>換你們上場！</h2><p class="status">手機拿好，隨時會輪到你畫</p>' : `<h2>${esc(tName(GD.team))}<br>準備上場</h2>`; return say(us ? 'go' : 'idle', us ? '加油！' : '先休息一下'); }
     if (mine && !open) { box.innerHTML = '<div class="phud"><span>換你畫，別讓隊友看到</span><span class="pclock"></span></div><button class="open" type="button" data-do="open">打開題目</button>'; return; }
     if (mine) {
       box.innerHTML = `<div class="word"><span>${esc(unhide(GD.w).split('|')[0])}</span><span class="pclock"></span></div><canvas id="pad"></canvas><div class="ink">${INKS.map((c, i) => `<button type="button" data-k="${i}" style="--k:${c}"${i === ink ? ' class="on"' : ''} aria-label="顏色 ${i + 1}"></button>`).join('')}</div><div class="r3"><button class="btn sec" type="button" data-do="undo">復原</button><button class="btn sec" type="button" data-do="clear">清空</button><button class="btn sec" type="button" data-do="skip">跳過</button></div><button class="btn" type="button" data-do="ok">有人喊對了</button>`;

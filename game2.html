@@ -71,6 +71,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 button.pill:hover,a.pill:hover{background:var(--txt);color:#111}
 a.pill{color:inherit;text-decoration:none}
 .pill:empty{display:none}
+#endBtn{background:#d62839;border-color:#ff7a86;color:#fff;font-weight:700}
+#endBtn:hover{background:#f5f3ee;color:#b3142a}
 .enter{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;font:600 15px/1 var(--sans);padding:0 28px;border-radius:99px;background:var(--c);color:#111;position:relative;overflow:hidden;box-shadow:0 0 40px -6px var(--c);transition:transform .4s var(--ease),filter .3s,box-shadow .4s}
 .enter:hover{transform:scale(1.04);box-shadow:0 0 60px -4px var(--c)}
 .enter::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff9 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.6s 1s infinite}
@@ -235,6 +237,8 @@ button.cell:active,.cell.hit{scale:.97;background:var(--c);color:var(--bk)}
 .tcard b{font:700 clamp(32px,3.2vw,56px)/1.2 var(--sans);color:var(--tc)}
 .tcard span{font-size:clamp(16px,1.25vw,21px);line-height:1.6}
 button.tcard:hover{translate:0 -8px;border-color:var(--tc)}
+.tcard.hot{background:var(--tc);border-color:#fff;box-shadow:0 0 60px -8px var(--tc);translate:0 -8px}
+.tcard.hot b,.tcard.hot span{color:#111}
 .tcard.done{background:#0b0a1799;border-color:#ffffff12}
 .tcard.done b,.tcard.done span{color:#9c96bd}
 .chips{display:flex;flex-wrap:wrap;gap:11px}
@@ -787,10 +791,11 @@ const lobbyUrl = host => 'index.html' + (host ? `?host=${encodeURIComponent(PIN)
 
 /* ===================== SECTION 17 START · 主持人：共用工具（分數、參加者、結束遊戲） ===================== */
 function hostCommon() {
-  $('#lobbyLink').hidden = false; $('#lobbyLink').href = lobbyUrl(true);
+  const last = () => { try { sessionStorage.setItem('gd_last_game', GAME.id); } catch {} };   // 回大廳時，選單停在這個遊戲
+  $('#lobbyLink').hidden = false; $('#lobbyLink').href = lobbyUrl(true); $('#lobbyLink').addEventListener('click', last);
   $('#hK').textContent = `GAME ${GAME.no} · ${GAME.zh}`;
   const w = GAME.en.split(' '); $('#hTitle').innerHTML = esc(w.slice(0, -1).join(' ')) + (w.length > 1 ? '<br>' : '') + `<em>${esc(w[w.length - 1])}.</em>`;
-  $('#endBtn').hidden = false; $('#endBtn').onclick = () => api.set('lobby/live', null).then(() => location.href = lobbyUrl(true));
+  $('#endBtn').hidden = false; $('#endBtn').onclick = () => api.set('lobby/live', null).then(() => { last(); location.href = lobbyUrl(true); });
   $('#tbars').onclick = e => { const b = e.target.closest('.adj button'); if (!b) return; addTeam(+b.parentElement.dataset.t, +b.dataset.d); };
   return () => {
     const t = teamGamePts(), bonus = L.bonus || {}, max = Math.max(1, ...t.map(x => Math.abs(x.pts + (+bonus[x.i] || 0))));
@@ -823,6 +828,17 @@ const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const stampOf = u => u === 'ok' ? `<span class="stampi">${TICK}</span>` : u === 'ng' ? `<span class="stampi">${CROSS}</span>` : '';
 // 公布答案時的四個選項（大螢幕和手機共用）
 const optsShown = (q, rv) => q.opts.map((o, i) => `<div class="opt${i === rv.a ? ' right' : i === rv.choice ? ' wrong' : ' dim'}"><i>${LETTERS[i]}</i><span>${esc(o)}</span>${i === rv.choice ? `<span class="whoi">${esc(rv.by)}</span>` : ''}${i === rv.a ? TICK.replace('<svg', '<svg class="ck"') : ''}</div>`).join('');
+
+// ---- 選隊：主持人點隊伍，或按「隨機抽一隊」 ----
+// 4 人測試版：4 個人都在同一隊，選到哪一隊，大家就一起換到那一隊
+const moveTest = t => TEST ? api.update('lobby', Object.fromEntries(roster().map(p => ['roster/' + p.id + '/team', t]))) : Promise.resolve();
+let rolling = false;
+async function rollTeam(ids) {   // 亮框在隊伍之間跑，慢慢停在抽中的那一隊
+  if (rolling || !ids.length) return null; rolling = true;
+  const els = ids.map(i => $(`#hGame .tcard[data-t="${i}"]`)), win = rnd(ids.length), n = ids.length > 1 ? ids.length * 4 + win + 1 : 1;
+  for (let k = 0; k < n; k++) { els.forEach((e, j) => e?.classList.toggle('hot', j === k % ids.length)); beep(520 + (k % 5) * 60, .05, 'square', .05); await new Promise(r => setTimeout(r, 60 + (k / n) ** 3 * 300)); }
+  fanfare(); await new Promise(r => setTimeout(r, 900)); rolling = false; return ids[win];
+}
 
 function hostGame() {
   let busy = false, viewKey = '', lastTick = 0;
@@ -876,8 +892,8 @@ function hostGame() {
   }
   // 主持人點選下一隊上場
   async function pickTeam(t) {
-    if (GD.phase !== 'ready' || doneT(t)) return;
-    blip(); await G({ cur: t });
+    if (GD.phase !== 'ready' || curTeam() != null || doneT(t)) return;
+    blip(); await moveTest(t); await G({ cur: t });
   }
   async function startTurn() {
     const t = curTeam(), b = bankOf(t);
@@ -953,7 +969,7 @@ function hostGame() {
     let h = '';
     const again = '<button class="btn sec sm" id="cReset" type="button">重新開始這個遊戲</button>';
     if (!ph) h = tCount() ? B('cPrep', pooling || (getPool().length ? `已出好 ${getPool().length} 隊，重新出題` : '先出好全部題目'), true, !!pooling) + B('cStart', '開始遊戲', false, !!pooling) : '<p>還沒分隊。先回大廳把大家分成幾隊，再回來開始。</p>';
-    else if (ph === 'ready' && t == null) h = again;
+    else if (ph === 'ready' && t == null) h = again + B('cRoll', '隨機抽一隊');
     else if (ph === 'ready') h = B('cRe', '換別隊', true) + (b?.st === 'gen' ? B('cBk', '不等了，用備用題庫', true) : '') + B('cGo', b?.st === 'gen' ? '題目還在出…' : '開始計時', false, b?.st === 'gen');
     else if (ph === 'board' || ph === 'q' || ph === 'rv') h = (ph === 'q' ? B('cSkip', '跳過這題', true) : '') + B('cStop', '提前結束', true);
     else if (ph === 'done') h = B('cNext', unplayed().filter(x => x !== t).length ? '選下一隊' : '看最後結果');
@@ -962,6 +978,7 @@ function hostGame() {
     $('#cStart')?.addEventListener('click', setup);
     $('#cPrep')?.addEventListener('click', remake);
     $('#cGo')?.addEventListener('click', startTurn);
+    $('#cRoll')?.addEventListener('click', () => rollTeam(unplayed()).then(t => t != null && pickTeam(t)));
     $('#cBk')?.addEventListener('click', useBackupNow);
     $('#cRe')?.addEventListener('click', () => G({ cur: null }));
     $('#cSkip')?.addEventListener('click', skip);
@@ -973,7 +990,7 @@ function hostGame() {
       resetAll(true);
     });
   }
-  host.addEventListener('click', e => { const b = e.target.closest('button.tcard'); if (b) pickTeam(+b.dataset.t); });
+  host.addEventListener('click', e => { const b = e.target.closest('button.tcard'); if (b && !rolling) pickTeam(+b.dataset.t); });
   function view() {
     const ph = GD.phase || '', t = curTeam(), q = GD.q, rv = GD.rv;
     const key = [ph, GD.stamp, t, JSON.stringify(GD.done || {}), GD.round, JSON.stringify(GD.used || {}), q?.id, rv?.id, JSON.stringify(GD.res || {}), tCount(), roster().length].join('|');
@@ -986,9 +1003,9 @@ function hostGame() {
       host.innerHTML = `<div class="big"><h2>三分鐘，<br>答對最多的贏</h2><p class="lead">九個類別，隊員誰都可以選、誰都可以搶。先看題目，兩秒後才出選項，第一個按的算數。九格都答過，才會換新的一組。</p></div>`;
       speak($('#hImg'), $('#hBub'), 'talk', ['手指準備好了嗎？']);
     } else if (ph === 'ready' && t == null) {
-      host.innerHTML = `<div class="big"><h2>下一隊是誰？</h2><div class="pickteam">${(GD.order || []).map(i => { const d = doneT(i), rr = (GD.res || {})[i];
+      host.innerHTML = `<div class="big"><h2>${Object.keys(GD.done || {}).length ? '下一隊是誰？' : '誰先上場？'}</h2><div class="pickteam">${(GD.order || []).map(i => { const d = doneT(i), rr = (GD.res || {})[i];
         return d ? `<div class="tcard done"><b>${esc(tName(i))}</b><span>答對 ${rr?.ok || 0} 題</span></div>`
-          : `<button class="tcard" type="button" data-t="${i}" style="${tVars(i)}"><b>${esc(tName(i))}</b><span>${members(i).length} 人<br><span class="gs" data-t="${i}"></span></span></button>`; }).join('')}</div></div>`;
+          : `<button class="tcard" type="button" data-t="${i}" style="${tVars(i)}"><b>${esc(tName(i))}</b><span>${TEST ? '' : members(i).length + ' 人'}<br><span class="gs" data-t="${i}"></span></span></button>`; }).join('')}</div></div>`;
       speak($('#hImg'), $('#hBub'), 'shrug', ['誰先來？']);
     } else if (ph === 'ready') {
       host.innerHTML = `<div class="big"><h2>${esc(tName(t))}上場</h2><div class="chips">${members(t).map(p => `<span class="m">${esc(p.name)}</span>`).join('')}</div><span class="gs" data-t="${t}"></span></div>`;

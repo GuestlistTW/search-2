@@ -73,6 +73,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 button.pill:hover,a.pill:hover{background:var(--txt);color:#111}
 a.pill{color:inherit;text-decoration:none}
 .pill:empty{display:none}
+#endBtn{background:#d62839;border-color:#ff7a86;color:#fff;font-weight:700}
+#endBtn:hover{background:#f5f3ee;color:#b3142a}
 .enter{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;font:600 15px/1 var(--sans);padding:0 28px;border-radius:99px;background:var(--c);color:#111;position:relative;overflow:hidden;box-shadow:0 0 40px -6px var(--c);transition:transform .4s var(--ease),filter .3s,box-shadow .4s}
 .enter:hover{transform:scale(1.04);box-shadow:0 0 60px -4px var(--c)}
 .enter::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff9 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.6s 1s infinite}
@@ -295,6 +297,8 @@ a.pill{color:inherit;text-decoration:none}
 .table{position:relative;overflow:hidden;padding:16px 16px 16px;display:flex;flex-direction:column;gap:12px;align-items:center;border-radius:22px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:radial-gradient(90% 46% at 50% 24%,color-mix(in srgb,var(--c) 38%,transparent),transparent),linear-gradient(180deg,#211c50,#121028);box-shadow:inset 0 0 0 5px #0b0a1755,0 24px 60px -30px #000}
 .duel{display:grid;grid-template-columns:1fr 44px 1fr;align-items:center;justify-items:center;width:100%}
 .duel .gc{--w:min(28vw,15svh,142px)}
+.solo{display:grid;place-items:center;width:100%}
+.solo .gc{--w:min(32vw,17svh,160px)}
 .duel>svg{width:40px;color:var(--c);filter:drop-shadow(0 0 10px var(--c))}
 .duel.wait>svg{animation:blink 1s steps(2,start) infinite}
 .duel.wait .gc.bk{animation:hover 1.6s ease-in-out infinite}
@@ -414,7 +418,7 @@ const MK = {
   bonus: n => n >= 8 ? 10 : n >= 6 ? 6 : n >= 5 ? 3 : 0,   // 全隊湊到幾種成分，隊伍總分加幾分
 };
 const ITEM = { steal: '搶奪卡', peek: '預言家卡' };
-const GAME_NAMES = { gift: '交換禮物', game2: '九宮格', game3: '前奏猜歌', game4: '聲母猜詞', game5: '猜數字', game6: '默契考驗', game7: '畫圖猜謎' };   // 背包列上「去…」的名稱，沒寫到的顯示「遊戲」
+const GAME_NAMES = { gift: '交換禮物', game2: '九宮格', game3: '前奏猜歌', game4: '注音大挑戰', game5: '猜數字', game6: '默契考驗', game7: '畫圖猜謎' };   // 背包列上「去…」的名稱，沒寫到的顯示「遊戲」
 const FRAMED = self !== top && (() => { try { return top.location.pathname.endsWith('/game1.html'); } catch { return false; } })();                                // 這一頁是不是被黑市包在裡面
 /* ===================== SECTION 10 END ===================== */
 
@@ -723,10 +727,11 @@ const lobbyUrl = host => 'index.html' + (host ? `?host=${encodeURIComponent(PIN)
 
 /* ===================== SECTION 17 START · 主持人：共用工具（分數、參加者、結束遊戲） ===================== */
 function hostCommon() {
-  $('#lobbyLink').hidden = false; $('#lobbyLink').href = lobbyUrl(true);
+  const last = () => { try { sessionStorage.setItem('gd_last_game', GAME.id); } catch {} };   // 回大廳時，選單停在這個遊戲
+  $('#lobbyLink').hidden = false; $('#lobbyLink').href = lobbyUrl(true); $('#lobbyLink').addEventListener('click', last);
   $('#hK').textContent = `GAME ${GAME.no} · ${GAME.zh}`;
   const w = GAME.en.split(' '); $('#hTitle').innerHTML = esc(w.slice(0, -1).join(' ')) + (w.length > 1 ? '<br>' : '') + `<em>${esc(w[w.length - 1])}.</em>`;
-  $('#endBtn').hidden = false; $('#endBtn').onclick = () => api.set('lobby/live', null).then(() => location.href = lobbyUrl(true));
+  $('#endBtn').hidden = false; $('#endBtn').onclick = () => api.set('lobby/live', null).then(() => { last(); location.href = lobbyUrl(true); });
   $('#tbars').onclick = e => { const b = e.target.closest('.adj button'); if (!b) return; addTeam(+b.parentElement.dataset.t, +b.dataset.d); };
   return () => {
     const t = teamGamePts(), bonus = L.bonus || {}, max = Math.max(1, ...t.map(x => Math.abs(x.pts + (+bonus[x.i] || 0))));
@@ -1175,13 +1180,13 @@ function playerGame() {
   function skeleton(k, cls) { if (mode === k) return; mode = k; play.classList.toggle('mkt', cls); box.innerHTML = cls ? '<div id="gHud"></div><div id="gTrade"></div><div id="gBag"></div>' : '<div id="gMsg"></div>'; scrollTo(0, 0); }
   const message = (k, h) => { skeleton('m' + k, false); put($('#gMsg'), `<div class="pn card">${h}</div>`); };
   function tradeHtml(ph) {
-    const code = `<div class="ticket"><span>你的數字</span><b>${V.code}</b></div>`, duel = (w, b) => `<div class="duel${w ? ' wait' : ''}">${cardHtml(V.card, 'foil')}${SWAP}${b || backHtml()}</div>`;
+    const code = `<div class="ticket"><span>你的數字</span><b>${V.code}</b></div>`, duel = (w, b) => `<div class="duel${w ? ' wait' : ''}">${cardHtml(V.card, 'foil')}${SWAP}${b || backHtml()}</div>`, solo = `<div class="solo">${cardHtml(V.card, 'foil')}</div>`;
     if (GD.try && !V.trying) { V.trying = 1; const h = tradeHtml(ph); V.trying = 0; return h + '<button class="btn sec" type="button" data-do="again" style="width:100%;margin-top:12px">試玩：再隨機抽一張</button>'; }
     if (V.done) return `<div class="table"><p class="line">${V.how === 'robbed' ? `<b>${esc(nameOf(V.w))}</b>搶走了你的牌` : V.how === 'steal' ? `你搶了<b>${esc(nameOf(V.w))}</b>的牌` : `跟<b>${esc(nameOf(V.w))}</b>換好了`}</p>${duel(false, cardHtml(V.gave, 'dead'))}</div>`;
-    if (ph === 'deal') return `<div class="table">${duel()}${code}<p class="line">先看背包裡的任務</p></div>`;
+    if (ph === 'deal') return `<div class="table">${solo}${code}<p class="line">先看背包裡的任務</p></div>`;
     if (V.out) return `<div class="table">${duel(true)}<p class="line">等<b>${esc(nameOf(V.out.w))}</b>回應　<b data-until="${V.out.exp}">${secs(V.out.exp)}</b></p><button class="btn sec" type="button" data-do="cancel">取消邀請</button></div>`;
-    if (V.lock > now()) return `<div class="table">${duel()}${code}<p class="line">輸錯太多次，再等 <b data-until="${V.lock}">${secs(V.lock)}</b> 秒</p></div>`;
-    return `<div class="table">${duel()}${code}<form class="ask"><p class="line">輸入對方的數字</p><div class="digs"><input id="gIn" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="對方的 4 位數字"><i class="cur"></i><i></i><i></i><i></i></div><button class="btn" id="gAsk" type="submit" disabled>發起交換</button></form></div>`;
+    if (V.lock > now()) return `<div class="table">${solo}${code}<p class="line">輸錯太多次，再等 <b data-until="${V.lock}">${secs(V.lock)}</b> 秒</p></div>`;
+    return `<div class="table">${solo}${code}<form class="ask"><p class="line">輸入對方的數字</p><div class="digs"><input id="gIn" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="對方的 4 位數字"><i class="cur"></i><i></i><i></i><i></i></div><button class="btn" id="gAsk" type="submit" disabled>發起交換</button></form></div>`;
   }
   const slot = (k, h) => `<button class="slot${fresh[k] ? ' new' : ''}" type="button" data-do="look" data-k="${k}">${h}</button>`;
   const bagHtml = () => `<div class="bagp"><h3><svg viewBox="0 0 100 100">${ART.bag}</svg>背包</h3><div class="slots">${slot('card', cardHtml(V.card))}${slot('mis', face('mis', '秘密任務', '#ffd98a', '任務'))}${V.item ? slot('item', itemCard(V.item, V.ist === 'ok' && GD.phase === 'play' ? '' : 'dead', V.ist === 'used' ? '用掉了' : V.ist === 'void' ? '已失效' : '道具')) : '<div class="slot">空格</div>'}</div></div>`;
