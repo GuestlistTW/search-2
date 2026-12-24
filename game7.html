@@ -158,6 +158,7 @@ a.pill{color:inherit;text-decoration:none}
   <div class="r">
     <span class="pill hide-s" id="hudTeam"></span>
     <button class="pill" id="soundBtn" type="button" aria-pressed="true" aria-label="音效">♪</button>
+    <button class="pill" id="takeBtn" type="button" hidden>改由這台主持</button>
     <a class="pill" id="lobbyLink" href="index.html" hidden>← 大廳</a>
     <button class="pill" id="endBtn" type="button" hidden>結束遊戲</button>
   </div>
@@ -237,6 +238,10 @@ a.pill{color:inherit;text-decoration:none}
 .tools .ink button{height:clamp(46px,7.4svh,68px);border-radius:12px;background:var(--k);border:3px solid #ffffff40}
 .tools .ink button.on{border-color:#fff;box-shadow:0 0 0 3px var(--c)}
 .tools .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* 畫圖平板：沒有主持人按鈕，畫面留給畫板 */
+#host.solo .area{bottom:2.4svh}#host.solo .sd{padding-bottom:0}#host.solo .hchar{display:none}
+#host.solo.wait .hchar{display:flex}#host.solo.wait .area{bottom:18svh}
+.pick2{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:3svh}
 .seg{display:inline-flex;padding:6px;border-radius:99px;border:1px solid #ffffff2e;background:#0b0a1799}
 .seg button{min-height:56px;padding:0 28px;border-radius:99px;font:800 clamp(18px,1.6vw,26px)/1 var(--sans);color:#cfcae8;transition:.25s var(--ease)}
 .seg button.on{background:var(--c);color:#111}
@@ -630,9 +635,9 @@ async function connect() {
   const a = await connectDb(); setTimeout(() => { try { sessionStorage.removeItem('gd_retry'); } catch {} }, 15000);
   let on = false, lost = false, lt = 0; a.onConn(ok => { clearTimeout(lt); if (ok) { if (lost) toast('已重新連線'); on = true; lost = false; } else if (on) lt = setTimeout(() => { lost = true; toast('網路斷線，正在重新連線…'); }, 4000); });
   if (!TEST) return a;
-  const r = p => p.startsWith('host/') ? p : 'games/test/' + p;
+  const r = p => p.startsWith('host/') || p.startsWith('games/hosts') ? p : 'games/test/' + p;
   const tag = document.createElement('div'); tag.textContent = '4 人測試版'; tag.style.cssText = 'position:fixed;left:0;top:50%;translate:0 -50%;z-index:99;writing-mode:vertical-rl;padding:10px 1px;border-radius:0 6px 6px 0;background:#ffd23f;color:#141311;font:800 12px/1.2 var(--sans);letter-spacing:.1em;pointer-events:none'; document.body.append(tag);
-  return { ...a, watch: (p, cb) => a.watch(r(p), cb), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
+  return { ...a, watch: (p, cb, no) => a.watch(r(p), cb, no), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
 }
 async function connectDb() {
   if (DEMO) return demoApi();
@@ -644,11 +649,12 @@ async function connectDb() {
   D.onValue(D.ref(db, '.info/serverTimeOffset'), s => offset = s.val() || 0);
   return {
     uid: user.uid, TS: D.serverTimestamp(),
-    watch: (p, cb) => D.onValue(D.ref(db, p), s => cb(s.val()), e => fail(e)),
+    watch: (p, cb, no) => D.onValue(D.ref(db, p), s => cb(s.val()), e => (no || fail)(e)),
     set: (p, v) => D.set(D.ref(db, p), v),
     update: (p, o) => D.update(D.ref(db, p), o),
     del: p => D.remove(D.ref(db, p)),
     tx: (p, fn) => D.runTransaction(D.ref(db, p), fn).then(r => r.committed),
+    bye: p => D.onDisconnect(D.ref(db, p)).remove(),   // 斷線時自動刪掉
     onConn: cb => D.onValue(D.ref(db, '.info/connected'), s => cb(!!s.val())),
   };
 }
@@ -671,6 +677,21 @@ function demoApi() {
     tx: (p, fn) => { const v = fn(get(load(), p)); return v === undefined ? Promise.resolve(false) : write(d => put(d, p, v)).then(() => true); },
     onConn: cb => cb(true) };
 }
+// 兩台裝置都登入主持人時，只能有一台當裁判，否則分數會重複計算。
+// games/hosts/main＝目前主持的裝置。別台登入時會轉到 game7.html?pad，選擇當「畫圖平板」或改由那台主持
+const HOSTS = 'games/hosts', HOST_OLD = 12 * 36e5;   // 超過 12 小時的紀錄視為上一場留下的，直接接手
+function onlyHost(claim) {
+  try { if (parent !== window && parent.gdShare) return Promise.resolve(); } catch {}   // 在黑市裡面打開的頁面，由外層負責
+  return new Promise(ok => {
+    let first = claim, dead = false;
+    api.watch(HOSTS + '/main', m => {
+      const old = !m || Date.now() + offset - (+m.at || 0) > HOST_OLD;
+      if (m && m.id !== ME && !old) return location.replace(`game7.html?host=${encodeURIComponent(PIN)}&pad=ask${MODE && '&' + MODE}`);
+      if ((first || old) && !dead) { first = false; api.set(HOSTS + '/main', { id: ME, at: api.TS, test: TEST }).catch(() => dead = true); }
+      ok();
+    }, () => ok());
+  });
+}
 // 連線失敗：先自動重試 3 次，還是不行才請他按「重新連線」
 function fail(e) {
   console.error(e); const m = $('#bootMsg'), K = 'gd_retry', pin = /密碼/.test(e?.message || ''); let n = 3; try { n = +sessionStorage.getItem(K) || 0; } catch {}
@@ -683,6 +704,7 @@ function bootMsg(t, s) { const m = $('#bootMsg'); m.className = 'err'; m.innerHT
 /* ===================== SECTION 15 END ===================== */
 
 /* ===================== SECTION 16 START · 大廳串接（身分、隊伍、計分、跳轉）—— 一般不用改 ===================== */
+const PAD = IS_HOST && QS.has('pad'); let iPad = false;   // PAD＝這台只當畫圖平板；iPad＝（主持人電腦用）畫圖平板有沒有連線
 let L = {}, GD = {}, ME = '';       // L＝大廳資料，GD＝這個遊戲自己的資料（games/遊戲id）
 const GPATH = 'games/' + GAME.id;
 const roster = () => Object.entries(L.roster || {}).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.o || 0) - (b.o || 0));
@@ -837,10 +859,16 @@ function hostGame() {
     if (hit) advance(true, nm(hit.p)); else if (b === 'ok') advance(true); else if (b === 'skip') advance(false);
   }
   function view() {
-    const ph = GD.phase || '', key = [ph, GD.qid, GD.ok, !!GD.pad, tCount(), JSON.stringify([L.teams?.names, GD.tot])].join('|');
+    const ph = GD.phase || '', key = [ph, GD.qid, GD.ok, !!GD.pad, iPad, PAD && firstUp(GD.team), tCount(), JSON.stringify([L.teams?.names, GD.tot])].join('|');
     if (key !== viewKey) {
-      const was = viewKey.split('|')[0]; viewKey = key; nOps = nG = ''; $('#host').classList.toggle('pad', ph === 'play' && !!GD.pad);
+      const was = viewKey.split('|')[0]; viewKey = key; nOps = nG = ''; $('#host').classList.toggle('pad', ph === 'play' && !!GD.pad && (PAD || !iPad));
       const say = (m, x) => speak($('#hImg'), $('#hBub'), m, [x]), tag = `<span class="who" style="${tVars(GD.team)}">${esc(tName(GD.team))}</span>`; accent(ph && ph !== 'end' && ph !== 'pick' ? tColor(GD.team) : GAME.color);
+      if (PAD && !(ph === 'play' && GD.pad)) {   // 畫圖平板：還沒輪到畫圖時的等待畫面
+        $('#host').classList.add('wait');
+        host.innerHTML = ph === 'ready' && GD.pad ? `<div class="big mid"><h2 style="font-size:clamp(56px,9vw,150px);color:var(--c)">${esc(tName(GD.team))}</h2><p>第一個畫：${esc(firstUp(GD.team))}</p></div>` : `<div class="big mid"><h2>畫圖平板</h2><p>${ph === 'done' ? '時間到！' : ph === 'play' || ph === 'ready' ? '這一隊用自己的手機畫' : '輪到畫圖時，畫板會自動出現'}</p></div>`;
+        return say(ph === 'ready' ? 'point' : 'idle', ph === 'ready' ? '換你們上場！' : '準備好了！');
+      }
+      $('#host').classList.remove('wait');
       if (!ph) {
         host.innerHTML = `<div class="big"><h2>隊友畫，你來猜</h2><div class="rules"><div class="pn"><b>1</b>${pref() ? '手機看題目<br>上台畫給大家看' : '打開題目<br>用手機畫'}</div><div class="pn"><b>2</b>隊友用手機<br>打答案</div><div class="pn"><b>3</b>猜中 +1<br>換下一個人畫</div></div></div>`; say('talk', `每隊 ${SEC() / 60} 分鐘！`);
       } else if (ph === 'pick') {
@@ -848,7 +876,7 @@ function hostGame() {
       } else if (ph === 'ready') {
         host.innerHTML = `<div class="big mid"><h2 style="font-size:clamp(64px,10vw,180px);color:var(--c)">${esc(tName(GD.team))}</h2><p>第一個畫：${esc(firstUp(GD.team))}</p><div class="seg" role="group" aria-label="在哪裡畫"><button type="button" data-pad="1" class="${GD.pad ? 'on' : ''}">上台用 iPad 畫</button><button type="button" data-pad="0" class="${GD.pad ? '' : 'on'}">用自己的手機畫</button></div></div>${teamsHtml(GD.team)}`; say('point', '換你們上場！');
       } else if (ph === 'play') {
-        const l = GD.last; host.innerHTML = `<div class="dr"><div class="bd"><canvas id="bd"></canvas><p id="bdt"></p></div><div class="sd"><div class="r1">${tag}<div class="clock" id="clock"></div></div><div class="art">${esc(nm(GD.who))} 在畫</div><div class="n">${GD.ok || 0}<small>題猜中</small></div><div class="gs" id="gs"></div>${GD.pad ? toolsHtml() : ''}</div></div>`;
+        const l = GD.last; host.innerHTML = `<div class="dr"><div class="bd"><canvas id="bd"></canvas><p id="bdt"></p></div><div class="sd"><div class="r1">${tag}<div class="clock" id="clock"></div></div><div class="art">${esc(nm(GD.who))} 在畫</div><div class="n">${GD.ok || 0}<small>題猜中</small></div><div class="gs" id="gs"></div>${GD.pad && (PAD || !iPad) ? toolsHtml() : ''}</div></div>`;
         say(l?.ok ? 'cheer' : 'cheerup', l ? `${l.ok ? '答對' : '上一題'}：${l.w}` : '不能寫字喔！'); tick();
       } else if (ph === 'done') {
         host.innerHTML = `<div class="big mid">${tag}<div class="score">${GD.ok || 0}</div><p>最後一題是「${esc(GD.last?.w || '')}」</p></div>${teamsHtml(GD.team)}`; say('clap', '時間到！'); if (was === 'play') celebrate(host, '#ffffff');
@@ -870,10 +898,40 @@ function hostGame() {
   }
   function tick() {
     if (GD.phase !== 'play') return; const s = Math.max(0, Math.ceil((GD.end - now()) / 1000)), c = $('#clock'); if (c) { c.textContent = mmss(Math.min(s, SEC())); c.classList.toggle('low', s <= 10); }
+    if (PAD) return;   // 計時、判斷對錯都由主持人電腦處理
     if (s !== lastS && s <= 5 && s > 0) beep(880, .07, 'square', .05); lastS = s; judge(); if (now() > GD.end + 500) finish();
   }
   setInterval(tick, 200); addEventListener('resize', () => { if (GD.phase === 'play') { nOps = ''; view(); } });
-  return () => { autoPrep(); view(); paintCtl(); judge(); };
+  return PAD ? view : () => { autoPrep(); view(); paintCtl(); judge(); };
+}
+
+// ---- 畫圖平板（網址有 ?pad）：主持人的第二台裝置，只負責畫，不計分、不出聲 ----
+function padPage() {
+  const url = (pad, test) => `game7.html?host=${encodeURIComponent(PIN)}&pad=${pad}${DEMO ? '&demo' : ''}${test ? '&test' : ''}`;
+  const take = async () => { try { await api.set(HOSTS + '/main', { id: ME, at: api.TS, test: TEST }); await api.del(HOSTS + '/pad'); } catch { return toast('沒有成功，再試一次'); } location.replace(lobbyUrl(true)); };
+  const open = () => { $('#host').hidden = false; $('#host').classList.add('solo'); $('#ctl').hidden = true; $('#intro').classList.add('out'); setTimeout(() => $('#intro').hidden = true, 1000); };
+  let asking = QS.get('pad') === 'ask', started = false;
+  api.watch(HOSTS + '/main', m => {
+    if (m?.id === ME) return location.replace(lobbyUrl(true));
+    if (m && !!m.test !== TEST) return location.replace(url(asking ? 'ask' : 1, m.test));   // 跟著主持人電腦切換正式版／4 人測試版
+    if (!asking) start();
+  });
+  if (asking) {
+    open(); $('#host').classList.add('wait'); speak($('#hImg'), $('#hBub'), 'shrug', ['這台要做什麼呢？']);
+    $('#hGame').innerHTML = '<div class="big mid"><h2>另一台正在主持</h2><p>這台要當畫圖平板嗎？</p><div class="pick2"><button class="btn big" type="button" id="padYes">當畫圖平板</button><button class="btn sec" style="min-height:66px" type="button" id="padNo">改由這台主持</button></div></div>';
+    $('#padYes').onclick = () => { asking = false; history.replaceState(null, '', url(1, TEST)); start(); }; $('#padNo').onclick = take;
+  }
+  function start() {
+    if (started) return; started = true; open(); sound = false; $('#soundBtn').hidden = true; $('#hGame').innerHTML = '';
+    const b = $('#takeBtn'); b.hidden = false; b.onclick = () => { if (b.dataset.sure) return take(); b.dataset.sure = 1; b.textContent = '再按一次確定'; setTimeout(() => { delete b.dataset.sure; b.textContent = '改由這台主持'; }, 4000); };
+    // 告訴主持人電腦「平板在線上」，電腦就會收起顏色工具；關掉或斷線會自動取消
+    api.onConn(on => { if (!on) return; Promise.resolve(api.bye?.(HOSTS + '/pad')).then(() => api.set(HOSTS + '/pad', ME)).catch(() => {}); });
+    addEventListener('pagehide', () => { api.del(HOSTS + '/pad'); });
+    let lock = null; const awake = () => { if (document.visibilityState === 'visible' && !(lock && !lock.released)) navigator.wakeLock?.request('screen').then(x => lock = x).catch(() => {}); };   // 不要讓平板自動關螢幕
+    awake(); addEventListener('pointerdown', awake); document.addEventListener('visibilitychange', awake);
+    const draw = hostGame(); let gl = false, gg = false; const go = () => { if (gl && gg) draw(); };
+    api.watch('lobby', v => { L = v || {}; gl = true; go(); }); api.watch(GPATH, v => { GD = v || {}; gg = true; go(); });
+  }
 }
 /* ===================== SECTION 18 END ===================== */
 
@@ -924,7 +982,7 @@ function playerGame() {
     }
     if (mate) {   // 換題時保留輸入框，鍵盤才不會一直收起來
       if (!$('#gIn', box)) box.innerHTML = '<div class="phud"><span id="gWho"></span><span class="pclock"></span></div><form><input class="tin" id="gIn" maxlength="12" placeholder="他在畫什麼？" autocomplete="off" enterkeyhint="send" aria-label="答案"><button class="btn go" type="submit" style="margin-top:12px">送出</button></form><p class="pmsg"></p>';
-      $('#gWho').textContent = `${(L.roster || {})[GD.who]?.name || ''} 在畫，看大螢幕`; if (nq) $('.pmsg', box).textContent = GD.last ? `${GD.last.ok ? '答對了' : '跳過'}：${GD.last.w}` : ''; return;
+      $('#gWho').textContent = `${(L.roster || {})[GD.who]?.name || ''} 在畫`; if (nq) $('.pmsg', box).textContent = GD.last ? `${GD.last.ok ? '答對了' : '跳過'}：${GD.last.w}` : ''; return;
     }
     if (ph === 'play') { box.innerHTML = `<h2>${esc(tName(GD.team))}<br>畫圖中</h2><p class="status">別幫他們喊答案</p>`; return say('cheerup', '看大螢幕！'); }
     if (ph === 'done') { box.innerHTML = `<h2>${esc(tName(GD.team))}猜中</h2><div class="gain">${GD.ok || 0}</div>`; return say('clap', '時間到！'); }
@@ -941,12 +999,13 @@ $('#toLobby').href = lobbyUrl(false);
 // 大廳的「準備題目」用隱藏視窗打開這頁（?prep=1）：只出題、存在這台，不連資料庫
 if (QS.has('prep')) prepare().then(b => parent.postMessage({ prep: GAME.id, ok: !b.fail, n: b.n }, location.origin));
 else (async () => {
+  let gotL = false, gotG = false, seenLive, render = () => {};
   try {
     api = await connect(); ME = api.uid;
-    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } }
+    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } if (PAD) return padPage(); await onlyHost(); api.watch(HOSTS + '/pad', v => { iPad = !!v; if (gotL && gotG) render(); }, () => {}); }
     let common = () => {}, game;
     if (IS_HOST) { $('#host').hidden = false; common = hostCommon(); game = hostGame(); } else { $('#play').hidden = false; game = playerGame(); }
-    const render = () => {
+    render = () => {
       if (IS_HOST) { common(); game(); return; }
       const id = myId(), p = id && L.roster[id];
       $('#pNo').hidden = !!p; $('#pIn').hidden = !p;
@@ -957,7 +1016,6 @@ else (async () => {
       $('#pPts').textContent = `這個遊戲得分：${gamePts(id)}`;
       game({ id, ...p });
     };
-    let gotL = false, gotG = false, seenLive;
     const ready = () => { if (gotL && gotG && !$('#intro').classList.contains('out')) { $('#intro').classList.add('out'); setTimeout(() => $('#intro').hidden = true, 1000); } };
     api.watch('lobby', v => {
       L = v || {}; gotL = true;

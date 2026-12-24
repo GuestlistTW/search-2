@@ -918,9 +918,9 @@ async function connect() {
   const a = await connectDb(); setTimeout(() => { try { sessionStorage.removeItem('gd_retry'); } catch {} }, 15000);
   let on = false, lost = false, lt = 0; a.onConn(ok => { clearTimeout(lt); if (ok) { if (lost) toast('已重新連線'); on = true; lost = false; } else if (on) lt = setTimeout(() => { lost = true; toast('網路斷線，正在重新連線…'); }, 4000); });
   if (!TEST) return a;
-  const r = p => p.startsWith('host/') ? p : 'games/test/' + p;
+  const r = p => p.startsWith('host/') || p.startsWith('games/hosts') ? p : 'games/test/' + p;
   const tag = document.createElement('div'); tag.textContent = '4 人測試版'; tag.style.cssText = 'position:fixed;left:0;top:50%;translate:0 -50%;z-index:99;writing-mode:vertical-rl;padding:10px 1px;border-radius:0 6px 6px 0;background:#ffd23f;color:#141311;font:800 12px/1.2 var(--sans);letter-spacing:.1em;pointer-events:none'; document.body.append(tag);
-  return { ...a, watch: (p, cb) => a.watch(r(p), cb), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
+  return { ...a, watch: (p, cb, no) => a.watch(r(p), cb, no), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
 }
 async function connectDb() {
   if (DEMO) return demoApi();
@@ -932,7 +932,7 @@ async function connectDb() {
   D.onValue(D.ref(db, '.info/serverTimeOffset'), s => offset = s.val() || 0);
   return {
     uid: user.uid, TS: D.serverTimestamp(),
-    watch: (p, cb) => D.onValue(D.ref(db, p), s => cb(s.val()), e => fail(e)),
+    watch: (p, cb, no) => D.onValue(D.ref(db, p), s => cb(s.val()), e => (no || fail)(e)),
     set: (p, v) => D.set(D.ref(db, p), v),
     update: (p, o) => D.update(D.ref(db, p), o),
     del: p => D.remove(D.ref(db, p)),
@@ -958,6 +958,21 @@ function demoApi() {
     del: p => write(d => put(d, p, null)),
     tx: (p, fn) => { const v = fn(get(load(), p)); return v === undefined ? Promise.resolve(false) : write(d => put(d, p, v)).then(() => true); },
     onConn: cb => cb(true) };
+}
+// 兩台裝置都登入主持人時，只能有一台當裁判，否則分數會重複計算。
+// games/hosts/main＝目前主持的裝置。別台登入時會轉到 game7.html?pad，選擇當「畫圖平板」或改由那台主持
+const HOSTS = 'games/hosts', HOST_OLD = 12 * 36e5;   // 超過 12 小時的紀錄視為上一場留下的，直接接手
+function onlyHost(claim) {
+  try { if (parent !== window && parent.gdShare) return Promise.resolve(); } catch {}   // 在黑市裡面打開的頁面，由外層負責
+  return new Promise(ok => {
+    let first = claim, dead = false;
+    api.watch(HOSTS + '/main', m => {
+      const old = !m || Date.now() + offset - (+m.at || 0) > HOST_OLD;
+      if (m && m.id !== ME && !old) return location.replace(`game7.html?host=${encodeURIComponent(PIN)}&pad=ask${MODE && '&' + MODE}`);
+      if ((first || old) && !dead) { first = false; api.set(HOSTS + '/main', { id: ME, at: api.TS, test: TEST }).catch(() => dead = true); }
+      ok();
+    }, () => ok());
+  });
 }
 // 連線失敗：先自動重試 3 次，還是不行才請他按「重新連線」
 function fail(e) {
@@ -1348,7 +1363,7 @@ if (QS.has('prep')) { const n = Math.min(8, +QS.get('prep') || 4), say = (k, don
 else (async () => {
   try {
     api = await connect(); ME = api.uid;
-    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } }
+    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } await onlyHost(); }
     let common = () => {}, game;
     if (IS_HOST) { $('#host').hidden = false; common = hostCommon(); game = hostGame(); } else { $('#play').hidden = false; game = playerGame(); }
     const render = () => {

@@ -162,7 +162,6 @@ a.pill{color:inherit;text-decoration:none}
     <button class="pill" id="soundBtn" type="button" aria-pressed="true" aria-label="音效">♪</button>
     <a class="pill" id="lobbyLink" href="index.html" hidden>← 大廳</a>
     <button class="pill" id="endBtn" type="button" hidden>結束遊戲</button>
-    <button class="pill" id="bagX" type="button" hidden>✕ 關閉</button>
   </div>
 </header>
 <!-- ===================== SECTION 07 END ===================== -->
@@ -323,16 +322,35 @@ a.pill{color:inherit;text-decoration:none}
 .line{font:700 19px/1.5 var(--sans);text-align:center;overflow-wrap:anywhere}
 .line b{font-weight:900;color:var(--c)}
 .table>.btn{width:100%}
-/* --- 背包 --- */
-.bagp{padding:12px 16px 16px;border-radius:22px;border:1px solid #ffffff24;background:linear-gradient(180deg,#ffffff14,#ffffff06)}
-.bagp h3{display:flex;align-items:center;gap:8px;font:900 19px/1.2 var(--sans);margin-bottom:10px}
-.bagp h3 svg{width:28px}
-.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.slot{position:relative;display:grid;place-items:center;aspect-ratio:5/7;border-radius:12px;border:2px dashed #ffffff2b;background:#0b0a1780;color:#bdb8d8;font:500 15px/1.4 var(--sans)}
-button.slot{border:0;background:none;transition:translate .2s,scale .1s}
-button.slot:active{scale:.95}
-.slot .gc{--w:min(calc((100vw - 84px)/3),154px)}
-.slot.new::before{content:'';position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius:50%;background:#ff5e7a;border:3px solid #17143a;z-index:3;animation:blink 1s steps(2,start) infinite}
+/* --- 背包：浮在大廳或遊戲上面的道具欄 --- */
+#play.docked{position:fixed;z-index:50;left:10px;right:10px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom));min-height:0;max-height:calc(100svh - 92px - env(safe-area-inset-bottom));max-width:460px;margin-inline:auto;padding:0;overflow:auto;overscroll-behavior:contain;border-radius:22px;border:2px solid color-mix(in srgb,var(--c) 72%,#fff 8%);background:radial-gradient(90% 200px at 50% 0,color-mix(in srgb,var(--c) 30%,transparent),transparent),#19153d;box-shadow:0 0 0 5px #0b0a17,0 0 60px -8px var(--c),0 30px 70px #000;animation:bagin .28s var(--ease) both}
+@keyframes bagin{from{opacity:0;transform:translateY(26px) scale(.96)}}
+#play.docked .pchar{display:none}
+#play.docked #pIn{gap:0}
+#scrim{position:fixed;inset:0;z-index:44;background:#07061299}
+.bag-h{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;background:#221d50;border-bottom:2px solid #0b0a17}
+.bag-h>svg{width:34px;height:34px;flex:none}
+.bag-h b{font:900 21px/1.2 var(--sans)}
+.bag-h #pTeam{margin-right:auto;display:flex}
+#bagX{min-height:44px;padding:0 16px;border-radius:12px;background:var(--txt);color:#111;font:800 16px/1 var(--sans);white-space:nowrap}
+#play.docked #pGame{padding:14px;gap:12px}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.slot{--k:#ffffff30;position:relative;display:flex;flex-direction:column;gap:7px;min-width:0;padding:0;background:none;color:#cfcae8;font:700 14px/1.25 var(--sans);text-align:center;transition:scale .1s}
+.slot{text-wrap:balance}
+.slot i{position:relative;display:grid;place-items:center;height:clamp(76px,14.5svh,112px);border-radius:14px;border:2px solid var(--k);background:#0d0b20;box-shadow:inset 0 4px 12px #000a}
+.slot.has{color:#fff}.slot.has:active{scale:.95}
+.slot.has i{background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--k) 62%,transparent),transparent 76%),#0d0b20;box-shadow:inset 0 0 0 3px #0b0a17,0 0 20px -8px var(--k)}
+.slot svg,.slot img{width:68%;height:80%;object-fit:contain;filter:drop-shadow(0 4px 5px #0009)}
+.slot.dead i{filter:grayscale(1) brightness(.6)}
+.slot.new i::after{content:'';position:absolute;right:-6px;top:-6px;width:18px;height:18px;border-radius:50%;background:#ff5e7a;border:3px solid #19153d;animation:blink 1s steps(2,start) infinite}
+.slot.low{display:none}
+@media (min-height:700px){.slot.low{display:flex}.slot.low i{height:56px}}
+#play.docked .table{padding:0;gap:10px;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+#play.docked .duel{grid-template-columns:auto 44px auto;justify-content:center;gap:10px}
+#play.docked .duel .gc{--w:clamp(56px,11svh,84px)}
+#play.docked .digs i{height:50px}
+#play.docked .btn{min-height:52px}
+.bag-t{font:900 24px/1.3 var(--sans);text-align:center}
 /* --- 蓋在最上面的視窗 --- */
 .ov{position:fixed;inset:0;z-index:70;display:flex;padding:22px 16px max(22px,env(safe-area-inset-bottom));background:#0b0a17eb;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow:auto}
 .ov>div{margin:auto;width:100%;max-width:460px;display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center}
@@ -366,35 +384,34 @@ button.slot:active{scale:.95}
 #shell{position:fixed;inset:0;z-index:40;background:var(--bg)}
 #shell iframe{display:block;width:100%;height:100%;border:0}
 #shell.ph{bottom:calc(66px + env(safe-area-inset-bottom))}
-#dock{position:fixed;left:0;right:0;bottom:0;z-index:45;height:calc(66px + env(safe-area-inset-bottom));padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;background:#17143a;border-top:1px solid #ffffff2e}
-#dock button{display:flex;align-items:center;justify-content:center;gap:10px;height:50px;padding:0 12px;border-radius:14px;background:#ffffff14;font:900 18px/1.2 var(--sans);white-space:nowrap;overflow:hidden}
-#dock button:active{background:#ffffff30}
-#dock svg{width:30px;height:30px;flex:none}
-#dock span{overflow:hidden;text-overflow:ellipsis;text-align:left}
-#dock small{display:block;font:500 13px/1.25 var(--sans);color:#cfcae8;overflow:hidden;text-overflow:ellipsis}
-#dock .x{background:var(--txt);color:#111}
-#dock .hot{background:#5ee7ff;color:#111;animation:hotd .8s ease-in-out infinite alternate}
-#dock .hot small{color:#111}#dock .hot svg{--c:#17143a}
-@keyframes hotd{to{filter:brightness(1.25)}}
-/* 打字時鍵盤會佔掉一半畫面，先把下方按鈕收起來 */
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:45;height:calc(66px + env(safe-area-inset-bottom));padding:7px max(10px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:flex;justify-content:center;gap:8px;background:#100e22}
+#dock button{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 14px;border-radius:16px;font:900 18px/1.2 var(--sans);white-space:nowrap;overflow:hidden;transition:scale .12s,filter .2s}
+#dock button:active{scale:.96}
+#dBag{flex:1 1 0;min-width:0;max-width:360px;border:2px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 46%,#241f55),color-mix(in srgb,var(--c) 14%,#17143a));box-shadow:inset 0 2px 0 #ffffff38,0 0 22px -8px var(--c)}
+#dBag svg{width:38px;height:38px;flex:none;filter:drop-shadow(0 3px 3px #0007)}
+#dBag span{overflow:hidden;text-overflow:ellipsis;text-align:left}
+#dBag small{display:block;font:600 13px/1.25 var(--sans);color:#fff;overflow:hidden;text-overflow:ellipsis}
+#dBag.on{background:color-mix(in srgb,var(--c) 14%,#0d0b20);box-shadow:inset 0 3px 10px #000a}
+#dBag.hot{animation:hotd .7s ease-in-out infinite alternate}
+#dTeam{flex:none;min-width:112px;border:2px solid #ffffff26;background:linear-gradient(180deg,#322c68,#201b4a);box-shadow:inset 0 2px 0 #ffffff1f}
+#dTeam svg{width:27px;height:27px;flex:none}
+@keyframes hotd{to{filter:brightness(1.5);box-shadow:inset 0 2px 0 #ffffff38,0 0 34px 0 var(--c)}}
+/* 打字時鍵盤會佔掉一半畫面：收起下方按鈕，背包移到鍵盤上面 */
 html.kbd #dock{display:none}html.kbd #shell.ph{bottom:0}
-/* 從其他遊戲打開背包：卡片排最上面 */
-.bagv #gBag{order:-1}.bagv #gHud{order:-2}
-#bagX{background:var(--txt);color:#111}
-/* --- 隊員名單 --- */
-#tOv>div{align-items:stretch;text-align:left;gap:16px;margin-top:0}
-.tm-h{position:sticky;top:-22px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-22px -16px 0;padding:16px;background:#0b0a17}
-.tm-h h2{font-size:28px}
-.tm-h button{min-height:44px;padding:0 18px;border-radius:99px;background:var(--txt);color:#111;font:800 16px/1 var(--sans);white-space:nowrap}
-.tmt{--tc:var(--c);padding:14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);background:color-mix(in srgb,var(--tc) 14%,#14112c)}
-.tmt h4{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:900 20px/1.3 var(--sans);color:var(--tc);margin-bottom:10px}
-.tmt h4 small{font:600 14px/1.3 var(--sans);color:#e8e5f5}
-.tmt ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tmt li{padding:10px 12px;border-radius:12px;background:#0b0a1780;font:700 17px/1.3 var(--sans);overflow-wrap:anywhere}
-.tmt li small{display:block;font:500 13px/1.3 var(--sans);color:#bdb8d8}
-.tmt li.off{color:#a9a4c4}
-.tmt li.me{background:var(--tc);color:#111}.tmt li.me small{color:#111}
-.tmt.sm li{font-size:15px;padding:8px 10px}.tmt.sm h4{font-size:17px}
+html.kbd #play.docked{top:calc(var(--vt,0px) + 8px);bottom:auto;max-height:calc(var(--vh,50svh) - 16px)}
+/* --- 隊員名單：白色＝已報到，灰色＝還沒 --- */
+#tOv{background:#07061299;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden}
+#tOv>div{align-items:stretch;text-align:left;gap:0;max-height:100%;overflow:auto;overscroll-behavior:contain;border-radius:22px;border:2px solid color-mix(in srgb,var(--c) 72%,#fff 8%);background:#19153d;box-shadow:0 0 0 5px #0b0a17,0 30px 70px #000;animation:bagin .28s var(--ease) both}
+.tm-h{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 18px;background:#221d50;border-bottom:2px solid #0b0a17}
+.tm-h h2{font:900 21px/1.2 var(--sans)}
+.tm-h button{min-height:44px;padding:0 16px;border-radius:12px;background:var(--txt);color:#111;font:800 16px/1 var(--sans);white-space:nowrap}
+.tmt{--tc:var(--c);padding:14px 18px 16px}
+.tmt+.tmt{border-top:1px solid #ffffff1c}
+.tmt h4{font:900 18px/1.3 var(--sans);color:var(--tc);margin-bottom:8px}
+.tmt ul{list-style:none;display:flex;flex-wrap:wrap;gap:8px 20px}
+.tmt li{font:700 18px/1.35 var(--sans);color:#fff;overflow-wrap:anywhere}
+.tmt li.off{color:#7f7a9e}
+#tOv>div>p{padding:18px}
 </style>
 <main id="play" hidden>
   <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="pBub"></span></div></div>
@@ -403,12 +420,13 @@ html.kbd #dock{display:none}html.kbd #shell.ph{bottom:0}
     <a class="btn big" id="toLobby" href="index.html">回大廳報到</a>
   </section>
   <section id="pIn" hidden>
-    <span id="pK" hidden></span><div class="who1"><span id="pName"></span><span id="pTeam"></span></div>
+    <span id="pK" hidden></span><span id="pName" hidden></span><div class="bag-h"><svg viewBox="0 0 100 100" id="bagI"></svg><b>背包</b><span id="pTeam"></span><button id="bagX" type="button">✕ 關閉</button></div>
     <div id="pGame"></div>
     <div id="pPts" hidden></div>
   </section>
 </main>
 <div id="shell" hidden></div>
+<div id="scrim" hidden></div>
 <nav id="dock" aria-label="背包和隊員" hidden><button id="dBag" type="button"></button><button id="dTeam" type="button"></button></nav>
 <div class="ov" id="pOv" role="dialog" aria-modal="true" hidden></div>
 <div class="ov" id="tOv" role="dialog" aria-modal="true" aria-label="隊員名單" hidden></div>
@@ -528,7 +546,7 @@ const ART = {
   peek: `<path d="M28 80H72L78 93H22Z" fill="#ffd23f"/><circle cx="50" cy="48" r="33" fill="#7a5cff"/><circle cx="50" cy="48" r="33" fill="none" stroke="#cabdff" stroke-width="3"/><path d="M26 49Q50 26 74 49Q50 70 26 49Z" fill="#fff"/><circle cx="50" cy="48.500" r="10" fill="#2b1a78"/><circle cx="46.500" cy="45" r="3" fill="#fff"/>`,
   mis: `<path d="M20 22H72V78H20Z" fill="#f6e7c4"/><circle cx="72" cy="22" r="9" fill="#d9bf86"/><circle cx="20" cy="78" r="9" fill="#d9bf86"/><path d="M20 87H72A9 9 0 0 0 72 69H20Z" fill="#e8d3a0"/><path d="M30 36H60M30 47H60M30 58H48" stroke="#a8743c" stroke-width="4" stroke-linecap="round"/><circle cx="66" cy="66" r="13" fill="#ff5e7a"/><path d="M60 66L65 71L73 61" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   back: `<path d="M41 14H59M44 14V38L22 78Q16 90 30 90H70Q84 90 78 78L56 38V14" fill="none" stroke="#5ee7ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 62H67L76 80Q79 87 70 87H30Q21 87 24 80Z" fill="#9b8cff"/><circle cx="43" cy="74" r="4" fill="#fff"/><circle cx="57" cy="70" r="3" fill="#fff"/><circle cx="50" cy="52" r="3.500" fill="#5ee7ff"/>`,
-  bag: `<path d="M34 28V20A16 16 0 0 1 66 20V28" fill="none" stroke="#fff" stroke-width="6"/><path d="M20 40Q20 26 34 26H66Q80 26 80 40V80Q80 92 68 92H32Q20 92 20 80Z" fill="var(--c)"/><path d="M20 50H80" stroke="#11111155" stroke-width="4"/><rect x="32" y="58" width="36" height="24" rx="5" fill="#11111140"/><rect x="43" y="44" width="14" height="14" rx="3" fill="#fff"/>`,
+  bag: `<path d="M36 24V18A14 14 0 0 1 64 18V24" fill="none" stroke="#fff" stroke-width="6"/><rect x="7" y="50" width="18" height="32" rx="7" fill="var(--c)"/><rect x="75" y="50" width="18" height="32" rx="7" fill="var(--c)"/><path d="M7 57A7 7 0 0 1 14 50H18V82H14A7 7 0 0 1 7 75ZM93 57A7 7 0 0 0 86 50H82V82H86A7 7 0 0 0 93 75Z" fill="#00000045"/><path d="M17 46Q17 20 43 20H57Q83 20 83 46V82Q83 94 71 94H29Q17 94 17 82Z" fill="var(--c)"/><path d="M29 64H71V80Q71 86 65 86H35Q29 86 29 80Z" fill="#00000038"/><path d="M17 46Q17 20 43 20H57Q83 20 83 46V50Q50 66 17 50Z" fill="#ffffff52"/><rect x="42" y="47" width="16" height="19" rx="4" fill="#fff"/><rect x="47" y="54" width="6" height="7" rx="2" fill="#17143a"/>`,
 };
 const artOf = k => IMG[k] ? `<img src="${IMG[k]}" alt="">` : `<svg viewBox="0 0 100 100" aria-hidden="true">${ART[k] || ''}</svg>`;
 // 一張卡：k＝圖案、name＝名字、col＝卡片顏色、tag＝左上角文字；大小用 --w 控制
@@ -733,9 +751,9 @@ async function connect() {
   const a = await connectDb(); setTimeout(() => { try { sessionStorage.removeItem('gd_retry'); } catch {} }, 15000);
   let on = false, lost = false, lt = 0; a.onConn(ok => { clearTimeout(lt); if (ok) { if (lost) toast('已重新連線'); on = true; lost = false; } else if (on) lt = setTimeout(() => { lost = true; toast('網路斷線，正在重新連線…'); }, 4000); });
   if (!TEST) return a;
-  const r = p => p.startsWith('host/') ? p : 'games/test/' + p;
+  const r = p => p.startsWith('host/') || p.startsWith('games/hosts') ? p : 'games/test/' + p;
   const tag = document.createElement('div'); tag.textContent = '4 人測試版'; tag.style.cssText = 'position:fixed;left:0;top:50%;translate:0 -50%;z-index:99;writing-mode:vertical-rl;padding:10px 1px;border-radius:0 6px 6px 0;background:#ffd23f;color:#141311;font:800 12px/1.2 var(--sans);letter-spacing:.1em;pointer-events:none'; document.body.append(tag);
-  return { ...a, watch: (p, cb) => a.watch(r(p), cb), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
+  return { ...a, watch: (p, cb, no) => a.watch(r(p), cb, no), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
 }
 async function connectDb() {
   if (DEMO) return demoApi();
@@ -747,7 +765,7 @@ async function connectDb() {
   D.onValue(D.ref(db, '.info/serverTimeOffset'), s => offset = s.val() || 0);
   return {
     uid: user.uid, TS: D.serverTimestamp(),
-    watch: (p, cb) => D.onValue(D.ref(db, p), s => cb(s.val()), e => fail(e)),
+    watch: (p, cb, no) => D.onValue(D.ref(db, p), s => cb(s.val()), e => (no || fail)(e)),
     set: (p, v) => D.set(D.ref(db, p), v),
     update: (p, o) => D.update(D.ref(db, p), o),
     del: p => D.remove(D.ref(db, p)),
@@ -773,6 +791,21 @@ function demoApi() {
     del: p => write(d => put(d, p, null)),
     tx: (p, fn) => { const v = fn(get(load(), p)); return v === undefined ? Promise.resolve(false) : write(d => put(d, p, v)).then(() => true); },
     onConn: cb => cb(true) };
+}
+// 兩台裝置都登入主持人時，只能有一台當裁判，否則分數會重複計算。
+// games/hosts/main＝目前主持的裝置。別台登入時會轉到 game7.html?pad，選擇當「畫圖平板」或改由那台主持
+const HOSTS = 'games/hosts', HOST_OLD = 12 * 36e5;   // 超過 12 小時的紀錄視為上一場留下的，直接接手
+function onlyHost(claim) {
+  try { if (parent !== window && parent.gdShare) return Promise.resolve(); } catch {}   // 在黑市裡面打開的頁面，由外層負責
+  return new Promise(ok => {
+    let first = claim, dead = false;
+    api.watch(HOSTS + '/main', m => {
+      const old = !m || Date.now() + offset - (+m.at || 0) > HOST_OLD;
+      if (m && m.id !== ME && !old) return location.replace(`game7.html?host=${encodeURIComponent(PIN)}&pad=ask${MODE && '&' + MODE}`);
+      if ((first || old) && !dead) { first = false; api.set(HOSTS + '/main', { id: ME, at: api.TS, test: TEST }).catch(() => dead = true); }
+      ok();
+    }, () => ok());
+  });
 }
 // 連線失敗：先自動重試 3 次，還是不行才請他按「重新連線」
 function fail(e) {
@@ -1173,7 +1206,7 @@ function hostGame() {
 const SWAP = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14H32L25 7M34 26H8L15 33"/></svg>';
 function playerGame() {
   const box = $('#pGame'), play = $('#play'), ov = $('#pOv'), tOv = $('#tOv'), dock = $('#dock'), shell = $('#shell');
-  let me = null, V = null, prev = null, mode = '', pop = null, picking = null, sure = null, look = null, typed = '', away = true, team = false, lastLive, fresh = {};
+  let me = null, V = null, prev = null, pop = null, picking = null, sure = null, look = null, typed = '', away = true, team = false, lastLive, fresh = {};
   const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; return true; } };
   const buzz = p => { if (navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(p); };
   const pending = () => !!(GD.req || {})[me?.id];
@@ -1206,15 +1239,16 @@ function playerGame() {
     if (d === 'fire') { send({ t: picking, to: sure }); if (picking === 'peek') look = 'item'; picking = sure = null; paintOv(); return; }
     blip(); paintOv();
   });
-  const flip = a => { away = a; look = picking = sure = null; paintShell(); if (me) paint(); paintOv(); if (!a) scrollTo(0, 0); };
+  const flip = a => { away = a; look = picking = sure = null; paintShell(); if (me) paint(); paintOv(); if (!a) play.scrollTop = 0; };
   $('#dBag').onclick = () => { blip(); flip(!away); };
-  $('#bagX').onclick = () => { blip(); flip(true); };
+  $('#bagX').onclick = $('#scrim').onclick = () => { blip(); flip(true); }; $('#bagI').innerHTML = ART.bag;
   $('#dTeam').onclick = () => { blip(); team = true; paintTeam(); tOv.scrollTop = 0; };
   tOv.onclick = e => { if (e.target === tOv || e.target.closest('button')) { blip(); team = false; paintTeam(); } };
   addEventListener('message', e => { if (e.origin === location.origin && e.data === 'gd-bag') flip(false); });   // 大廳裡點了黑市
   // 鍵盤打開時（畫面高度突然少很多）收起下方按鈕
   const vv = window.visualViewport; let full = 0, fw = 0;
-  if (vv) vv.addEventListener('resize', () => { if (fw !== vv.width) { fw = vv.width; full = 0; } full = Math.max(full, vv.height); document.documentElement.classList.toggle('kbd', vv.scale < 1.05 && vv.height < full * .75); });
+  if (vv) vv.addEventListener('resize', () => { if (fw !== vv.width) { fw = vv.width; full = 0; } full = Math.max(full, vv.height); const k = vv.scale < 1.05 && vv.height < full * .75, r = document.documentElement; r.style.setProperty('--vh', vv.height + 'px'); r.style.setProperty('--vt', vv.offsetTop + 'px'); r.classList.toggle('kbd', k); if (k && !away) $('.ask', box)?.scrollIntoView({ block: 'end' }); });
+  if (vv) vv.addEventListener('scroll', () => document.documentElement.style.setProperty('--vt', vv.offsetTop + 'px'));
   if (vv) { fw = vv.width; full = vv.height; }
   // 手指滑過大卡片，卡片會跟著傾斜
   ov.addEventListener('pointermove', e => { const c = e.pointerType === 'mouse' && e.target.closest('.gc.xl'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 26 + 'deg'); c.style.setProperty('--rx', (.5 - (e.clientY - r.top) / r.height) * 20 + 'deg'); });
@@ -1227,22 +1261,21 @@ function playerGame() {
     if (live !== lastLive) { if (live === GAME.id) away = false; else if (live || lastLive === undefined || !GD.phase) away = true; lastLive = live; }   // 主持人換遊戲時跟著換；黑市在背景時留在原本的畫面
     const out = away || !me;
     if (!shell.firstChild) { const f = document.createElement('iframe'); f.src = lobbyUrl(false); f.title = '大廳和遊戲'; shell.append(f); }
-    shell.className = me ? 'ph' : ''; shell.hidden = !out; dock.hidden = !me; play.classList.add('docked'); play.classList.toggle('bagv', live !== GAME.id); $('#bagX').hidden = out;
-    document.documentElement.style.overflow = out ? 'hidden' : '';
-    $('#brandTxt').textContent = live === GAME.id ? GAME.zh : '我的背包';
+    shell.className = me ? 'ph' : ''; shell.hidden = false; dock.hidden = !me; play.classList.add('docked'); play.hidden = $('#scrim').hidden = out;
+    document.documentElement.style.overflow = 'hidden';
     if (!me) return;
     const inv = V?.inn?.[0], hot = away && !!(inv || fresh.item || pop), bag = `<svg viewBox="0 0 100 100">${ART.bag}</svg>`;
     const s = inv ? `${esc(nameOf(inv.w))}想跟你換牌` : pop ? esc(pop.h) : fresh.item && V?.item ? `拿到${ITEM[V.item]}` : GD.phase === 'play' && V && !V.done ? '還沒換牌' : '';
-    const b = $('#dBag'); b.className = out ? hot ? 'hot' : '' : 'x';
-    put(b, out ? `${bag}<span>背包${s ? `<small>${s}</small>` : ''}</span>` : '✕ 關閉背包');
+    const b = $('#dBag'); b.className = out ? hot ? 'hot' : '' : 'on'; b.setAttribute('aria-expanded', !out);
+    put(b, `${bag}<span>背包${out && s ? `<small>${s}</small>` : ''}</span>`);
     put($('#dTeam'), '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.500 20c0-4 2.600-6.400 6.500-6.400s6.500 2.400 6.500 6.400M16 4.800a3.400 3.400 0 0 1 0 6.400M18 14c2.300.8 3.500 2.900 3.500 6"/></svg><span>隊員</span>');
   }
   function paintTeam() {
     tOv.hidden = !team || !me; if (tOv.hidden) { tOv._h = ''; tOv.textContent = ''; return; }
-    const all = roster(), li = p => `<li class="${p.id === me.id ? 'me' : p.uid ? '' : 'off'}">${esc(p.name)}${p.id === me.id ? '<small>你</small>' : p.uid ? '' : '<small>還沒報到</small>'}</li>`;
-    const block = (t, sm) => { const l = all.filter(p => p.team === t); return `<div class="tmt${sm ? ' sm' : ''}" style="${tVars(t)}"><h4>${esc(tName(t))}<small>${l.length} 人</small></h4><ul>${l.map(li).join('')}</ul></div>`; };
+    const all = roster(), li = p => `<li${p.uid ? '' : ' class="off"'}>${esc(p.name)}</li>`;
+    const block = t => `<div class="tmt" style="${tVars(t)}"><h4>${esc(tName(t))}</h4><ul>${all.filter(p => p.team === t).map(li).join('')}</ul></div>`;
     const mine = me.team, others = Array.from({ length: tCount() }, (_, i) => i).filter(i => i !== mine && all.some(p => p.team === i));
-    put(tOv, `<div><div class="tm-h"><h2>${mine != null ? '我的隊員' : '還沒分隊'}</h2><button type="button">✕ 關閉</button></div>${mine != null ? block(mine) : '<p>主持人分隊後，隊員會出現在這裡。</p>'}${others.map(t => block(t, true)).join('')}</div>`);
+    put(tOv, `<div><div class="tm-h"><h2>隊員</h2><button type="button">✕ 關閉</button></div>${mine != null ? block(mine) : '<p>主持人分隊後，隊員會出現在這裡。</p>'}${others.map(block).join('')}</div>`);
   }
 
   // ---------- 蓋在上面的視窗 ----------
@@ -1277,35 +1310,34 @@ function playerGame() {
   }
 
   // ---------- 主畫面 ----------
-  function skeleton(k, cls) { if (mode === k) return; mode = k; play.classList.toggle('mkt', cls); box.innerHTML = cls ? '<div id="gHud"></div><div id="gTrade"></div><div id="gBag"></div>' : '<div id="gMsg"></div>'; scrollTo(0, 0); }
-  const message = (k, h) => { skeleton('m' + k, false); put($('#gMsg'), `<div class="pn card">${h}</div>`); };
+  box.innerHTML = '<div id="gBag"></div><div id="gTrade"></div>';
+  const under = h => put($('#gTrade'), h);   // 道具欄下面的內容
   function tradeHtml(ph) {
-    const code = `<div class="ticket"><span>你的數字</span><b>${V.code}</b></div>`, duel = (w, b) => `<div class="duel${w ? ' wait' : ''}">${cardHtml(V.card, 'foil')}${SWAP}${b || backHtml()}</div>`, solo = `<div class="solo">${cardHtml(V.card, 'foil')}</div>`;
+    const code = `<div class="ticket"><span>你的數字</span><b>${V.code}</b></div>`, duel = (w, b) => `<div class="duel${w ? ' wait' : ''}">${cardHtml(V.card, 'foil')}${SWAP}${b || backHtml()}</div>`;
     if (GD.try && !V.trying) { V.trying = 1; const h = tradeHtml(ph); V.trying = 0; return h + '<button class="btn sec" type="button" data-do="again" style="width:100%;margin-top:12px">測試：再抽一張</button>'; }
     if (V.done) return `<div class="table"><p class="line">${V.how === 'robbed' ? `<b>${esc(nameOf(V.w))}</b>搶走了你的牌` : V.how === 'steal' ? `你搶了<b>${esc(nameOf(V.w))}</b>的牌` : `跟<b>${esc(nameOf(V.w))}</b>換好了`}</p>${duel(false, cardHtml(V.gave, 'dead'))}</div>`;
-    if (ph === 'deal') return `<div class="table">${solo}${code}<p class="line">先看背包裡的任務</p></div>`;
+    if (ph === 'deal') return `<div class="table">${code}<p class="line">先點開任務看看</p></div>`;
     if (V.out) return `<div class="table">${duel(true)}<p class="line">等<b>${esc(nameOf(V.out.w))}</b>回應　<b data-until="${V.out.exp}">${secs(V.out.exp)}</b></p><button class="btn sec" type="button" data-do="cancel">取消邀請</button></div>`;
-    if (V.lock > now()) return `<div class="table">${solo}${code}<p class="line">輸錯太多次，再等 <b data-until="${V.lock}">${secs(V.lock)}</b> 秒</p></div>`;
-    return `<div class="table">${solo}${code}<form class="ask"><p class="line">輸入對方的數字</p><div class="digs"><input id="gIn" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="對方的 4 位數字"><i class="cur"></i><i></i><i></i><i></i></div><button class="btn" id="gAsk" type="submit" disabled>發起交換</button></form></div>`;
+    if (V.lock > now()) return `<div class="table">${code}<p class="line">輸錯太多次，再等 <b data-until="${V.lock}">${secs(V.lock)}</b> 秒</p></div>`;
+    return `<div class="table">${code}<form class="ask"><p class="line">輸入對方的數字</p><div class="digs"><input id="gIn" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="對方的 4 位數字"><i class="cur"></i><i></i><i></i><i></i></div><button class="btn" id="gAsk" type="submit" disabled>發起交換</button></form></div>`;
   }
-  const slot = (k, h) => `<button class="slot${fresh[k] ? ' new' : ''}" type="button" data-do="look" data-k="${k}">${h}</button>`;
-  const bagHtml = () => `<div class="bagp"><h3><svg viewBox="0 0 100 100">${ART.bag}</svg>背包</h3><div class="slots">${slot('card', cardHtml(V.card))}${slot('mis', face('mis', '秘密任務', '#ffd98a', '任務'))}${V.item ? slot('item', itemCard(V.item, V.ist === 'ok' && GD.phase === 'play' ? '' : 'dead', V.ist === 'used' ? '用掉了' : V.ist === 'void' ? '已失效' : '道具')) : '<div class="slot">空格</div>'}</div></div>`;
+  // 一格道具：k＝點開看哪個、art＝圖案、col＝框的顏色
+  const slot = (k, art, name, col, cls = '') => `<button class="slot has${fresh[k] ? ' new' : ''} ${cls}" type="button" data-do="look" data-k="${k}" style="--k:${col}"><i>${artOf(art)}</i>${esc(name)}</button>`, none = (t = '', cls = '') => `<div class="slot ${cls}"><i></i>${t}</div>`;
+  const bagHtml = () => `<div class="slots">${V ? slot('card', V.card.g, V.card.g, MK.colors[V.card.c].c) + slot('mis', 'mis', '秘密任務', '#ffd98a') : none('成分') + none('任務')}${V?.item ? slot('item', V.item, V.ist === 'used' ? '用掉了' : V.ist === 'void' ? '已失效' : ITEM[V.item], V.item === 'steal' ? '#ff5e7a' : '#b7a6ff', V.ist === 'ok' && GD.phase === 'play' ? '' : 'dead') : none('道具')}${none('', 'low').repeat(3)}</div>`;
   function paint() {
     const ph = GD.phase || '', t = (GD.pl || {})[me.id] ?? me.team; me.team0 = t;
     accent(t != null ? tColor(t) : GAME.color);
-    if (!ph && L.live?.game !== GAME.id) { message('empty', '<h2>背包<br>還是空的</h2><p class="status">黑市發牌後，你的卡片會放在這裡。</p>'); return speak($('#pImg'), $('#pBub'), 'shrug', ['黑市還沒開～']); }
-    if (!ph) { message('', '<h2>等主持人<br>發牌</h2>'); return speak($('#pImg'), $('#pBub'), 'idle', ['黑市快開了～']); }
-    if (!V) { message('out', '<h2>這一場<br>先休息</h2><p class="status">幫隊友出主意，也可以幫忙打聽消息。</p>'); return speak($('#pImg'), $('#pBub'), 'cheerup', ['幫忙加油！']); }
-    if (ph === 'over' || ph === 'recipe') { message(ph, `<h2>${ph === 'over' ? '黑市交易<br>已完成！' : '公布配方'}</h2>${cardHtml(V.card, 'foil')}`); return speak($('#pImg'), $('#pBub'), 'pray', ['會是第幾名呢？']); }
+    put($('#gBag'), bagHtml());
+    const say = (a, b = '') => under(`<p class="bag-t">${a}</p>${b && `<p class="line">${b}</p>`}`);
+    if (!ph) return say(L.live?.game === GAME.id ? '等主持人發牌' : '背包還是空的', L.live?.game === GAME.id ? '' : '黑市發牌後，卡片會放在這裡');
+    if (!V) return say('這一場先休息', '可以幫隊友打聽消息');
+    if (ph === 'over' || ph === 'recipe') return say(ph === 'over' ? '黑市交易已完成！' : '公布配方中', '看大螢幕');
     if (ph === 'final') {
       const f = V.fin, tm = (GD.res?.teams || []).find(x => x.t === t); if (!f || !tm) return;
-      message('final', `<h2>${tm.rank === 1 ? '我們第一名！' : `我們第 ${tm.rank} 名`}</h2><p class="status">全隊 ${String(tm.tot).replace('-', '−')} 分，湊到 ${tm.n} 種成分${tm.f ? `，加 ${tm.f} 分` : ''}。</p>${cardHtml(V.card, 'foil')}<div class="lines"><div><span>手上的牌${f.a && f.b ? '（全對）' : f.a ? '（成分對）' : f.b ? '（顏色對）' : ''}</span><b>${sgn(f.card)}</b></div><div><span>送頭</span><b>${sgn(f.give)}</b></div>${f.miss ? `<div><span>沒有換牌</span><b>${sgn(f.miss)}</b></div>` : ''}<div><b>你的得分</b><span class="pt">${String(f.sum).replace('-', '−')}</span></div></div>`);
-      return speak($('#pImg'), $('#pBub'), tm.rank === 1 ? 'cheer' : 'clap', [tm.rank === 1 ? '太強了！' : '辛苦了！']);
+      return under(`<p class="bag-t">${tm.rank === 1 ? '我們第一名！' : `我們第 ${tm.rank} 名`}</p><div class="lines" style="margin-top:10px"><div><span>全隊${tm.f ? `（含加分 ${tm.f}）` : ''}</span><b>${String(tm.tot).replace('-', '−')} 分</b></div><div><span>手上的牌${f.a && f.b ? '（全對）' : f.a ? '（成分對）' : f.b ? '（顏色對）' : ''}</span><b>${sgn(f.card)}</b></div><div><span>送頭</span><b>${sgn(f.give)}</b></div>${f.miss ? `<div><span>沒有換牌</span><b>${sgn(f.miss)}</b></div>` : ''}<div><b>你的得分</b><span class="pt">${String(f.sum).replace('-', '−')}</span></div></div>`);
     }
-    skeleton('mkt', true);
-    put($('#gHud'), `<div class="phud"><b>${esc(tName(t))}</b><span>${esc(me.name)}</span></div>`);
-    if (put($('#gTrade'), tradeHtml(ph)) && $('#gIn')) $('#gIn').value = typed;
-    digits(); put($('#gBag'), bagHtml());
+    if (under(tradeHtml(ph)) && $('#gIn')) $('#gIn').value = typed;
+    digits();
   }
   // 每 0.2 秒：更新倒數
   setInterval(() => {
@@ -1316,8 +1348,8 @@ function playerGame() {
 
   let stamp = 0, phase = '';
   return p => {
-    me = p; if (!p) { V = prev = null; stamp = 0; mode = ''; team = false; paintShell(); paintTeam(); paintOv(); return; }   // 還沒報到：只顯示大廳
-    if (stamp !== GD.stamp) { stamp = GD.stamp; prev = V = null; pop = picking = sure = look = null; typed = ''; mode = ''; fresh = {}; phase = GD.phase; }
+    me = p; if (!p) { V = prev = null; stamp = 0; team = false; paintShell(); paintTeam(); paintOv(); return; }   // 還沒報到：只顯示大廳
+    if (stamp !== GD.stamp) { stamp = GD.stamp; prev = V = null; pop = picking = sure = look = null; typed = ''; fresh = {}; phase = GD.phase; }
     prev = V; const raw = (GD.me || {})[p.id]; V = raw ? dec(raw, p.id + GD.stamp) : null;
     // 第一次拿到牌：翻牌給他看
     if (V && !prev && ['deal', 'play'].includes(GD.phase) && store.get('gd_mk_seen' + (DEMO ? ME : '')) !== String(GD.stamp)) { store.set('gd_mk_seen' + (DEMO ? ME : ''), String(GD.stamp)); if (!V.done) { pop = { h: '這是你的牌' }; fresh.mis = 1; } }
@@ -1354,10 +1386,10 @@ if (!IS_HOST) { document.title = 'GOOD CARE'; $('#introH').innerHTML = 'Good <em
       const offs = new Set(); let on = true;
       const keep = (sub, cb) => { const off = sub(v => { if (on) cb(v); }) || (() => {}), stop = () => { offs.delete(stop); off(); }; offs.add(stop); return stop; };
       w.addEventListener('pagehide', () => { on = false; [...offs].forEach(f => f()); });
-      return { uid: api.uid, TS: api.TS, off: () => offset, watch: (p, cb) => keep(f => api.watch(p, f), cb), onConn: cb => keep(f => api.onConn(f), cb),
+      return { uid: api.uid, TS: api.TS, off: () => offset, watch: (p, cb, no) => keep(f => api.watch(p, f, no), cb), onConn: cb => keep(f => api.onConn(f), cb),
         set: (p, v) => api.set(p, copy(v)), update: (p, o) => api.update(p, copy(o)), del: p => api.del(p), tx: (p, fn) => api.tx(p, c => copy(fn(c))) };
     };
-    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } }
+    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } await onlyHost(); }
     let common = () => {}, game;
     if (IS_HOST) { $('#host').hidden = false; common = hostCommon(); game = hostGame(); } else { $('#play').hidden = false; game = playerGame(); }
     const render = () => {
