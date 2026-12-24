@@ -239,9 +239,6 @@ a.pill{color:inherit;text-decoration:none}
 .fan{display:flex;padding:0 3vw 3svh 0}
 .fan .gc{--w:clamp(84px,15.5svh,170px);margin:0 -1.2svh;rotate:calc((var(--i) - 3)*6deg);translate:0 calc((var(--i) - 3)*(var(--i) - 3)*.55svh);animation:rise .7s var(--ease) both;animation-delay:calc(var(--i)*.08s)}
 /* --- 別的遊戲進行中：右上方的小牌子、全部換完的通知 --- */
-#hPill{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;padding:7px 20px 7px 12px;border-radius:99px;background:#17143af2;border:1px solid var(--cyan);font:700 17px/1.2 var(--sans);white-space:nowrap;box-shadow:0 0 30px -8px var(--cyan)}
-#hPill svg{width:28px;--c:#5ee7ff}
-#hPill:hover{background:var(--cyan);color:#111}
 #hEnd{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0b0a17d9;backdrop-filter:blur(8px);text-align:center}
 #hEnd>div{display:flex;flex-direction:column;align-items:center;gap:3.5svh;animation:rise .6s var(--ease) both}
 #hEnd h2{font:900 clamp(48px,6.6vw,124px)/1.2 var(--sans);text-shadow:0 0 80px var(--cyan)}
@@ -257,7 +254,7 @@ a.pill{color:inherit;text-decoration:none}
   <div class="char hchar" id="hChar"><div class="spr" id="hImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="hBub"></span></div></div>
   <div class="drop" id="hDrop" hidden>道具空投！</div>
 </main>
-<button id="hPill" type="button" hidden></button>
+
 <div id="hEnd" role="dialog" aria-modal="true" hidden></div>
 <!-- ===================== SECTION 08 END ===================== -->
 
@@ -358,7 +355,7 @@ a.pill{color:inherit;text-decoration:none}
 #play.docked .digs i{height:42px;border-radius:9px;font-size:24px}
 #play.docked .btn{min-height:48px}
 .bag-t{font:900 23px/1.3 var(--sans);text-align:center}
-/* 自己的牌：平常是背面，點一下翻開 2 秒就蓋回去 */
+/* 自己的牌：平常是背面，點一下翻開 1 秒就蓋回去 */
 .pk{--w:86px;display:block;flex:none;padding:0;background:none;perspective:900px;-webkit-tap-highlight-color:transparent}
 .pk .gc{--w:inherit;transform:none;transition:none;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .pk>div{position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .32s var(--ease)}
@@ -416,18 +413,19 @@ a.pill{color:inherit;text-decoration:none}
 html.kbd #dock{display:none}html.kbd #shell.ph{bottom:0}
 html.kbd #play.docked{top:calc(var(--vt,0px) + 8px);bottom:auto;max-height:calc(var(--vh,50svh) - 16px)}
 /* --- 隊員名單：白色＝已報到，灰色＝還沒 --- */
-#tOv{background:#07061299;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden}
-#tOv>div{align-items:stretch;text-align:left;gap:0;max-height:100%;overflow:auto;overscroll-behavior:contain;border-radius:22px;border:2px solid color-mix(in srgb,var(--c) 72%,#fff 8%);background:#19153d;box-shadow:0 0 0 5px #0b0a17,0 30px 70px #000;animation:bagin .28s var(--ease) both}
-.tm-h{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 18px;background:#221d50;border-bottom:2px solid #0b0a17}
-.tm-h h2{font:900 21px/1.2 var(--sans)}
-.tm-h button{min-height:44px;padding:0 16px;border-radius:12px;background:var(--txt);color:#111;font:800 16px/1 var(--sans);white-space:nowrap}
-.tmt{--tc:var(--c);padding:14px 18px 16px}
-.tmt+.tmt{border-top:1px solid #ffffff1c}
-.tmt h4{font:900 18px/1.3 var(--sans);color:var(--tc);margin-bottom:8px}
-.tmt ul{list-style:none;display:flex;flex-wrap:wrap;gap:8px 20px}
-.tmt li{font:700 18px/1.35 var(--sans);color:#fff;overflow-wrap:anywhere}
-.tmt li.off{color:#7f7a9e}
-#tOv>div>p{padding:18px}
+#tOv{padding:12px 8px max(12px,env(safe-area-inset-bottom));background:#07061299;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden}
+#tOv>div{align-items:stretch;text-align:center;gap:0;max-width:440px;max-height:100%;overflow:auto;overscroll-behavior:contain;border-radius:14px;border:3px solid transparent;background:linear-gradient(180deg,#2b2560,#17133a 45%,#120f2b) padding-box,linear-gradient(150deg,#fff,var(--c) 16%,color-mix(in srgb,var(--c) 38%,#17143a) 48%,var(--c) 84%,#fff) border-box;box-shadow:0 0 0 3px #07061a,0 0 44px -8px var(--c),0 26px 60px #000;animation:bagin .28s var(--ease) both}
+.tm-h{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:9px;padding:6px 6px 6px 12px;background:repeating-linear-gradient(135deg,#ffffff0a 0 2px,transparent 2px 8px),linear-gradient(180deg,color-mix(in srgb,var(--c) 42%,#2b2560),color-mix(in srgb,var(--c) 14%,#1b1645));border-bottom:2px solid #07061a;box-shadow:inset 0 1px 0 #ffffff45}
+.tm-h svg{width:28px;flex:none}
+.tm-h h2{margin-right:auto;font:900 21px/1.2 var(--sans);text-shadow:0 2px 0 #07061a}
+.tm-h button{min-height:44px;padding:0 15px;border-radius:9px;background:var(--txt);color:#111;font:800 16px/1 var(--sans);white-space:nowrap}
+.tms{display:flex;flex-direction:column;gap:7px;padding:8px}
+.tmt{--tc:var(--c);overflow:hidden;border-radius:9px;background:#090716;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent)}
+.tmt h4{padding:4px 11px 5px;text-align:left;font:900 15px/1.25 var(--sans);color:#111;background:linear-gradient(90deg,var(--tc),color-mix(in srgb,var(--tc) 40%,#17133a))}
+.tmt ul{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px}
+.tmt li{display:grid;place-items:center;min-width:0;min-height:30px;padding:2px 0;border-radius:6px;background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 34%,#211c49),color-mix(in srgb,var(--tc) 13%,#141030));box-shadow:inset 0 1px 0 #ffffff2b;font:700 14px/1.1 var(--sans);color:#fff;overflow-wrap:anywhere}
+.tmt li.off{background:#151130;box-shadow:none;color:#7f7a9e}
+#tOv .tms>p{padding:14px}
 </style>
 <main id="play" hidden>
   <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="pBub"></span></div></div>
@@ -1182,14 +1180,24 @@ function hostGame() {
     if (L.live?.game === GAME.id) api.set('lobby/live', null);
   }
   function comeBack() { away = ended = false; sessionStorage.removeItem(AWAYK); refresh(); }
-  $('#hPill').onclick = comeBack;
+  // 「回黑市」按鈕放進大廳或遊戲自己的上方按鈕列，跟其他按鈕一起排，才不會互相蓋住
+  let pillHtml = '';
+  function putPill() {
+    let d = null; try { d = away && shell.firstChild?.contentDocument; } catch {} const r = d && d.querySelector('.hud .r'); if (!r || !pillHtml) return;
+    let b = d.getElementById('mkBack');
+    if (!b) {
+      const st = d.createElement('style'); st.textContent = '#mkBack{display:inline-flex;align-items:center;gap:8px;border-color:#5ee7ff;white-space:nowrap}#mkBack svg{--c:#5ee7ff;width:24px;height:24px;flex:none}@media (max-width:1000px){#mkBack span{display:none}#mkBack{padding:0 9px}}@media (max-width:600px){.hud:has(#hnav) #mkBack{position:absolute;right:12px;top:calc(100% + 8px)}}'; d.head.append(st);
+      b = d.createElement('button'); b.id = 'mkBack'; b.type = 'button'; b.className = 'pill'; b.setAttribute('aria-label', '回黑市'); b.onclick = comeBack; r.prepend(b);
+    }
+    if (b._h !== pillHtml) { b._h = pillHtml; b.innerHTML = pillHtml; }
+  }
+  setInterval(putPill, 300);
   $('#hEnd').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) { ended = false; refresh(); } else comeBack(); };
   addEventListener('message', e => { if (e.origin === location.origin && e.data === 'gd-market') { comeBack(); } });   // 在大廳又點了黑市
   function paintAway() {
     shell.hidden = !away; const go = running();
     $('#endBtn').hidden = $('#lobbyLink').hidden = go;                       // 黑市還沒結算前，不能離開這一頁
-    const pill = $('#hPill'), h = `<svg viewBox="0 0 100 100">${ART.bag}</svg>${!live() ? '回黑市' : mem.try ? '回測試發卡' : mem.phase === 'deal' ? '回黑市（還沒開始）' : mem.phase === 'play' ? `黑市　還有 ${undone().length} 人` : '黑市交易已完成'}`;
-    pill.hidden = !away; if (pill._h !== h) { pill._h = h; pill.innerHTML = h; }
+    pillHtml = `<svg viewBox="0 0 100 100">${ART.bag}</svg><span>${!live() ? '回黑市' : mem.try ? '回測試發卡' : mem.phase === 'deal' ? '回黑市（還沒開始）' : mem.phase === 'play' ? `黑市　還有 ${undone().length} 人` : '黑市交易已完成'}</span>`; putPill();
     const end = $('#hEnd'), show = away && ended; if (show && end.hidden) { end.innerHTML = '<div><h2>黑市交易已完成</h2><div class="r2"><button class="btn sec big" type="button" data-x="1">等一下再看</button><button class="btn big" type="button">看結果</button></div></div>'; celebrate(end.parentElement, '#5ee7ff'); } end.hidden = !show;
   }
   $('#endBtn').onclick = () => leave();
@@ -1235,9 +1243,9 @@ function playerGame() {
     setTimeout(() => { if ((GD.req || {})[me.id]?.id === id) toast('主持人電腦還沒回應，請稍等'); }, 5000);
   }
 
-  // ---------- 自己的牌：平常蓋著，點一下翻開 2 秒 ----------
-  const SHOW_MS = 2000; let pkT = 0;
-  const pkHtml = () => `<button class="pk" type="button" data-do="peek" aria-label="看自己的牌 2 秒"><div>${backHtml()}${cardHtml(V.card)}</div></button>`;
+  // ---------- 自己的牌：平常蓋著，點一下翻開 1 秒 ----------
+  const SHOW_MS = 1000; let pkT = 0;
+  const pkHtml = () => `<button class="pk" type="button" data-do="peek" aria-label="看自己的牌"><div>${backHtml()}${cardHtml(V.card)}</div></button>`;
   const cover = () => { clearTimeout(pkT); $$('.pk.open').forEach(x => x.classList.remove('open')); };
   const reveal = el => { const was = el.classList.contains('open'); cover(); if (was) return; void el.offsetWidth; el.classList.add('open'); pkT = setTimeout(cover, SHOW_MS + 300); };
   document.addEventListener('visibilitychange', cover);
@@ -1297,10 +1305,11 @@ function playerGame() {
   }
   function paintTeam() {
     tOv.hidden = !team || !me; if (tOv.hidden) { tOv._h = ''; tOv.textContent = ''; return; }
-    const all = roster(), li = p => `<li${p.uid ? '' : ' class="off"'}>${esc(p.name)}</li>`;
+    const all = roster(), size = n => { const w = [...n].reduce((s, c) => s + (c.charCodeAt(0) > 255 ? 1 : .58), 0); return Math.max(10.5, Math.min(15, Math.floor(52 / w))); },   // 名字長就縮小一點，盡量排成一行
+      li = p => `<li${p.uid ? '' : ' class="off"'} style="font-size:${size(p.name)}px">${esc(p.name)}</li>`;
     const block = t => `<div class="tmt" style="${tVars(t)}"><h4>${esc(tName(t))}</h4><ul>${all.filter(p => p.team === t).map(li).join('')}</ul></div>`;
     const mine = me.team, others = Array.from({ length: tCount() }, (_, i) => i).filter(i => i !== mine && all.some(p => p.team === i));
-    put(tOv, `<div><div class="tm-h"><h2>隊員</h2><button type="button">✕ 關閉</button></div>${mine != null ? block(mine) : '<p>主持人分隊後，隊員會出現在這裡。</p>'}${others.map(block).join('')}</div>`);
+    put(tOv, `<div><div class="tm-h">${$('#dTeam svg')?.outerHTML || ''}<h2>隊員</h2><button type="button">✕ 關閉</button></div><div class="tms">${mine != null ? block(mine) : '<p>主持人分隊後，隊員會出現在這裡。</p>'}${others.map(block).join('')}</div></div>`);
   }
 
   // ---------- 蓋在上面的視窗 ----------
@@ -1314,7 +1323,7 @@ function playerGame() {
     if (!inPlay || !V.item || V.ist !== 'ok') picking = sure = null;
     if (sure && picking === 'steal' && (GD.done || {})[sure]) { sure = null; toast('對方剛換完牌，改選別人'); }
     if (!V || away) h = '';
-    else if (pop) h = `<h2>${pop.h}</h2>${pkHtml()}${pop.p ? `<p>${pop.p}</p>` : ''}<p class="hint">點卡片可以再看 2 秒</p><div class="btns"><button class="btn" type="button" data-do="ok">放進背包</button></div>`;
+    else if (pop) h = `<h2>${pop.h}</h2>${pkHtml()}${pop.p ? `<p>${pop.p}</p>` : ''}<p class="hint">點卡片可以再看一次</p><div class="btns"><button class="btn" type="button" data-do="ok">放進背包</button></div>`;
     else if (inPlay && !V.done && V.inn?.length) {
       const v = V.inn[0], t = (GD.pl || {})[v.w];
       h = `<h2><span style="color:${tColor(t)}">${esc(tName(t))}</span> ${esc(nameOf(v.w))}<br>想跟你換牌</h2><div class="duel wait">${pkHtml()}${SWAP}${backHtml()}</div><p>剩 <span class="left" data-until="${v.exp}">${secs(v.exp)}</span> 秒${V.inn.length > 1 ? `，後面還有 ${V.inn.length - 1} 個人` : ''}</p><div class="btns"><button class="btn" type="button" data-do="yes" data-id="${v.id}">同意交換</button><button class="btn sec" type="button" data-do="no" data-id="${v.id}">拒絕</button></div>`;
@@ -1323,7 +1332,7 @@ function playerGame() {
     } else if (picking) {
       const g = [0, 1, 2, 3].filter(t => t !== me.team0).map(t => [t, Object.entries(GD.pl || {}).filter(([id, x]) => x === t && (picking === 'peek' || !(GD.done || {})[id])).map(([id]) => id)]).filter(([, l]) => l.length);
       h = `<h2>${picking === 'steal' ? '要搶誰？' : '要偷看誰？'}</h2><div class="plist">${g.map(([t, l]) => `<div style="${tVars(t)}"><h4>${esc(tName(t))}</h4><div class="g">${l.map(id => `<button type="button" data-do="pick" data-id="${esc(id)}">${esc(nameOf(id))}</button>`).join('')}</div></div>`).join('') || '<p>別隊的人都換過牌了。</p>'}</div><div class="btns"><button class="btn sec" type="button" data-do="back">先不用</button></div>`;
-    } else if (look === 'card') h = `<h2>成分卡</h2>${pkHtml()}<p class="hint">點卡片可以再看 2 秒</p>${close}`;
+    } else if (look === 'card') h = `<h2>成分卡</h2>${pkHtml()}<p class="hint">點卡片可以再看一次</p>${close}`;
     else if (look === 'mis') h = missionHtml() + close;
     else if (look === 'item' && V.item) {
       const k = V.peek, ok = V.ist === 'ok' && inPlay;
@@ -1332,7 +1341,7 @@ function playerGame() {
     }
     ov.hidden = !h; if (!h) { ov._h = ''; ov.innerHTML = ''; return; }
     const y = $('.plist', ov)?.scrollTop || 0; if (!put(ov, `<div>${h}</div>`)) return; if ($('.plist', ov)) $('.plist', ov).scrollTop = y;
-    if (pop || look === 'card') { const p = $('.pk', ov); if (p) reveal(p); }   // 剛拿到牌、或從背包點開：自動翻開 2 秒
+    if (pop || look === 'card') { const p = $('.pk', ov); if (p) reveal(p); }   // 剛拿到牌、或從背包點開：自動翻開 1 秒
   }
 
   // ---------- 主畫面 ----------
@@ -1358,7 +1367,7 @@ function playerGame() {
   }
   const COLS = 5, slot = x => `<button class="slot has${fresh[x.k] ? ' new' : ''}${x.dead ? ' dead' : ''}" type="button" data-do="look" data-k="${x.k}" style="--k:${x.c}">${artOf(x.art)}${x.num > 1 ? `<b>${x.num}</b>` : ''}<em>${esc(x.n)}</em></button>`;
   function bagHtml() {
-    const a = bagItems(), h = Math.max(full, innerHeight), rows = Math.max(h < 620 ? 3 : h < 740 ? 4 : 5, Math.ceil(a.length / COLS));
+    const a = bagItems(), rows = Math.max(2, Math.ceil(a.length / COLS));   // 先顯示 10 格，道具超過會自動多一排
     return `<div class="slots">${a.map(slot).join('')}${'<div class="slot"></div>'.repeat(rows * COLS - a.length)}</div>`;
   }
   function paint() {
