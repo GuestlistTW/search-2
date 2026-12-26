@@ -156,7 +156,7 @@ a.pill{color:inherit;text-decoration:none}
 <!-- ===================== SECTION 07 START · HUD 上方列 ===================== -->
 <header class="hud">
   <div class="brand"><span id="logo"></span><b id="brandTxt">GOOD CARE</b></div>
-  <nav id="hnav" aria-label="分頁" hidden><button class="pill" type="button" data-v="stage3">遊戲</button><button class="pill" type="button" data-v="secJoin">報到</button><button class="pill" type="button" data-v="secTeams">分隊</button><button class="pill" type="button" data-v="secScore">排行</button></nav>
+  <nav id="hnav" aria-label="分頁" hidden><button class="pill" type="button" data-v="stage3">遊戲</button><button class="pill" type="button" data-v="secJoin">報到</button><button class="pill" type="button" data-v="secTeams">分隊</button><button class="pill" type="button" data-v="secScore">排名</button></nav>
   <div class="r">
     <span id="hudClaim" hidden></span>
     <span class="pill" id="hudLive"></span>
@@ -373,7 +373,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
     <div class="split-top"><b>分隊中</b><span class="pill" id="spN"></span></div>
     <div class="split-mid"><div class="char"><div class="spr" id="spImg" role="img" aria-label="主持人"></div></div><div class="slotbox"><div class="slot" id="slot"></div><div class="slot-t" id="slotT"></div></div></div>
     <div class="split-teams" id="spTeams"></div>
-    <div class="acts"><button class="enter ghost" id="spSkip" type="button">跳過，直接看結果</button><button class="enter" id="spDone" type="button" hidden>完成</button></div>
+    <div class="acts"><button class="enter ghost" id="spSkip" type="button">跳過看結果</button><button class="enter" id="spDone" type="button" hidden>完成</button></div>
   </div>
   <div class="sheet" id="sheet" hidden><div class="glass"><h3 id="shName"></h3><div class="tl" id="shTeams"></div><button class="pill" id="shClose" type="button" style="align-self:flex-start">取消</button></div></div>
 </main>
@@ -425,6 +425,7 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
   <section id="pMe" hidden>
     <div class="glass card" id="meCard">
       <div class="me-h"><span></span><button class="pill" id="notMe" type="button">不是我？</button></div>
+      <img id="meFace" alt="" hidden>
       <h2 id="meName"></h2>
       <div id="meTeam"></div>
     </div>
@@ -459,23 +460,31 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 <div class="scrim" id="scrim" hidden></div>
 <div class="confirm" id="ask" role="dialog" aria-modal="true" aria-labelledby="askT" hidden><div class="glass card"><h2 id="askT"></h2><p id="askP"></p><div class="acts"><button class="enter ghost" id="askNo" type="button">取消</button><button class="enter" id="askYes" type="button"></button></div></div></div>
 <aside class="drawer" id="drawer" hidden aria-label="設定">
-  <nav class="dtabs" id="dtabs"><h2>設定</h2><button type="button" data-t="quiz">題目</button><button type="button" data-t="list">名單</button><button type="button" data-t="test">測試</button><button type="button" data-t="reset">重新開始</button><button class="dclose" id="closeSet" type="button">關閉</button></nav>
+  <nav class="dtabs" id="dtabs"><h2>設定</h2><button type="button" data-t="quiz">題目</button><button type="button" data-t="music">音樂</button><button type="button" data-t="list">名單</button><button type="button" data-t="test">測試</button><button type="button" data-t="reset">重新開始</button><button class="dclose" id="closeSet" type="button">關閉</button></nav>
   <div class="dbody">
     <section data-tab="quiz">
       <div class="dh"><h3>先把題目出好</h3><button class="enter" id="prepBtn" type="button">四個遊戲一次出好</button></div>
-      <p>先分好隊再按，大約 5 到 8 分鐘。要用同一台裝置、同一個瀏覽器主持。</p>
+      <p>先分隊，出題約需 5 到 8 分鐘。請用同一台裝置和瀏覽器主持。</p>
       <div class="plist" id="prepList"><div><b>九宮格搶答</b><span id="prep_game2"></span><button class="x" type="button" data-prep="game2">重新出題</button></div><div><b>注音大挑戰</b><span id="prep_game4"></span><button class="x" type="button" data-prep="game4">重新出題</button></div><div><b>默契考驗</b><span id="prep_game6"></span><button class="x" type="button" data-prep="game6">重新出題</button></div><div><b>畫圖猜謎</b><span id="prep_game7"></span><button class="x" type="button" data-prep="game7">重新出題</button></div></div>
       <h3>用自己的 Gemini 金鑰</h3>
-      <p>不一定要填。只存在這台裝置，不會放到網頁或資料庫。投影時不要輸入。</p>
+      <p>投影時別輸入金鑰。可不填，只存在這台裝置。</p>
       <div class="row"><input type="password" id="keyIn" placeholder="貼上金鑰" autocomplete="off" spellcheck="false" aria-label="Gemini 金鑰"><button class="pill" id="keySave" type="button">儲存並檢查</button><button class="x" id="keyDel" type="button" hidden>移除金鑰</button></div>
       <p id="keyMsg" role="status"></p>
+    </section>
+    <section data-tab="music" hidden>
+      <h3>遊戲背景音樂</h3>
+      <p>沒選的遊戲會播「共用」那首。音樂只存在這台裝置，換電腦要重新匯入。</p>
+      <div class="plist" id="musList"></div>
+      <p id="musMsg" role="status"></p>
     </section>
     <section data-tab="list" hidden>
       <div class="d2"><div><h3>參加名單</h3>
         <textarea id="rosterIn" placeholder="一行一個名字，可以直接從 Excel 整欄複製貼上"></textarea>
-        <div class="row"><button class="pill" id="rosterBtn" type="button">套用名單</button><button class="pill" id="rosterDef" type="button">填入內建名單</button></div><p id="rosterMsg">已經報到的人會保留。名單裡刪掉的人會被移除。</p></div>
+        <div class="row"><button class="pill" id="rosterBtn" type="button">套用名單</button><button class="pill" id="rosterDef" type="button">填入內建名單</button></div><p id="rosterMsg">保留名單內的報到紀錄，移除不在名單的人。</p></div>
       <div><h3>報到狀態 <span id="plCount"></span></h3>
         <div class="plist tall" id="plist"></div><p>點錯人或換手機時，按「解除」就能重新選名字。</p></div></div>
+      <h3>大家的頭像 <span id="faceN"></span></h3>
+      <div class="row"><button class="pill" id="faceIn" type="button">選圖片</button><button class="x" id="faceDel" type="button">移除全部頭像</button></div><p id="faceMsg">一次選好全部圖片，檔名就是名字，例如「小明.png」。</p>
       <h3>隊名</h3>
       <div class="row"><input type="text" id="tNames" placeholder="紅隊,藍隊,黃隊,綠隊" aria-label="隊名，用逗號分開"><button class="pill" id="tNameBtn" type="button">套用隊名</button></div>
     </section>
@@ -539,6 +548,8 @@ button.m:hover{border-color:var(--tc);background:color-mix(in srgb,var(--tc) 20%
 .team .m{border:0;background:none;padding:.18em 0;border-radius:8px;font:inherit;text-align:left;overflow-wrap:anywhere}
 .team button.m:hover{background:none;color:var(--tc)}
 .team .m.off{opacity:.45}
+.fc{width:1.5em;height:1.5em;object-fit:contain;vertical-align:middle;margin-right:.3em;image-rendering:pixelated}
+#meFace{display:block;width:112px;height:112px;object-fit:contain;image-rendering:pixelated;margin-bottom:8px}#meFace[hidden]{display:none}
 /* 排行榜 */
 .board .ghead b{font:800 clamp(18px,1.6vw,28px) var(--sans)}.board .ghead b::before{display:none}
 .tb,.ind{padding:24px 28px}
@@ -639,14 +650,16 @@ const EVENT = { en: 'GOOD CARE', zh: '同樂會' };   // 公司 / 活動名稱
 // file：遊戲檔名（放在同一個資料夾）；color：遊戲主色；icon：大廳卡片上的像素圖（SECTION 14 的 GAME_ART）；turn: true＝一隊一隊輪流上場（4 人測試時大家在同一隊）
 // 遊戲做好後，把 status 改成 'ready'；名稱、說明、顏色也在這裡改（遊戲檔案的 SECTION 10 也要同步）
 const GAMES = [
-  { id: 'gift',  no: '00', file: 'gift.html',  en: 'Gift Draw', zh: '交換禮物抽獎',   desc: '主持人開禮物，想要的人按參加，輪盤抽出得主。可以拍禮物照片。', status: 'ready', color: '#ff8a3d', icon: 'gift' },
-  { id: 'game1', no: '01', file: 'game1.html', en: 'Black Market', zh: '成分黑市交易戰', desc: '每人一張成分牌，找別隊的人談，只能換一次，湊出隊伍的秘密產品。', status: 'ready', color: '#5ee7ff', icon: 'flask' },
-  { id: 'game2', no: '02', file: 'game2.html', en: 'Quiz Grid', zh: '九宮格搶答', desc: '每隊 3 分鐘，九宮格選類別、全隊搶答，Gemini 即時出題。', status: 'ready', color: '#9b8cff', icon: 'grid', turn: true },
-  { id: 'game3', no: '03', file: 'game3.html', en: 'Intro Quiz', zh: '前奏猜歌', desc: '聽 20 秒前奏，用手機打出歌名，前三隊答對得 5、3、2 分。', status: 'ready', color: '#5fd38d', icon: 'note' },
-  { id: 'game4', no: '04', file: 'game4.html', en: 'Zhuyin Rush', zh: '注音大挑戰', desc: '看聲母喊出答案，每隊 2 分鐘，一人答一題，答對最多的贏。', status: 'ready', color: '#ffd23f', icon: 'zhuyin', turn: true },
-  { id: 'game5', no: '05', file: 'game5.html', en: 'Code Breaker', zh: '猜數字', desc: '每隊一組密碼，用手機猜，看幾 A 幾 B，最先破解的三隊得分。', status: 'ready', color: '#ff8fc7', icon: 'lock' },
-  { id: 'game6', no: '06', file: 'game6.html', en: 'Mind Split', zh: '默契考驗', desc: '隊長出題，隊友各寫一個答案，沒有重複才得分。', status: 'ready', color: '#ff6b6b', icon: 'twins', turn: true },
-  { id: 'game7', no: '07', file: 'game7.html', en: 'Quick Draw', zh: '畫圖猜謎', desc: '手機看題目，上台用 iPad 或自己的手機畫，隊友猜，每隊 2 分鐘，猜中就換人畫。', status: 'ready', color: '#b6f24a', icon: 'pencil', turn: true },
+  { id: 'gift',  no: '00', file: 'gift.html',  en: 'Gift Draw', zh: '交換禮物抽獎',   desc: '想抽就按「參加」，輪盤抽出得主。', status: 'ready', color: '#ff8a3d', icon: 'gift' },
+  { id: 'game1', no: '01', file: 'game1.html', en: 'Black Market', zh: '成分黑市交易戰', desc: '每人只能跟別隊換一次牌，湊齊秘密配方。', status: 'ready', color: '#5ee7ff', icon: 'flask' },
+  { id: 'game2', no: '02', file: 'game2.html', en: 'Quiz Grid', zh: '九宮格搶答', desc: '每隊 3 分鐘，選類別，全隊一起搶答。', status: 'ready', color: '#9b8cff', icon: 'grid', turn: true },
+  { id: 'game3', no: '03', file: 'game3.html', en: 'Intro Quiz', zh: '前奏猜歌', desc: '聽前奏或電腦念歌詞，最快猜出歌名的三隊得分。', status: 'ready', color: '#5fd38d', icon: 'note' },
+  { id: 'game4', no: '04', file: 'game4.html', en: 'Zhuyin Rush', zh: '注音大挑戰', desc: '每隊 2 分鐘，看聲母輪流喊答案。', status: 'ready', color: '#ffd23f', icon: 'zhuyin', turn: true },
+  { id: 'game5', no: '05', file: 'game5.html', en: 'Code Breaker', zh: '猜數字', desc: '看幾 A 幾 B 猜密碼，最快猜中的三隊得分。', status: 'ready', color: '#ff8fc7', icon: 'lock' },
+  { id: 'game6', no: '06', file: 'game6.html', en: 'Mind Split', zh: '默契考驗', desc: '隊長出題，隊友依提示答一樣或不重複。', status: 'ready', color: '#ff6b6b', icon: 'twins', turn: true },
+  { id: 'game7', no: '07', file: 'game7.html', en: 'Quick Draw', zh: '畫圖猜謎', desc: '每隊 2 分鐘，一人畫、隊友猜，猜中換人畫。', status: 'ready', color: '#b6f24a', icon: 'pencil', turn: true },
+  { id: 'game8', no: '08', file: 'game8.html', en: 'Red Light', zh: '123 木頭人', desc: '拿手機原地踏步往前跑，紅燈要定住，動兩次就出局。', status: 'ready', color: '#ff7ad9', icon: 'light' },
+  { id: 'game9', no: '09', file: 'game9.html', en: 'Merry Hide', zh: '躲屋子', desc: '音樂停就用手機找房間，人數剛好才安全。', status: 'ready', color: '#ffb347', icon: 'house' },
 ];
 // 內建名單：主持人第一次打開大廳、而且資料庫還沒有名單時，會自動寫入（之後在「設定」改）
 const DEFAULT_ROSTER = `林妙玉
@@ -769,6 +782,10 @@ const GAME_ART = (() => {
     twins: [[S, 1, 1, 9, 6], [S, 2, 7, 2, 1], [C, 6, 8, 9, 6], [C, 12, 14, 2, 1], [W, 4, 2, 3, 1], [W, 3, 3, 5, 2], [W, 4, 5, 3, 1], [N, 10, 9, 1, 1], [N, 9, 10, 3, 1], [N, 8, 11, 5, 1], [N, 7, 12, 7, 1]],
     // 鉛筆和畫線
     pencil: [...[0, 1, 2, 3, 4, 5, 6].map(k => [k ? Y : S, 11 - k, 1 + k, 4, 3]), [S, 12, 1, 3, 2], [W, 10, 3, 1, 1], [PX.F, 4, 9, 3, 3], [N, 3, 11, 2, 2], ...line(E, [[1, 13, 3, 1], [4, 14, 3, 1], [7, 13, 3, 1], [10, 14, 4, 1]])],
+    // 紅綠燈
+    light: [[K, 4, 1, 8, 13], [N, 5, 2, 6, 11], [S, 6, 3, 4, 4], [W, 7, 4, 1, 1], [G, 6, 8, 4, 4], [W, 7, 9, 1, 1], [K, 7, 14, 2, 2]],
+    // 小屋子
+    house: [[S, 7, 1, 2, 1], [S, 5, 2, 6, 1], [S, 4, 3, 8, 1], [S, 2, 4, 12, 2], [W, 3, 6, 10, 8], [N, 7, 9, 3, 5], [Y, 9, 11, 1, 1], [C, 4, 8, 2, 2], [C, 11, 8, 1, 2], [G, 1, 14, 14, 1]],
   };
 })();
 function gameArt(id) {
@@ -910,8 +927,8 @@ let api, offset = 0;
 async function connect() {
   let up = null; try { up = parent !== window && parent.gdShare ? parent.gdShare(window) : null; } catch {}
   if (!up && !IS_HOST) { location.replace('game1.html?v=2' + (MODE && '&' + MODE)); return new Promise(() => {}); }   // 手機一律從 game1.html 進去（背包、隊員按鈕在那一頁，而且整場只連線一次）
+  setTimeout(() => { if ($('#bootMsg').textContent === 'CONNECTING…') bootMsg('連線中，請稍等…', '換 Wi-Fi 或行動網路再試'); }, 12000);
   if (up) { offset = up.off(); setInterval(() => offset = up.off(), 3000); return up; }
-  setTimeout(() => { if ($('#bootMsg').textContent === 'CONNECTING…') bootMsg('網路有點慢，還在連線…', '也可以換 Wi-Fi 或行動網路再試'); }, 12000);
   const a = await connectDb(); setTimeout(() => { try { sessionStorage.removeItem('gd_retry'); } catch {} }, 15000);
   let on = false, lost = false, lt = 0; a.onConn(ok => { clearTimeout(lt); if (ok) { if (lost) toast('已重新連線'); on = true; lost = false; } else if (on) lt = setTimeout(() => { lost = true; toast('網路斷線，正在重新連線…'); }, 4000); });
   if (!TEST) return a;
@@ -985,19 +1002,22 @@ function bootMsg(t, s) { const m = $('#bootMsg'); m.className = 'err'; m.innerHT
 /* ===================== SECTION 17 START · 大廳資料 ===================== */
 // lobby/roster/{id} {name, o（排序）, uid（誰點了這個名字）, team（隊伍編號）}
 // lobby/uids/{uid} = id     lobby/teams {count, names}     lobby/live {game, at}（目前進行中的遊戲）
-// lobby/scores/{id}/{遊戲id} = 分數     lobby/bonus/{隊伍編號} = 主持人加減分
+// lobby/scores/{id}/{遊戲id} = 個人分數     lobby/scores/t{隊伍編號}/{遊戲id} = 得分當下算給那一隊的分數     lobby/bonus/{隊伍編號} = 主持人加減分
 let L = {}, ME = '';
-const roster = () => Object.entries(L.roster || {}).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.o || 0) - (b.o || 0));
+const roster = () => Object.entries(L.roster || {}).filter(([, p]) => p?.name).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.o || 0) - (b.o || 0));
 const tCount = () => L.teams?.count || 0;
 const tName = i => (L.teams?.names || [])[i] || TEAM_NAMES[i] || `第 ${i + 1} 隊`;
 const tColor = i => TEAM_COLORS[i % TEAM_COLORS.length];
 const pts = id => Object.values((L.scores || {})[id] || {}).reduce((a, b) => a + (+b || 0), 0);
 function teamTotals() {
   const n = tCount(), t = Array.from({ length: n }, (_, i) => ({ i, pts: +((L.bonus || {})[i] || 0) }));
-  roster().forEach(p => { if (p.team != null && t[p.team]) t[p.team].pts += pts(p.id); });
+  t.forEach(x => x.pts += pts('t' + x.i));   // 用得分當下的隊伍加總，換隊也不會變
   return t;
 }
 const myId = () => { const id = (L.uids || {})[ME]; return id && (L.roster || {})[id]?.uid === ME ? id : null; };
+// 每人專屬頭像：games/faces/{名字} = 縮小後的圖。用名字當鑰匙，名單重貼也不會不見；圖檔不用上傳到網站
+const FACES = 'games/faces', faceKey = s => String(s).normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.#$\[\]\/]/g, '_');
+let F = {}; const face = n => { const u = F[faceKey(n)]; return u ? `<img class="fc" src="${esc(u)}" alt="">` : ''; };
 const gameOf = id => GAMES.find(g => g.id === id);
 const goUrl = (g, host) => g.file + (host ? `?host=${encodeURIComponent(PIN)}${MODE && '&' + MODE}` : MODE && '?' + MODE) + '#go';
 function teamBars(el, mine) {
@@ -1066,7 +1086,7 @@ function carousel() {
 }
 
 // 4 人測試版的名單：4 個人、4 隊，一隊一個人
-const seedTest = () => api.update('lobby', { roster: Object.fromEntries([0, 1, 2, 3].map(i => ['t' + (i + 1), { name: `測試 ${i + 1}`, o: i, team: i }])), uids: null, teams: { count: 4 } });
+const seedTest = () => api.update('lobby', { roster: Object.fromEntries([0, 1, 2, 3].map(i => ['pt' + (i + 1), { name: `測試 ${i + 1}`, o: i, team: i }])), uids: null, teams: { count: 4 } });
 
 // 4 人測試版開始遊戲時自動分隊：輪流上場的遊戲，大家都在第 1 隊（一共 2 隊，玩完一起換到第 2 隊）；全部一起玩的遊戲，一人一隊
 function testTeams(g) {
@@ -1104,8 +1124,8 @@ function startHost() {
     }
     if (b.dataset.a === 'enter') openGame(g);
   };
-  let askDo = null; const ask = (t, p, yes, fn) => { $('#askT').textContent = t; $('#askP').textContent = p; $('#askYes').textContent = yes; askDo = fn; $('#ask').hidden = false; $('#askNo').focus(); };
-  $('#ask').onclick = e => { const y = e.target.closest('#askYes'); if (!y && !e.target.closest('#askNo') && e.target !== $('#ask')) return; $('#ask').hidden = true; const f = askDo; askDo = null; if (y && f) { blip(); f(); } };
+  let askDo = null, askNoDo = null; const ask = (t, p, yes, fn, no = '取消', noFn = null) => { $('#askNo').textContent = no; askNoDo = noFn; $('#askT').textContent = t; $('#askP').textContent = p; $('#askYes').textContent = yes; askDo = fn; $('#ask').hidden = false; $('#askNo').focus(); };
+  $('#ask').onclick = e => { const y = e.target.closest('#askYes'); if (!y && !e.target.closest('#askNo') && e.target !== $('#ask')) return; $('#ask').hidden = true; const f = y ? askDo : e.target.closest('#askNo') ? askNoDo : null; askDo = askNoDo = null; if (f) { blip(); f(); } };
   $('#i3p').onclick = e => { if (!e.target.closest('.endx')) return; const g = gameOf(L.live?.game); if (g) ask(`要結束「${g.zh}」嗎？`, '大家的手機會回到大廳。', '結束', () => api.set('lobby/live', null).then(() => toast('遊戲結束，大家回到大廳'), e => toast('失敗：' + e.message))); };
   // 分隊
   // 隨機分隊：先算好結果，畫面上一個一個抽出來（可以 SKIP），結束時才寫進資料庫，手機才會看到自己的隊伍
@@ -1115,10 +1135,11 @@ function startHost() {
     const pool = list.filter(p => !only || p.uid); if (!pool.length) return toast('還沒有人報到');
     for (let i = pool.length - 1; i > 0; i--) { const j = rnd(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     const plan = pool.map((p, i) => ({ p, t: i % n }));
-    teamShow(n, plan, () => {
-      const o = { 'teams/count': n }; list.forEach(p => o[`roster/${p.id}/team`] = null); plan.forEach(x => o[`roster/${x.p.id}/team`] = x.t);
+    const go = zero => teamShow(n, plan, () => {
+      const o = { 'teams/count': n }; if (zero) { o.bonus = null; Object.keys(L.scores || {}).forEach(k => { if (/^t\d+$/.test(k)) o['scores/' + k] = null; }); } list.forEach(p => o[`roster/${p.id}/team`] = null); plan.forEach(x => o[`roster/${x.p.id}/team`] = x.t);
       return api.update('lobby', o);
     });
+    if (teamTotals().some(x => x.pts)) ask('隊伍已經有分數', '隊伍分數要歸零嗎？個人分數不變。', '分數歸零', () => go(true), '保留隊伍分數', () => go(false)); else go(false);
   };
   function teamShow(n, plan, commit) {
     const ov = $('#split'), cols = $('#spTeams'), slot = $('#slot'), slotT = $('#slotT');
@@ -1134,7 +1155,7 @@ function startHost() {
       cols.querySelectorAll('.mems').forEach(m => m.innerHTML = ''); plan.forEach(put);
       slot.className = 'slot'; slot.textContent = 'TEAMS!'; slotT.textContent = `${plan.length} 人 · ${n} 隊`;
       $('#spSkip').hidden = true; $('#spDone').hidden = false; fanfare(); celebrate(cols, '#fff'); speak($('#spImg'), null, 'cheer', []);
-      try { await commit(); } catch (e) { toast('寫入失敗：' + e.message); }
+      try { await commit(); } catch (e) { toast('儲存失敗，請再試一次：' + e.message); }
     };
     $('#spSkip').onclick = finish;
     $('#spDone').onclick = () => { ov.hidden = true; show('secTeams'); };
@@ -1184,15 +1205,15 @@ function startHost() {
     // 分隊
     const by = Array.from({ length: n }, () => []), none = [];
     list.forEach(p => (p.team != null && by[p.team] ? by[p.team] : none).push(p));
-    const chip = p => `<button class="m${p.uid ? '' : ' off'}" type="button" data-id="${p.id}">${esc(p.name)}</button>`;
+    const chip = p => `<button class="m${p.uid ? '' : ' off'}" type="button" data-id="${p.id}">${face(p.name)}${esc(p.name)}</button>`;
     $('#teams').style.setProperty('--n', n > 5 ? 4 : n || 1);
     $('#teams').innerHTML = n ? by.map((m, i) => `<div class="glass team" style="--tc:${tColor(i)}"><div class="team-h"><b>${esc(tName(i))}</b><span>${m.every(p => p.uid) ? m.length + ' 人' : `報到 ${m.filter(p => p.uid).length} / ${m.length}`}</span></div><div class="mems">${m.map(chip).join('') || '<span class="empty">沒有人</span>'}</div></div>`).join('')
       : '<p class="empty">還沒分隊。選好隊伍數後按「隨機分隊」。</p>';
     $('#noteam').innerHTML = none.length && n ? `<div class="glass team" style="--tc:#a9a4c4"><div class="team-h"><b>未分隊</b><span>${none.length} 人</span></div><div class="mems">${none.map(chip).join('')}</div></div>` : '';
     // 排行榜
     teamBars($('#tbars'), -1);
-    const top = list.map(p => ({ ...p, s: pts(p.id) })).filter(p => p.s).sort((a, b) => b.s - a.s).slice(0, 10);
-    $('#ind').innerHTML = top.length ? top.map((p, i) => `<li><b><small style="color:${p.team != null ? tColor(p.team) : 'var(--mute)'}">${pad(i + 1)}</small>${esc(p.name)}</b><span>${p.s}</span></li>`).join('') : '<li class="empty">還沒有人得分</li>';
+    const top = list.map(p => ({ ...p, s: pts(p.id) })).filter(p => p.s > 0).sort((a, b) => b.s - a.s).slice(0, 10), rank = p => top.findIndex(q => q.s === p.s) + 1;   // 同分同名次
+    $('#ind').innerHTML = top.length ? top.map(p => `<li><b><small style="color:${p.team != null ? tColor(p.team) : 'var(--mute)'}">${pad(rank(p))}</small>${face(p.name)}${esc(p.name)}</b><span>${p.s}</span></li>`).join('') : '<li class="empty">還沒有人得分</li>';
     renderDrawer();
   }
 
@@ -1236,17 +1257,49 @@ function startHost() {
   const dTab = t => { $$('#dtabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('.dbody>section').forEach(s => s.hidden = s.dataset.tab !== t); $('.dbody').scrollTop = 0; };
   $('#dtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { blip(); dTab(b.dataset.t); } }; dTab('quiz');
 
+  // ---- 背景音樂：匯入、試聽、移除 ----
+  // 背景音樂檔存在主持人這台的瀏覽器（IndexedDB），不會上傳。all＝共用，其他用遊戲 id
+  const musicDb = (mode, fn) => new Promise((ok, no) => { const r = indexedDB.open('gd_music', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onerror = () => no(r.error);
+    r.onsuccess = () => { const db = r.result, t = db.transaction('f', mode), q = fn(t.objectStore('f')); t.oncomplete = () => { db.close(); ok(q.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }; });
+  const MUS = [['all', '共用'], ...GAMES.filter(g => g.id !== 'gift').map(g => [g.id, g.zh])], ear = new Audio(); let earId = null, earUrl = '', earSeq = 0;
+  const earStop = () => { earSeq++; ear.pause(); earId = null; if (earUrl) { URL.revokeObjectURL(earUrl); earUrl = ''; } };
+  const paintMus = async m => { if (m != null) $('#musMsg').textContent = m;
+    try { const f = await Promise.all(MUS.map(([id]) => musicDb('readonly', s => s.get(id))));
+      $('#musList').innerHTML = MUS.map(([id, zh], i) => `<div><b>${esc(zh)}</b><span class="${f[i] ? 'ok' : ''}">${f[i] ? esc(f[i].name) : id === 'all' ? '還沒選' : f[0] ? '播共用' : '沒有音樂'}</span>${f[i] ? `<button class="x" type="button" data-mu="ear" data-id="${id}">${earId === id ? '停止' : '試聽'}</button><button class="x" type="button" data-mu="del" data-id="${id}">移除</button>` : ''}<button class="x" type="button" data-mu="in" data-id="${id}">${f[i] ? '換一首' : '匯入'}</button></div>`).join('');
+    } catch { $('#musMsg').textContent = '這個瀏覽器不能存音樂，請不要用無痕視窗'; } };
+  ear.onended = () => { earStop(); paintMus(); };
+  $('#musList').onclick = e => { const b = e.target.closest('[data-mu]'); if (!b) return; const id = b.dataset.id, d = b.dataset.mu;
+    if (d === 'del') { if (earId === id) earStop(); return musicDb('readwrite', s => s.delete(id)).then(() => paintMus('已移除'), () => paintMus('沒有移除成功')); }
+    if (d === 'ear') { if (earId === id) { earStop(); return paintMus(); } earStop(); ear.load(); const q = earSeq; earId = id; return musicDb('readonly', s => s.get(id)).then(x => { if (q !== earSeq || !x) return; earUrl = URL.createObjectURL(x.blob); ear.src = earUrl; ear.volume = .5; return ear.play(); }).then(() => { if (q === earSeq) paintMus(''); }, () => { if (q !== earSeq) return; earStop(); paintMus('音樂播不出來，請換一首'); }); }
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'audio/*'; f.onchange = () => { const x = f.files[0]; if (!x) return;
+      if (!x.type.startsWith('audio/') && !/\.(mp3|m4a|wav|ogg|aac|flac|opus|weba)$/i.test(x.name)) return paintMus('請選音樂檔'); if (x.size > 40e6) return paintMus('檔案太大，請選 40 MB 以內的'); if (earId === id) earStop();
+      musicDb('readwrite', s => s.put({ name: x.name, blob: x }, id)).then(() => paintMus('已存好'), () => paintMus('存不下，請移除幾首再試')); }; f.click(); };
+
+  // ---- 大家的頭像：一次選很多張，用檔名對名字，縮成小圖再存 ----
+  const facePaint = m => { if (m != null) $('#faceMsg').textContent = m; const l = roster(), n = l.filter(p => F[faceKey(p.name)]).length; $('#faceN').textContent = n ? `（${n}/${l.length} 人）` : ''; };
+  const faceImg = async f => { const b = await createImageBitmap(f), N = 96, k = Math.min(N / b.width, N / b.height), w = Math.max(1, Math.round(b.width * k)), h = Math.max(1, Math.round(b.height * k)), c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+    x.imageSmoothingEnabled = k < 1; x.imageSmoothingQuality = 'high'; x.drawImage(b, (N - w) >> 1, (N - h) >> 1, w, h); b.close(); return c.toDataURL('image/webp', .9); };
+  $('#faceIn').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.onchange = async () => {
+    const names = new Set(roster().map(p => faceKey(p.name))), o = {}, miss = [], bad = []; facePaint('處理中…');
+    for (const f of i.files) { const n = f.name.replace(/\.[^.]+$/, ''), k = faceKey(n); if (!names.has(k)) { miss.push(n); continue; } try { o[k] = await faceImg(f); } catch { bad.push(n); } }
+    const ok = Object.keys(o).length, more = (miss.length ? `。名單裡找不到：${miss.slice(0, 12).join('、')}${miss.length > 12 ? ` 等 ${miss.length} 張` : ''}` : '') + (bad.length ? `。打不開：${bad.join('、')}` : '');
+    if (!ok) return facePaint('沒有配對成功' + more);
+    api.update(FACES, o).then(() => facePaint(`已配好 ${ok} 張${more}`), () => facePaint('沒有存成功，請再試一次')); }; i.click(); };
+  api.watch(FACES, v => { F = v || {}; setTimeout(() => { if (L.roster) { render(); facePaint(); } }); }, () => {});
+
   // ---- 設定視窗 ----
-  const openD = o => { $('#drawer').hidden = $('#scrim').hidden = !o; if (o) { $('#rosterIn').value = roster().filter(p => !String(p.uid || '').startsWith('bot_')).map(p => p.name).join('\n'); $('#tNames').value = Array.from({ length: tCount() || 4 }, (_, i) => tName(i)).join(','); renderDrawer(); paintPrep(); keyPaint(); } };
+  const openD = o => { $('#drawer').hidden = $('#scrim').hidden = !o; if (!o) earStop(); if (o) { paintMus(''); facePaint(); $('#rosterIn').value = roster().filter(p => !String(p.uid || '').startsWith('bot_')).map(p => p.name).join('\n'); $('#tNames').value = Array.from({ length: tCount() || 4 }, (_, i) => tName(i)).join(','); renderDrawer(); paintPrep(); keyPaint(); } };
   $('#setBtn').onclick = () => openD(true); $('#closeSet').onclick = $('#scrim').onclick = () => openD(false);
   $('#rosterBtn').onclick = () => {
     const names = [], seen = {};
     $('#rosterIn').value.split(/\r?\n|\t/).map(s => s.trim().replace(/\s+/g, ' ').slice(0, 20)).filter(Boolean).forEach(n => { let k = n, i = 2; while (seen[k]) k = `${n}${i++}`; seen[k] = 1; names.push(k); });
-    const old = roster(), byName = new Map(old.map(p => [p.name, p])), next = {}, uids = {};
+    const old = roster(), byName = new Map(old.map(p => [p.name, p])), next = {}, uids = {}, real = old.filter(p => !String(p.uid || '').startsWith('bot_')), ren = [], fc = {};
+    // 改錯字：同一行、總人數一樣、至少有一個字相同，就當作同一個人，分數和報到都保留
+    if (real.length === names.length) names.forEach((n, i) => { const p = real[i]; if (!byName.has(n) && !names.includes(p.name) && [...n].some(c => p.name.includes(c))) { byName.set(n, p); ren.push(`${p.name} → ${n}`); if (F[faceKey(p.name)]) { fc[faceKey(n)] = F[faceKey(p.name)]; fc[faceKey(p.name)] = null; } } });
     names.forEach((n, i) => { const p = byName.get(n), id = p ? p.id : 'p' + Math.random().toString(36).slice(2, 9);
       next[id] = { name: n, o: i, ...(p?.uid ? { uid: p.uid } : {}), ...(p?.team != null ? { team: p.team } : {}) }; if (p?.uid) uids[p.uid] = id; });
     old.filter(p => String(p.uid || '').startsWith('bot_')).forEach(p => { next[p.id] = { name: p.name, o: 9000 + (p.o || 0), uid: p.uid, ...(p.team != null ? { team: p.team } : {}) }; uids[p.uid] = p.id; });
-    api.update('lobby', { roster: next, uids }).then(() => { $('#rosterMsg').textContent = `已套用 ${names.length} 人`; toast(`名單已更新：${names.length} 人`); });
+    api.update('lobby', { roster: next, uids }).then(() => { $('#rosterMsg').textContent = `已套用 ${names.length} 人${ren.length ? `。改名並保留分數：${ren.join('、')}` : ''}`; if (Object.keys(fc).length) api.update(FACES, fc); toast(`名單已更新：${names.length} 人`); });
   };
   $('#rosterDef').onclick = () => { $('#rosterIn').value = DEFAULT_ROSTER; $('#rosterMsg').textContent = '已填入，按「套用名單」才會生效'; };
   $('#tNameBtn').onclick = () => { const v = $('#tNames').value.split(/[,，、]/).map(s => s.trim()).filter(Boolean).slice(0, 8); api.set('lobby/teams/names', v).then(() => toast('隊名已更新')); };
@@ -1264,6 +1317,7 @@ function startHost() {
     api.update('lobby', o).then(() => toast(`已加入 ${made} 個假同事`));
   };
   arm($('#botClear'), () => { const o = {}; roster().forEach(p => { if (String(p.uid || '').startsWith('bot_')) { o['roster/' + p.id] = null; o['uids/' + p.uid] = null; o['scores/' + p.id] = null; } }); api.update('lobby', o).then(() => toast('已移除假同事')); });
+  arm($('#faceDel'), () => api.del(FACES).then(() => facePaint('已移除全部頭像'), () => facePaint('沒有移除成功')));
   arm($('#rsClaim'), () => { const o = { uids: null }; roster().forEach(p => o[`roster/${p.id}/uid`] = null); api.update('lobby', o).then(() => toast('已清除所有報到')); });
   arm($('#rsScore'), () => api.update('lobby', { scores: null, bonus: null }).then(() => toast('分數已歸零')));
   arm($('#rsAll'), () => api.update('lobby', { roster: null, uids: null, teams: null, scores: null, bonus: null, live: null }).then(() => toast('已全部重設')));
@@ -1280,16 +1334,26 @@ function startHost() {
 /* ===================== SECTION 19 START · 參加者邏輯 ===================== */
 function startPlayer() {
   $('#play').hidden = false; $('#hudClaim').hidden = true;
-  let picking = null, going = false, lastLive = undefined, greeted = false;
+  let picking = null, claiming = false, going = null, goT = 0, lastLive = undefined, greeted = false;
+  let faceOf = '', faceOff = null;   // 手機只讀自己的頭像，省流量
+  const showFace = n => { if (n === faceOf) return; faceOf = n; faceOff?.(); faceOff = null; const im = $('#meFace'); im.hidden = true; if (n) faceOff = api.watch(FACES + '/' + faceKey(n), u => { if (faceOf !== n) return; im.hidden = !u; if (u) im.src = u; else im.removeAttribute('src'); }, () => {}); };
   $('#search').oninput = () => render();
   $('#names').onclick = e => { const b = e.target.closest('.nb'); if (!b || b.disabled) return; picking = b.dataset.id; $('#cfName').textContent = (L.roster || {})[picking]?.name || ''; $('#confirm').hidden = false; unlockAudio(); };
   $('#cfNo').onclick = () => { $('#confirm').hidden = true; picking = null; };
   $('#cfYes').onclick = async () => {
     const id = picking; $('#confirm').hidden = true; if (!id) return;
-    const ok = await api.tx(`lobby/roster/${id}/uid`, cur => cur && cur !== ME ? undefined : ME).catch(() => false);
-    if (!ok) return toast('這個名字剛剛被選走了，請找主持人');
-    const old = myId(); const o = { ['uids/' + ME]: id }; if (old && old !== id) o[`roster/${old}/uid`] = null;
-    await api.update('lobby', o); blip(); celebrate($('#meCard'), '#fff'); if (navigator.vibrate) navigator.vibrate(40);
+    if (claiming) return toast('正在報到，請稍等');
+    if (!(L.roster || {})[id]?.name) return toast('名單剛剛更新了，請再選一次');
+    claiming = true;
+    try {
+      const ok = await api.tx(`lobby/roster/${id}/uid`, cur => cur && cur !== ME ? undefined : ME);
+      if (!ok) return toast('名字已被選走，請找主持人');
+      const free = () => api.set(`lobby/roster/${id}/uid`, null).catch(() => {});
+      if (!(L.roster || {})[id]?.name) { free(); return toast('名單剛剛更新了，請再選一次'); }   // 報到途中主持人換了名單
+      const o = { ['uids/' + ME]: id }; roster().forEach(p => { if (p.uid === ME && p.id !== id) o[`roster/${p.id}/uid`] = null; });   // 之前佔住的名字都放掉
+      try { await api.update('lobby', o); } catch (x) { free(); throw x; }
+    } catch { return toast('報到失敗，請再按一次'); } finally { claiming = false; }
+    blip(); celebrate($('#meCard'), '#fff'); if (navigator.vibrate) navigator.vibrate(40);
   };
   $('#notMe').onclick = () => { const id = myId(); if (!id) return; api.update('lobby', { [`roster/${id}/uid`]: null, ['uids/' + ME]: null }); };
 
@@ -1297,10 +1361,10 @@ function startPlayer() {
     const id = myId(), me = id && L.roster[id], live = gameOf(L.live?.game);
     accent(me?.team != null ? tColor(me.team) : live ? live.color : '#ff8a3d');
     $('#hudLive').textContent = live ? `進行中：${live.zh}` : '';
-    $('#pPick').hidden = !!me; $('#pMe').hidden = !me;
+    $('#pPick').hidden = !!me; $('#pMe').hidden = !me; showFace(me ? me.name : '');
     if (!me) {
       const q = $('#search').value.trim().toLowerCase(), list = roster().filter(p => !q || p.name.toLowerCase().includes(q));
-      $('#names').innerHTML = list.length ? list.map(p => `<button class="nb" type="button" data-id="${p.id}" ${p.uid ? 'disabled' : ''}>${esc(p.name)}${p.uid ? '<small>已報到</small>' : ''}</button>`).join('')
+      $('#names').innerHTML = list.length ? list.map(p => `<button class="nb" type="button" data-id="${p.id}" ${p.uid && p.uid !== ME ? 'disabled' : ''}>${esc(p.name)}${p.uid && p.uid !== ME ? '<small>已報到</small>' : ''}</button>`).join('')
         : `<p class="empty">${roster().length ? '找不到這個名字' : '主持人還沒建立名單，請稍等'}</p>`;
       if (!greeted) { greeted = true; speak($('#pImg'), $('#pBub'), 'wave', ['歡迎！', '點自己的名字報到'], { lock: 1300, then: 'idle' }); } else speak($('#pImg'), $('#pBub'), 'idle', ['歡迎！', '點自己的名字報到']);
       return;
@@ -1315,15 +1379,18 @@ function startPlayer() {
     speak($('#pImg'), $('#pBub'), live ? 'go' : me.team != null ? 'cheer' : 'thumb', live ? ['遊戲開始囉！'] : me.team != null ? [`你是${tName(me.team)}！`, '等待遊戲開始'] : ['報到完成！']);
     // 主持人一開始遊戲就自動跳過去（第一次載入時若遊戲已在進行，也會跳）
     const lv = L.live?.at || null;
+    if (going && going !== (lv || 1)) stopGo();   // 主持人取消或換了遊戲
     if (live && live.status === 'ready' && lv !== lastLive) { lastLive = lv; goTo(live); }
     else if (!live) lastLive = null;
   }
   function goTo(g) {
     if (g.id === 'game1') return parent.postMessage('gd-bag', location.origin);   // 黑市就在外層，直接打開
-    if (going) return; going = true;
+    if (going) return; going = L.live?.at || 1;
     $('#goT').textContent = g.zh; $('#goZh').textContent = '準備開始！'; accent(g.color); $('#goSplash').hidden = false; fanfare(); speak($('#goImg'), null, 'go', []);
-    setTimeout(() => { location.href = goUrl(g, false); }, 1400);
+    goT = setTimeout(() => { location.href = goUrl(g, false); goT = setTimeout(stopGo, 15000); }, 1400);   // 15 秒還沒換頁就收起來，讓他可以再按
   }
+  function stopGo() { clearTimeout(goT); going = null; $('#goSplash').hidden = true; }
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // 按返回鍵回來：重新載入，不會停在「準備開始」
   return render;
 }
 /* ===================== SECTION 19 END ===================== */
@@ -1343,7 +1410,7 @@ function leaveIntro() {
     api = await connect(); ME = api.uid;
     if (IS_HOST) {
       try { await api.set('host/' + ME, PIN); }
-      catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); }
+      catch { return fail({ message: '主持人密碼錯誤，請核對網址 ?host= 後面的密碼' }); }
       await onlyHost(true);
     }
     const render = IS_HOST ? startHost() : startPlayer();
@@ -1353,7 +1420,7 @@ function leaveIntro() {
       if (first) {
         first = false;
         // 資料庫還沒有名單時，主持人第一次打開就自動寫入內建名單
-        if (IS_HOST && TEST && !L.roster) seedTest();
+        if (IS_HOST && TEST && (!L.roster || L.roster.t1)) { if (L.roster) api.set('lobby/scores', null); seedTest(); }   // 舊的測試代號 t1～t4 會和隊伍的分數撞在一起，換成新的
         else if (IS_HOST && !L.roster && DEFAULT_ROSTER.trim()) { $('#rosterIn').value = DEFAULT_ROSTER; $('#rosterBtn').click(); }
         // 從遊戲回到大廳的人（網址帶 #back）直接進入，不用再看開場
         const back = location.hash === '#back';

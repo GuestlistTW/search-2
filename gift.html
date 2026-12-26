@@ -346,7 +346,7 @@ a.pill{color:inherit;text-decoration:none}
           <div class="ph" id="oPh">還沒有照片</div>
           <div class="row">
             <label class="pill" for="camIn" style="cursor:pointer">拍照</label>
-            <label class="pill" for="fileIn" style="cursor:pointer">從相簿 / 檔案選</label>
+            <label class="pill" for="fileIn" style="cursor:pointer">選相簿或檔案</label>
             <button class="x" id="phDel" type="button" hidden>移除照片</button>
             <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
             <input type="file" id="fileIn" accept="image/*" hidden>
@@ -788,7 +788,7 @@ async function connect() {
   let up = null; try { up = parent !== window && parent.gdShare ? parent.gdShare(window) : null; } catch {}
   if (!up && !IS_HOST) { location.replace('game1.html?v=2' + (MODE && '&' + MODE)); return new Promise(() => {}); }   // 手機一律從 game1.html 進去（背包、隊員按鈕在那一頁，而且整場只連線一次）
   if (up) { offset = up.off(); setInterval(() => offset = up.off(), 3000); return up; }
-  setTimeout(() => { if ($('#bootMsg').textContent === 'CONNECTING…') bootMsg('網路有點慢，還在連線…', '也可以換 Wi-Fi 或行動網路再試'); }, 12000);
+  setTimeout(() => { if ($('#bootMsg').textContent === 'CONNECTING…') bootMsg('連線中，請稍等…', '換 Wi-Fi 或行動網路再試'); }, 12000);
   const a = await connectDb(); setTimeout(() => { try { sessionStorage.removeItem('gd_retry'); } catch {} }, 15000);
   let on = false, lost = false, lt = 0; a.onConn(ok => { clearTimeout(lt); if (ok) { if (lost) toast('已重新連線'); on = true; lost = false; } else if (on) lt = setTimeout(() => { lost = true; toast('網路斷線，正在重新連線…'); }, 4000); });
   if (!TEST) return a;
@@ -866,10 +866,11 @@ function bootMsg(t, s) { const m = $('#bootMsg'); m.className = 'err'; m.innerHT
 // players {uid:{name,at}}   names {名字:uid}   entries {禮物號:{uid:時間}}
 // gifts   {禮物號:{uid,name,at}}   won {uid:禮物號}
 let G = {}, ME = '';
+let gameIn = false;   // 抽獎資料到了沒
 const S = () => G.state || {};
 const count = () => S().count || FIRST_COUNT;
 const FIRST_COUNT = TEST ? 4 : DEFAULT_COUNT;   // 4 人測試版只放 4 個禮物
-const doneCount = () => Object.keys(G.gifts || {}).length;
+const doneCount = () => Object.keys(G.gifts || {}).filter(k => +k >= 1 && +k <= count()).length;
 function entrants(g) {
   const e = (G.entries || {})[g] || {}, P = G.players || {}, W = G.won || {};
   return Object.entries(e).filter(([u]) => P[u] && !W[u]).sort((a, b) => (a[1] || 0) - (b[1] || 0)).map(([u]) => ({ uid: u, name: P[u].name }));
@@ -1028,7 +1029,7 @@ function startHost() {
   const boxUrl = GIFTS.map(r => { const c = document.createElement('canvas'); c.width = c.height = 12; paint(c.getContext('2d'), r); return `url(${c.toDataURL()})`; });
   const ring = makeRing($('#hCv'), sp => { if (S().phase === 'spinning' && S().spin?.at === sp.at) finalize(sp); setTimeout(() => showResult(sp), 1100); },   // 先停在得主的名字上一下，再公布
     () => speak($('#hImg'), $('#hBub'), 'surprise', ['咦？！'], { lock: 1300, then: 'pray' }), nm => fit($('#wWho'), nm, 10));
-  let lastChips = '', resultShown = null, lastPh = '';
+  let lastChips = null, resultShown = null, lastPh = '';
   const setPic = (src, img) => { if (src) { if (img.src !== src) img.src = src; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); } };
   // 禮物牆縮圖：一張一張讀，讀過就記住
   const thumbs = {}, asked = {}, queue = []; let reading = false;
@@ -1096,9 +1097,10 @@ function startHost() {
       creep: r.names.length > 1 && Math.random() < CREEP, e: .04 + Math.random() * .08, f: .2 + Math.random() * .2, dur: SPIN_MS, at: api.TS } });
   };
   function finalize(sp) {
-    const g = S().gift; if (!g || (G.gifts || {})[g]) return;
+    const g = S().gift; if (!g || (G.gifts || {})[g] || S().spin?.at !== sp.at) return;
     const uid = sp.uids[sp.idx], name = sp.names[sp.idx];
-    api.update('game', { ['gifts/' + g]: { uid, name, at: api.TS }, ['won/' + uid]: g, 'state/phase': 'result' });
+    api.update('game', { ['gifts/' + g]: { uid, name, at: api.TS }, ['won/' + uid]: g, 'state/phase': 'result' })
+      .then(() => setTimeout(() => showResult(sp), 1100)).catch(() => { toast('結果還沒存好，正在重試'); setTimeout(() => finalize(sp), 1500); });   // 沒存成功就一直重試，手機會等存好才公布
   }
   function showResult(sp) {
     if (resultShown === sp.at || S().phase !== 'result') return; resultShown = sp.at;
@@ -1143,16 +1145,16 @@ function startHost() {
     if (ph === 'open') {
       const list = entrants(g);
       $('#oTitle').innerHTML = `Gift <em>${pad(g)}</em>`; $('#oN').innerHTML = `${list.length}<small>人參加</small>`;
-      $('#oHint').textContent = list.length ? '準備好就按「開始抽獎」' : '等待大家按「參加」';
-      const sig = list.map(x => x.uid).join();
+      $('#oHint').textContent = list.length ? '準備好就按「開始抽獎」' : '想抽就按「參加」';
+      const sig = list.map(x => x.uid + ':' + x.name).join();
       if (sig !== lastChips) {
-        const before = new Set(lastChips.split(',')); lastChips = sig;
-        $('#chips').innerHTML = list.length ? list.map((x, i) => `<div class="chip" data-u="${x.uid}"><small>${pad(i + 1)}</small>${esc(x.name)}</div>`).join('') : '<div class="empty">等待大家按「參加」…</div>';
+        const before = new Set((lastChips || '').split(',').map(x => x.split(':')[0])); lastChips = sig;
+        $('#chips').innerHTML = list.length ? list.map((x, i) => `<div class="chip" data-u="${x.uid}"><small>${pad(i + 1)}</small>${esc(x.name)}</div>`).join('') : '<div class="empty">想抽就按「參加」</div>';
         list.forEach(x => { if (!before.has(x.uid)) { const el = $(`.chip[data-u="${x.uid}"]`); if (el) { const r = el.getBoundingClientRect(); spark(r.left + r.width / 2, r.top + 10, giftColor(g), 10); blip(); } } });
       }
       $('#readyBtn').disabled = !list.length;
       speak($('#hImg'), $('#hBub'), 'open', LINES.open(pad(g))); ring.stop();
-    } else lastChips = '';
+    } else lastChips = null;
     if (wheel) {
       const names = (ph === 'ready' ? st.ring?.names : st.spin?.names) || [];
       $('#wGift').textContent = pad(g); $('#hHub').innerHTML = `<em>#</em>${pad(g)}`; $('#wN').textContent = `${names.length} 人參加`; if (ph === 'ready' && !$('#wWho').textContent) fit($('#wWho'), names[0] || '', 10);
@@ -1199,6 +1201,7 @@ function startHost() {
   };
   arm($('#botClear'), () => {
     const o = {}; Object.entries(G.players || {}).forEach(([u, p]) => { if (u.startsWith('bot_')) { o['players/' + u] = null; o['names/' + nk(p.name)] = null; o['won/' + u] = null; } });
+    Object.entries(G.gifts || {}).forEach(([g, d]) => { if (String(d?.uid || '').startsWith('bot_')) o['gifts/' + g] = null; });
     api.update('game', o).then(() => toast('已移除假玩家'));
   });
   function renderSettings() {
@@ -1220,13 +1223,13 @@ function startPlayer() {
   const watchPhoto = photoWatcher(data => { const b = $('#pPic'), im = $('img', b); if (data) { im.src = data; b.hidden = false; } else { b.hidden = true; im.removeAttribute('src'); } });
   $('#nameIn').value = store.get('gd_name', '');
   // 從大廳點過名字的人：自動用大廳的名字登入，不用再輸入
-  let lobbyName = null, lobbyTried = '', offName = null;
+  let lobbyName = null, lobbyTried = '', offName = null, hadPl = false; const clean = x => String(x).trim().replace(/\s+/g, ' ').slice(0, 20);
   api.watch('lobby/uids/' + ME, id => { offName?.(); offName = null; lobbyName = null;
     if (!id) return render();
-    offName = api.watch(`lobby/roster/${id}`, p => { lobbyName = p && p.uid === ME ? p.name : null; render(); }); });
+    offName = api.watch(`lobby/roster/${id}`, p => { lobbyName = p && p.uid === ME ? clean(p.name) : null; render(); }); });
   $('#nameForm').onsubmit = e => { e.preventDefault(); register($('#nameIn').value); };
   async function register(raw) {
-    const name = String(raw).trim().replace(/\s+/g, ' ').slice(0, 20), err = $('#nameErr');
+    const name = clean(raw), err = $('#nameErr');
     if (!name) { err.textContent = '請輸入名字'; return; }
     const key = nk(name), owner = (G.names || {})[key], me = (G.players || {})[ME];
     if (owner && owner !== ME) { err.textContent = '這個名字已經有人用了，換一個（例如加上姓氏或部門）'; return; }
@@ -1244,11 +1247,13 @@ function startPlayer() {
   let seenLive;
   const backToLobby = () => { location.href = 'index.html' + (MODE && '?' + MODE) + '#back'; };
   api.watch('lobby/live', v => { const gm = v?.game || null;
-    if (seenLive === undefined ? gm && gm !== 'gift' : seenLive === 'gift' && gm !== 'gift') return backToLobby();
+    if (gm !== 'gift' && (gm || seenLive === 'gift')) return backToLobby();   // 開始別的遊戲，或交換禮物結束：回大廳
     seenLive = gm; });
   function card(html, key) { const c = $('#pCard'); if (c._h === html) return c; c._h = html; c.innerHTML = html; if (key !== lastKey) { lastKey = key; enter(c); } return c; }
   function render() {
     const me = (G.players || {})[ME], st = S(), ph = st.phase || 'idle', g = st.gift, myWin = (G.won || {})[ME];
+    if (!gameIn) return;   // 抽獎資料還沒到，先不要登入，免得舊名字被佔住
+    if (G.players) hadPl = true; else if (hadPl) { hadPl = false; lobbyTried = ''; }   // 主持人全部重設（原本有人、被清空）：自動用大廳的名字接回來，只試一次
     if (lobbyName && (!me || me.name !== lobbyName) && lobbyTried !== lobbyName) { lobbyTried = lobbyName; $('#nameIn').value = lobbyName; register(lobbyName); }
     $('#renameBtn').hidden = !!lobbyName;
     const joinView = !me || renaming;
@@ -1266,7 +1271,7 @@ function startPlayer() {
     if (ph === 'idle') {
       pc.classList.toggle('won', !!myWin);
       card(myWin ? `<h2>你抽中了<br><em>#${pad(myWin)}</em> 號禮物</h2><p>接下來可以輕鬆看大家抽。</p>`
-                 : `<h2>等主持人<br><em>選禮物</em></h2><div class="status"><i class="dot"></i>選好後，這裡會自動出現「參加」按鈕</div>`, 'idle' + !!myWin);
+                 : `<h2>等主持人<br><em>選禮物</em></h2><div class="status"><i class="dot"></i>選好後就能按「參加」</div>`, 'idle' + !!myWin);
       speak($('#pImg'), $('#pBub'), myWin ? 'thumb' : 'idle', myWin ? ['恭喜你已經得獎！'] : ['等一下下～']);
     } else if (ph === 'open') {
       pc.classList.remove('won');
@@ -1278,7 +1283,7 @@ function startPlayer() {
         $('#leaveBtn').onclick = () => api.del(`game/entries/${g}/${ME}`).catch(() => toast('取消失敗'));
         speak($('#pImg'), $('#pBub'), 'pray', ['已幫你登記，祈禱吧！']);
       } else {
-        card(`<h2>現在是<br><em>#${pad(g)}</em> 號禮物</h2><p>要參加這個禮物的抽獎嗎？<span id="pN"></span></p><button class="enter huge" id="joinBtn" type="button">參加 · JOIN</button>`, 'open' + g);
+        card(`<h2>現在是<br><em>#${pad(g)}</em> 號禮物</h2><p>想抽這份禮物嗎？<span id="pN"></span></p><button class="enter huge" id="joinBtn" type="button">參加</button>`, 'open' + g);
         $('#pN').textContent = n ? `（已有 ${n} 人參加）` : '';
         $('#joinBtn').onclick = async () => { $('#joinBtn').disabled = true; unlockAudio(); try { await api.set(`game/entries/${g}/${ME}`, api.TS); blip(); celebrate($('#pCard'), giftColor(g)); if (navigator.vibrate) navigator.vibrate(40); } catch { toast('報名已截止或失敗'); $('#joinBtn').disabled = false; } };
         speak($('#pImg'), $('#pBub'), 'point', LINES.open(pad(g)));
@@ -1292,7 +1297,7 @@ function startPlayer() {
         return;
       }
       const sp = st.spin; if (!sp || typeof sp.at !== 'number') return;
-      const wait = leftMs(sp), doneLocal = wait <= 0; if (!doneLocal) showT = setTimeout(render, wait + 30);
+      const wait = leftMs(sp), doneLocal = wait <= 0 && ph === 'result'; if (wait > 0) showT = setTimeout(render, wait + 30);
       const winU = sp.uids[sp.idx], inIt = sp.uids.includes(ME);
       if (!doneLocal) { pc.classList.remove('won'); card(`<h2>看大螢幕<br><em>抽獎中…</em></h2>${inIt ? '<p>你在輪盤上，祝好運！</p>' : ''}`, 'spin' + sp.at); speak($('#pImg'), $('#pBub'), 'spin', LINES.spin); }
       else if (winU === ME) {
@@ -1327,13 +1332,13 @@ function leaveIntro() {
     api = await connect(); ME = api.uid;
     if (IS_HOST) {
       try { await api.set('host/' + ME, PIN); }
-      catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); }
+      catch { return fail({ message: '主持人密碼錯誤，請核對網址 ?host= 後面的密碼' }); }
       await onlyHost();
     }
     const render = IS_HOST ? startHost() : startPlayer();
     let first = true;
     api.watch('game', v => {
-      G = v || {};
+      G = v || {}; gameIn = true;
       if (first) {
         first = false;
         if (IS_HOST && !G.state) api.set('game/state', { phase: 'idle', count: FIRST_COUNT });

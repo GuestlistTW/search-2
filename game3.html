@@ -17,6 +17,8 @@
     · 手機輸入歌名，字要完全正確，只忽略空白；答錯可以馬上再猜，不扣分
     · 每隊只算第一個答對的人，依隊伍順序得 5、3、2 分；前三隊答對就公布，不等第四隊
     · 正式 10 首；4 人測試版（?test）用另外 3 首
+    · 另一種玩法「念歌詞」：電腦語音念出歌詞，猜歌名，計分一樣。可以再念一次、念慢一點、念下一句
+      歌單由主持人匯入 CSV（歌名、第一句、第二句…），只存在主持人這台，不寫進網站也不寫進資料庫
   播歌：主持人的 iPad／電腦用 YouTube 播放器播，第一次要親手點一下，之後播放器移到螢幕外
   歌單在 SECTION 11，答案只由主持人這台判斷，公布時才寫進資料庫
   單機試玩：加 ?demo
@@ -73,6 +75,7 @@ button.pill:hover,a.pill:hover{background:var(--txt);color:#111}
 a.pill{color:inherit;text-decoration:none}
 .pill:empty{display:none}
 #soundBtn{width:42px;padding:0;justify-content:center}
+.bgm{display:inline-flex;align-items:center;gap:8px}.bgm .pill[aria-pressed=false]{opacity:.45;text-decoration:line-through}.bgm input{width:84px;accent-color:var(--c)}@media (max-width:900px){.bgm input{display:none}}
 #soundBtn[aria-pressed=false]{opacity:.45;text-decoration:line-through}
 #endBtn{background:#d62839;border-color:#ff7a86;color:#fff;font-weight:700}
 #endBtn:hover{background:#f5f3ee;color:#b3142a}
@@ -268,7 +271,7 @@ a.pill{color:inherit;text-decoration:none}
 <main id="play" hidden>
   <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="pBub"></span></div></div>
   <section class="pn card" id="pNo" hidden>
-    <h2>先回大廳<br>點你的名字</h2>
+    <h2>回大廳<br>點名字報到</h2>
     <a class="btn big" id="toLobby" href="index.html">回大廳報到</a>
   </section>
   <section id="pIn" hidden>
@@ -390,6 +393,12 @@ const TEST_SONGS = [
   ['一場遊戲一場夢', '王傑', 'B2S1EngkjQk', 0],
 ];
 const CHECK_VIDEO = 'aN_-5Wl1KqM';   // 試音用的影片（這首不會出題）
+// 念歌詞的測試題（只有 4 人測試版、還沒匯入歌單時使用）：歌詞是古詩詞，沒有版權問題。格式：[歌名, 第一句, 第二句]
+const TEST_LYRICS = [
+  ['但願人長久', '明月幾時有，把酒問青天', '不知天上宮闕，今夕是何年'],
+  ['獨上西樓', '剪不斷，理還亂，是離愁', '別是一般滋味在心頭'],
+  ['滿江紅', '怒髮衝冠，憑欄處，瀟瀟雨歇', '三十功名塵與土，八千里路雲和月'],
+];
 /* ===================== SECTION 11 END ===================== */
 
 /* ===================== SECTION 12 START · 工具函式 ===================== */
@@ -582,7 +591,7 @@ async function connect() {
   let up = null; try { up = parent !== window && parent.gdShare ? parent.gdShare(window) : null; } catch {}
   if (!up && !IS_HOST) { location.replace('game1.html?v=2' + (MODE && '&' + MODE)); return new Promise(() => {}); }   // 手機一律從 game1.html 進去（背包、隊員按鈕在那一頁，而且整場只連線一次）
   if (up) { offset = up.off(); setInterval(() => offset = up.off(), 3000); return up; }
-  setTimeout(() => { if ($('#bootMsg').textContent === 'CONNECTING…') bootMsg('網路有點慢，還在連線…', '也可以換 Wi-Fi 或行動網路再試'); }, 12000);
+  setTimeout(() => { if ($('#bootMsg').textContent === 'CONNECTING…') bootMsg('連線中，請稍等…', '換 Wi-Fi 或行動網路再試'); }, 12000);
   const a = await connectDb(); setTimeout(() => { try { sessionStorage.removeItem('gd_retry'); } catch {} }, 15000);
   let on = false, lost = false, lt = 0; a.onConn(ok => { clearTimeout(lt); if (ok) { if (lost) toast('已重新連線'); on = true; lost = false; } else if (on) lt = setTimeout(() => { lost = true; toast('網路斷線，正在重新連線…'); }, 4000); });
   if (!TEST) return a;
@@ -663,12 +672,16 @@ const tColor = i => TEAM_COLORS[i % TEAM_COLORS.length];
 const myId = () => { const id = (L.uids || {})[ME]; return id && (L.roster || {})[id]?.uid === ME ? id : null; };
 const gamePts = id => +(((L.scores || {})[id] || {})[GAME.id] || 0);
 // 加分（減分就給負數）：寫進大廳排行榜，這個遊戲的分數欄
-const addScore = (pid, d) => api.tx(`lobby/scores/${pid}/${GAME.id}`, cur => (+cur || 0) + d);
+// 個人分數記在 lobby/scores/{玩家}；同時記到得分當下的隊伍 lobby/scores/t{隊}，之後換隊，隊伍總分也不會跑掉
+// 寫分數：沒寫成功就再試兩次，還是不行就提醒主持人（斷線時結果不明，不自動重寫，免得加兩次）
+const putPts = (path, d, k = 2) => api.tx(path, cur => (+cur || 0) + d).then(ok => { if (ok === false) throw new Error('retry'); }).catch(e => k && !/disconnect/i.test(e?.message || '') ? new Promise(r => setTimeout(r, 600)).then(() => putPts(path, d, k - 1)) : toast('分數可能漏記，請查大廳排名'));
+const addScore = (pid, d, t = (L.roster || {})[pid]?.team) => Promise.all([pid, ...(t != null ? ['t' + t] : [])].map(k => putPts(`lobby/scores/${k}/${GAME.id}`, d)));
+const clearScores = () => Promise.all(Object.keys(L.scores || {}).filter(k => L.scores[k]?.[GAME.id] != null).map(k => api.set(`lobby/scores/${k}/${GAME.id}`, null)));
 // 幫整隊加分：記在大廳的隊伍加減分
-const addTeam = (t, d) => api.tx(`lobby/bonus/${t}`, cur => (+cur || 0) + d);
+const addTeam = (t, d) => putPts(`lobby/bonus/${t}`, d);
 function teamGamePts() {
   const t = Array.from({ length: tCount() }, (_, i) => ({ i, pts: 0 }));
-  roster().forEach(p => { if (p.team != null && t[p.team]) t[p.team].pts += gamePts(p.id); });
+  t.forEach(x => x.pts += gamePts('t' + x.i));
   return t;
 }
 const lobbyUrl = host => 'index.html' + (host ? `?host=${encodeURIComponent(PIN)}${MODE && '&' + MODE}` : MODE && '?' + MODE) + '#back';
@@ -686,10 +699,28 @@ function hostCommon() {
     const t = teamGamePts(), bonus = L.bonus || {}, max = Math.max(1, ...t.map(x => Math.abs(x.pts + (+bonus[x.i] || 0))));
     $('#tbars').innerHTML = t.length ? t.map(x => { const v = x.pts + (+bonus[x.i] || 0);
       return `<div class="trow" style="--tc:${tColor(x.i)}"><b>${esc(tName(x.i))}</b><div class="track"><i style="--w:${Math.max(0, v) / max * 100}%"></i></div><div class="pts">${v}</div><div class="adj" data-t="${x.i}"><button type="button" data-d="-1">−1</button><button type="button" data-d="1">+1</button><button type="button" data-d="5">+5</button></div></div>`; }).join('')
-      : '<p class="empty">還沒分隊（到大廳分隊）</p>';
+      : '<p class="empty">請先回大廳分隊</p>';
     const list = roster(); $('#hCount').textContent = `${list.filter(p => p.uid).length}/${list.length} 已報到`;
     $('#mems').innerHTML = list.map(p => `<span class="m${p.uid ? '' : ' off'}" style="${p.team != null ? `--tc:${tColor(p.team)}` : ''}">${esc(p.name)}</span>`).join('') || '<p class="empty">大廳還沒有名單</p>';
   };
+}
+// 背景音樂檔存在主持人這台的瀏覽器（IndexedDB），不會上傳。all＝共用，其他用遊戲 id
+const musicDb = (mode, fn) => new Promise((ok, no) => { const r = indexedDB.open('gd_music', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onerror = () => no(r.error);
+  r.onsuccess = () => { const db = r.result, t = db.transaction('f', mode), q = fn(t.objectStore('f')); t.oncomplete = () => { db.close(); ok(q.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }; });
+// 只有主持人電腦播。quiet()＝true 時慢慢變小聲再停（例如前奏猜歌正在播歌）。沒匯入音樂就不會出現按鈕
+function bgm(quiet = () => false, cut = () => false) {   // cut()＝true：切到別的頁面，馬上停，兩首才不會疊在一起
+  const a = new Audio(), box = document.createElement('span'); let on = store.get('gd_bgm_on', '1') === '1', vol = +store.get('gd_bgm_vol', '0.35'), ready = false, wait = false; a.loop = true; a.volume = 0;
+  box.className = 'bgm'; box.innerHTML = `<button class="pill" type="button" aria-pressed="${on}">音樂</button><input type="range" min="0" max="1" step="0.05" value="${vol}" aria-label="音樂音量">`;
+  const [btn, rng] = box.children, covered = () => { try { return !!frameElement?.closest('[hidden]'); } catch { return false; } };   // 這一頁被黑市蓋住時不播
+  const tick = () => { if (!ready) return; if (covered() || cut()) { if (!a.paused) a.pause(); a.volume = 0; return; }
+    if (on && !quiet()) { if (a.paused && !wait) { wait = true; a.play().catch(() => {}).finally(() => wait = false); } if (!a.paused) a.volume = Math.min(vol, a.volume + .04); }
+    else if (!a.paused) { const v = a.volume - .08; if (v > 0) a.volume = v; if (v <= 0 || a.volume > v + .02) a.pause(); } };
+  btn.onclick = () => { on = !on; store.set('gd_bgm_on', on ? '1' : '0'); btn.setAttribute('aria-pressed', on); tick(); };
+  rng.oninput = () => { vol = +rng.value; store.set('gd_bgm_vol', vol); a.volume = Math.min(a.volume, vol); };
+  musicDb('readonly', s => s.get(GAME.id)).then(x => x || musicDb('readonly', s => s.get('all'))).then(x => { if (!x) return; a.src = URL.createObjectURL(x.blob); ready = true; $('#lobbyLink').before(box); }).catch(e => console.warn('背景音樂讀不到', e));
+  // 在另一頁關掉音樂或調音量，這一頁跟著改
+  addEventListener('storage', e => { if (e.key === 'gd_bgm_on') { on = store.get('gd_bgm_on', '1') === '1'; btn.setAttribute('aria-pressed', on); tick(); } if (e.key === 'gd_bgm_vol') { vol = +store.get('gd_bgm_vol', '0.35'); rng.value = vol; a.volume = Math.min(a.volume, vol); } });
+  setInterval(tick, 120); addEventListener('pointerdown', e => { if (e.target !== btn) tick(); }, true);   // 瀏覽器規定要先點過畫面才能出聲
 }
 /* ===================== SECTION 17 END ===================== */
 
@@ -698,19 +729,57 @@ function hostCommon() {
 //   phase: play（播歌中）| stop（音樂停了，還可以答）| rv（公布答案）| end（最後結果）
 //   stamp 這一場的編號、qid 這一題的流水號、no 第幾首、total 共幾首、need 要幾隊答對才結束
 //   win 這首答對的隊伍 [{t 隊伍, pid, name, pts}]、tot 各隊累計分數、rv 公布的歌名和歌手
-//   g/{qid}/{玩家}/{a1,a2…} 手機送來的答案、j/{玩家} 主持人的判斷 {q, n, ok}
+//   g/{qid}/{玩家}/{a1,a2…} 手機送來的答案、g/{qid}/{玩家}/out 這一題離開頁面共幾秒（回來時才寫一次，只提醒主持人，不扣分）、
+//  j/{玩家} 主持人的判斷 {q, n, ok}
 // 正確答案和歌單順序只存在主持人這台（localStorage），公布時才寫進資料庫
 const MEMK = 'gd_song' + (DEMO ? '_demo' : '') + (TEST ? '_test' : ''), PLAYEDK = MEMK + '_played';
 const tVars = i => i == null ? '' : `--tc:${tColor(i)}`;
 const same = s => String(s ?? '').normalize('NFC').replace(/\s+/g, '');   // 只忽略空白（含全形空白），其他要一字不差
+// --- 念歌詞的歌單：主持人匯入的 CSV，只存在這台電腦（4 人測試版也讀同一份）---
+const LYK = 'gd_lyrics';
+function csvRows(txt) {
+  const sep = txt.split('\n')[0].includes('\t') ? '\t' : ',', rows = []; let row = [], v = '', inQ = false;
+  for (let i = 0; i < txt.length; i++) { const c = txt[i];
+    if (inQ) { if (c !== '"') v += c; else if (txt[i + 1] === '"') { v += '"'; i++; } else inQ = false; }
+    else if (c === '"' && !v) inQ = true;
+    else if (c === sep) { row.push(v); v = ''; }
+    else if (c === '\n') { row.push(v); rows.push(row); row = []; v = ''; }
+    else if (c !== '\r') v += c; }
+  if (v || row.length) { row.push(v); rows.push(row); } return rows;
+}
+async function importLyrics(file) {
+  const buf = await file.arrayBuffer(); let txt; try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { txt = new TextDecoder('big5').decode(buf); }   // Excel 存的 CSV 可能是 Big5
+  const l = []; let tell = 0; csvRows(txt.replace(/^\uFEFF/, '')).forEach(r => { const [t, ...x] = r.map(c => String(c ?? '').trim()), lines = x.filter(Boolean); if (!t || t === '歌名' || !lines.length || l.some(y => same(y[0]) === same(t))) return; if (same(lines[0]).includes(same(t))) tell++; l.push([t, ...lines]); });
+  if (!l.length) throw new Error('沒有可用的歌，請確認欄位是：歌名、第一句、第二句'); localStorage.setItem(LYK, JSON.stringify(l)); return { n: l.length, tell };
+}
+const lyrics = () => { try { const l = JSON.parse(localStorage.getItem(LYK)); if (l?.length) return l; } catch {} return TEST ? TEST_LYRICS : []; };
+// 念歌詞的聲音：優先用 Chrome 的「Google 國語（臺灣）」，沒有就用電腦內建的中文
+const zhVoice = () => { const v = window.speechSynthesis?.getVoices() || [], tw = v.filter(x => /^zh[-_]TW/i.test(x.lang)); return tw.find(x => /google/i.test(x.name)) || tw[0] || v.find(x => /^(zh|cmn)/i.test(x.lang)) || null; };
+const outOf = pid => +(((GD.g || {})[GD.qid] || {})[pid] || {}).out || 0;   // 這一題離開頁面幾秒
 const winOf = t => Object.values(GD.win || {}).find(w => w.t === t);
 const ranking = () => Array.from({ length: tCount() }, (_, i) => ({ i, pts: +((GD.tot || {})['t' + i]) || 0 })).sort((a, b) => b.pts - a.pts);
 
 function hostGame() {
-  const host = $('#hGame'), LIST = TEST ? TEST_SONGS : SONGS;
+  const host = $('#hGame'), BASE = TEST ? TEST_SONGS : SONGS;
   let mem = (() => { try { return JSON.parse(localStorage.getItem(MEMK)) || {}; } catch { return {}; } })();
   const save = () => store.set(MEMK, JSON.stringify(mem)), G = p => api.update(GPATH, p);
-  const live = () => GD.phase === 'play' || GD.phase === 'stop', song = () => LIST[mem.cur];
+  const live = () => GD.phase === 'play' || GD.phase === 'stop', say = () => mem.mode === 'say', song = () => say() ? mem.say : BASE[mem.cur];
+  // 念歌詞時，把 [歌名, 第一句, …] 轉成和歌單一樣的格式：[歌名, 歌手, 代號, 0, 歌詞]
+  const songs = () => say() ? lyrics().map(x => [x[0], '', 'say:' + x[0], 0, x.slice(1)]) : BASE;
+
+  // ---------- 念歌詞 ----------
+  let utter = null, talking = false; try { speechSynthesis.getVoices(); } catch {}   // 先叫瀏覽器載入聲音清單
+  function read(line = mem.line || 0, rate = 1) {
+    const t = song()?.[4]?.[line]; if (!t || mem.closed) return; if (!window.speechSynthesis) return toast('這個瀏覽器不能念，請用 Chrome');
+    mem.line = line; save(); speechSynthesis.cancel(); const u = utter = new SpeechSynthesisUtterance(t), v = zhVoice(); u.lang = 'zh-TW'; if (v) u.voice = v; u.rate = rate;
+    const done = bad => { if (utter !== u) return; utter = null; talking = false; $('#wave')?.classList.remove('on'); if (bad) toast('念不出來，請檢查網路後再按一次'); refresh(); };
+    u.onend = () => done(); u.onerror = x => done(!/cancel|interrupt/.test(x.error || '')); talking = true; $('#wave')?.classList.add('on'); speechSynthesis.speak(u); refresh(); note();
+  }
+  function pickLyrics() {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.csv,text/csv';
+    i.onchange = () => i.files[0] && importLyrics(i.files[0]).then(r => { toast(`已匯入 ${r.n} 首${r.tell ? `，有 ${r.tell} 首第一句就有歌名` : ''}`); refresh(); }, x => toast(x.message)); i.click();
+  }
+  const startSay = () => { if (lyrics().length) return start('say'); toast('先匯入念歌詞的歌單'); pickLyrics(); };
 
   // ---------- 播放器 ----------
   let yt = null, ytReady = false, unlocked = false, checking = false, busy = false;
@@ -737,6 +806,7 @@ function hostGame() {
   // iPad 規定第一次要親手點播放器，之後才能由按鈕控制
   function checked() {
     if (unlocked) return; unlocked = true; checking = false; yt.pauseVideo(); viewKey = '';
+    if (ACT.lost) { const no = ACT.lost; ACT.lost = 0; return newQ(no); }   // 換了裝置，這台沒有答案：直接換一首
     if (GD.phase === 'play' && song()) { refresh(); return listen(mem.heard || 0); }   // 重新整理後回來：從剛才聽到的地方接著播
     if (GD.phase) return refresh();
     refresh(); toast('試音成功');
@@ -746,10 +816,10 @@ function hostGame() {
     on = true; last = -1; moved = Date.now(); stall = false; showAd(false);
     yt.loadVideoById({ videoId: s[2], startSeconds: s[3] + from });
   }
-  function hush() { on = false; stall = false; showAd(false); try { yt?.pauseVideo(); } catch {} $('#wave')?.classList.remove('on'); }
+  function hush() { utter = null; talking = false; try { if (say()) speechSynthesis.cancel(); } catch {} on = false; stall = false; showAd(false); try { yt?.pauseVideo(); } catch {} $('#wave')?.classList.remove('on'); }
   function onBad() {   // 這首播不出來：自動換一首
     if (!unlocked) return toast('試音影片播不出來，請檢查網路後重新整理');
-    if (on && !busy) { toast('這首播不出來，自動換一首'); swap(); }
+    if (on && !busy) { if (mem.win?.length) return reveal(); toast('這首播不出來，自動換一首'); swap(); }
   }
   // 依歌曲真正播到第幾秒倒數：網路慢或遇到廣告時，倒數會停下來等
   setInterval(() => {
@@ -765,12 +835,12 @@ function hostGame() {
     if (at >= mem.stopAt - .05) { mem.heard = mem.stopAt; save(); hush(); clock = 0; paintClock(); G({ phase: 'stop' }); }
   }, 100);
   function paintClock() { const c = $('#clk'); if (c) { c.textContent = clock; c.classList.toggle('low', clock <= 5); } }
-  function note() { const n = $('#note'); if (n) n.textContent = stall ? '廣告結束就開始，秒數先停住' : GD.phase === 'stop' ? '時間到，還可以繼續答' : '知道就快打歌名！'; }
+  function note() { const n = $('#note'); if (n) n.textContent = say() ? `第 ${(mem.line || 0) + 1} 句，知道就快打歌名！` : stall ? '廣告播完再倒數' : GD.phase === 'stop' ? '前奏播完了，還能答' : '知道就快打歌名！'; }
 
   // ---------- 流程 ----------
   function nextSong() {   // 隨機抽一首沒出過的；全部出過就重新來
     let used = []; try { used = JSON.parse(store.get(PLAYEDK, '[]')); } catch {}
-    const now = mem.used || [];
+    const now = mem.used || [], LIST = songs();
     let left = LIST.map((_, i) => i).filter(i => !now.includes(i) && !used.includes(LIST[i][2]));
     if (!left.length) { used = []; left = LIST.map((_, i) => i).filter(i => !now.includes(i)); }
     if (!left.length) left = LIST.map((_, i) => i).filter(i => i !== mem.cur);
@@ -780,61 +850,62 @@ function hostGame() {
   const needTeams = () => Math.max(1, Math.min(RULE.pts.length, new Set(roster().filter(p => p.uid && p.team != null).map(p => p.team)).size || tCount()));
   async function newQ(no) {
     const i = nextSong(); if (i == null) { toast('歌都用完了'); return G({ phase: 'end', rv: null }); }
-    Object.assign(mem, { cur: i, qid: Date.now(), stopAt: RULE.sec, heard: 0, more: 0, win: [], done: {}, closed: false }); save();
+    Object.assign(mem, { cur: i, say: say() ? songs()[i] : null, line: 0, qid: Date.now(), stopAt: RULE.sec, heard: 0, more: 0, win: [], done: {}, closed: false }); save();
     clock = RULE.sec; tick = 0;
-    listen(0);   // 要在按下按鈕的當下就播，iPad 才會允許
+    say() ? read(0) : listen(0);   // 要在按下按鈕的當下就播，iPad 才會允許
     await G({ phase: 'play', qid: mem.qid, no, need: needTeams(), win: null, rv: null, g: null, j: null });
   }
-  async function start() {
-    if (!tCount()) return toast('請先到大廳分隊');
-    mem = { stamp: Date.now(), tot: {}, used: [] }; save();
-    const total = Math.min(TEST ? RULE.testSongs : RULE.songs, LIST.length);
-    api.set(GPATH, { stamp: mem.stamp, total, tot: {} }); await newQ(1);
+  async function start(mode = '') {
+    if (!tCount()) return toast('請先回大廳分隊');
+    mem = { stamp: Date.now(), tot: {}, used: [], mode }; save();
+    const total = Math.min(TEST ? RULE.testSongs : RULE.songs, songs().length);
+    api.set(GPATH, { stamp: mem.stamp, total, mode, tot: {} }); await newQ(1);
   }
-  async function swap() { if (busy) return; busy = true; hush(); try { await newQ(GD.no || 1); } finally { busy = false; } }
+  async function swap() { if (busy || mem.closed || mem.win?.length) return;   // 已經有隊伍得分的歌不能換，不然同一題會算兩次分
+    busy = true; hush(); try { await newQ(GD.no || 1); } finally { busy = false; } }
   function more() {
     if (mem.more >= RULE.moreMax || mem.closed) return;
     mem.more++; mem.stopAt += RULE.more; save(); clock = RULE.more; listen(mem.heard || 0); G({ phase: 'play' });
   }
   function reveal() {
     if (!live() || !song()) return; mem.closed = true; save(); hush();
-    const s = song(); G({ phase: 'rv', rv: { t: s[0], a: s[1], v: s[2] }, g: null, j: null });
+    const s = song(); G({ phase: 'rv', rv: { t: s[0], a: s[1], v: say() ? '' : s[2] }, g: null, j: null });
   }
-  function next() { if (GD.no >= GD.total) return G({ phase: 'end', rv: null }); newQ(GD.no + 1); }
+  function next() { if (GD.phase !== 'rv') return; if (GD.no >= GD.total) return G({ phase: 'end', rv: null }); newQ(GD.no + 1); }
   async function reset() {
     hush(); mem = {}; save();
-    await Promise.all(roster().filter(p => gamePts(p.id)).map(p => api.set(`lobby/scores/${p.id}/${GAME.id}`, null)));
+    await clearScores();
     await api.set(GPATH, null);
   }
 
   // ---------- 判斷手機送來的答案（依送出的先後） ----------
   function judge() {
-    if (!live() || !song() || mem.qid !== GD.qid || mem.closed) return;
+    if (!live() || !song() || mem.qid !== GD.qid || mem.closed || !L.roster) return;
     const list = [];
-    Object.entries((GD.g || {})[GD.qid] || {}).forEach(([pid, o]) => Object.entries(o || {}).forEach(([n, x]) => { if (!mem.done[pid + n]) list.push({ pid, n, ...x }); }));
+    Object.entries((GD.g || {})[GD.qid] || {}).forEach(([pid, o]) => Object.entries(o || {}).forEach(([n, x]) => { if (n[0] === 'a' && !mem.done[pid + n]) list.push({ pid, n, ...x }); }));
     if (!list.length) return;
     list.sort((a, b) => (a.at || 0) - (b.at || 0));
-    const up = {}, add = [];
+    const up = {}, add = []; mem.tot = mem.tot || {};
     for (const x of list) {
       mem.done[x.pid + x.n] = 1; const p = (L.roster || {})[x.pid]; if (!p || p.team == null) continue;
       const ok = same(x.t) === same(song()[0]); up['j/' + x.pid] = { q: GD.qid, n: x.n, ok };
       if (!ok || mem.win.some(w => w.t === p.team) || mem.win.length >= GD.need) continue;
-      const pts = RULE.pts[mem.win.length]; mem.win.push({ t: p.team, pid: x.pid, name: p.name, pts });
+      const pts = RULE.pts[mem.win.length]; mem.win.push({ t: p.team, pid: x.pid, name: p.name, pts, out: outOf(x.pid) });
       mem.tot['t' + p.team] = (mem.tot['t' + p.team] || 0) + pts; add.push([x.pid, pts]);
     }
     if (add.length) { up.win = mem.win; up.tot = mem.tot; }
     const full = mem.win.length >= GD.need; if (full) { mem.closed = true; hush(); }
     save(); G(up); add.forEach(a => addScore(...a));
     if (add.length) { beep(880, .12, 'triangle', .12); setTimeout(() => beep(1320, .2, 'triangle', .12), 110); }
-    if (full) setTimeout(reveal, 1400);   // 前三隊都答對了：讓大家看一眼名單就公布，不等最後一隊
+    if (full) { const q = mem.qid; setTimeout(() => mem.qid === q && reveal(), 1400); }   // 前三隊都答對了：讓大家看一眼名單就公布，不等最後一隊
   }
 
   // ---------- 畫面 ----------
   let viewKey = '';
   const cards = () => { const show = live() ? null : GD.tot || {};
     return `<div class="teams">${Array.from({ length: tCount() }, (_, i) => { const w = winOf(i);
-      return `<div class="tc${w ? ' ok' : ''}" style="${tVars(i)}"><b>${esc(tName(i))}</b><span>${w ? esc(w.name) : live() ? '猜歌中…' : '沒搶到'}</span><em>${w ? '+' + w.pts : ''}</em>${show ? `<span style="grid-column:1/3">總分 ${show['t' + i] || 0}</span>` : ''}</div>`; }).join('')}</div>`; };
-  const inCheck = () => !unlocked && (checking || live() || GD.phase === 'rv');
+      return `<div class="tc${w ? ' ok' : ''}" style="${tVars(i)}"><b>${esc(tName(i))}</b><span>${w ? esc(w.name) + (w.out ? `・離開 ${w.out} 秒` : '') : live() ? '猜歌中…' : '沒搶到'}</span><em>${w ? '+' + w.pts : ''}</em>${show ? `<span style="grid-column:1/3">總分 ${show['t' + i] || 0}</span>` : ''}</div>`; }).join('')}</div>`; };
+  const inCheck = () => !say() && !unlocked && (checking || live() || GD.phase === 'rv');
   function view() {
     const ph = GD.phase || '', key = [ph, GD.stamp, GD.qid, inCheck(), JSON.stringify(GD.win || 0), JSON.stringify(GD.tot || 0), tCount(), JSON.stringify(L.teams?.names || 0)].join('|');
     $('#pl').classList.toggle('on', inCheck());
@@ -843,18 +914,18 @@ function hostGame() {
       host.innerHTML = `<div class="big mid" style="justify-content:flex-start"><h2 style="font-size:clamp(34px,4.4vw,76px)">${ph ? '點一下影片，繼續遊戲' : '先試音，點一下影片'}</h2></div>`;
       speak($('#hImg'), $('#hBub'), 'point', ['有聲音嗎？']);
     } else if (!ph) {
-      host.innerHTML = `<div class="big"><h2>聽前奏，猜歌名</h2><div class="rules"><div class="pn"><b>1</b>每首只播 ${RULE.sec} 秒前奏</div><div class="pn"><b>2</b>手機打歌名，要一字不差</div><div class="pn"><b>3</b>前三隊答對<br>得 5、3、2 分</div></div></div>`;
+      host.innerHTML = `<div class="big"><h2>猜歌名</h2><div class="rules"><div class="pn"><b>1</b>聽 ${RULE.sec} 秒前奏<br>或聽電腦念歌詞</div><div class="pn"><b>2</b>手機打歌名，要一字不差</div><div class="pn"><b>3</b>最快答對的三隊<br>得 5、3、2 分</div></div></div>`;
       speak($('#hImg'), $('#hBub'), 'talk', ['耳朵準備好了嗎？']);
     } else if (live()) {
-      const wasOn = on && last >= 0 && !stall;
+      const wasOn = say() ? talking : on && last >= 0 && !stall;
       host.innerHTML = `<div class="songtop"><span class="songno">第 ${GD.no} 首 / ${GD.total}</span><span class="note" id="note"></span></div>
-        <div class="mid2"><div class="clock" id="clk" role="timer"></div><div class="wave${wasOn ? ' on' : ''}" id="wave">${Array.from({ length: 24 }, (_, k) => `<i style="animation-delay:-${k * 137 % 620}ms"></i>`).join('')}</div></div>${cards()}`;
+        <div class="mid2">${say() ? '' : '<div class="clock" id="clk" role="timer"></div>'}<div class="wave${wasOn ? ' on' : ''}" id="wave">${Array.from({ length: 24 }, (_, k) => `<i style="animation-delay:-${k * 137 % 620}ms"></i>`).join('')}</div></div>${cards()}`;
       if (ph === 'stop') clock = 0; paintClock(); note();
       const n = Object.keys(GD.win || {}).length;
       speak($('#hImg'), $('#hBub'), n ? 'clap' : ph === 'stop' ? 'confused' : 'pray', [n ? '答對了！' : ph === 'stop' ? '有人知道嗎？' : '仔細聽…']);
     } else if (ph === 'rv' && GD.rv) {
       const n = Object.keys(GD.win || {}).length;
-      host.innerHTML = `<div class="rvw" style="--fit:${(56 / Math.max(5, GD.rv.t.length)).toFixed(1)}vw"><div class="disc"><img src="https://i.ytimg.com/vi/${esc(GD.rv.v)}/hqdefault.jpg" alt=""></div><div><h2>${esc(GD.rv.t)}</h2><p>${esc(GD.rv.a)}</p></div></div>${cards()}`;
+      host.innerHTML = `<div class="rvw" style="--fit:${(56 / Math.max(5, GD.rv.t.length)).toFixed(1)}vw"><div class="disc">${GD.rv.v ? `<img src="https://i.ytimg.com/vi/${esc(GD.rv.v)}/hqdefault.jpg" alt="">` : ''}</div><div><h2>${esc(GD.rv.t)}</h2><p>${say() && mem.say && mem.qid === GD.qid ? mem.say[4].slice(0, (mem.line || 0) + 1).map(esc).join('<br>') : esc(GD.rv.a)}</p></div></div>${cards()}`;
       speak($('#hImg'), $('#hBub'), n ? 'cheer' : 'shrug', [n ? '厲害！' : '好難喔～']); if (fresh && n) { fanfare(); celebrate(host, GAME.color); }
     } else if (ph === 'end') {
       const rows = ranking(), mx = Math.max(1, rows[0]?.pts || 0), top = rows.filter(x => x.pts === rows[0].pts), seat = [];
@@ -863,31 +934,31 @@ function hostGame() {
       speak($('#hImg'), $('#hBub'), 'trophy', ['恭喜！']); if (fresh) { fanfare(); celebrate(host, '#ffffff'); }
     }
   }
-  const ACT = { cCheck: () => { checking = true; refresh(); }, cStart: start, cMore: more, cRv: reveal, cSwap: swap, cNext: next, cHeard: checked };
+  const ACT = { cCheck: () => { mem.mode = ''; checking = true; refresh(); }, cStart: () => start(), cSay: startSay, cImp: pickLyrics, cAgain: () => read(), cSlow: () => read(undefined, .6), cLine: () => read((mem.line || 0) + 1), cMore: more, cRv: reveal, cSwap: swap, cNext: next, cHeard: checked };
   function paintCtl() {
     const ph = GD.phase, c = $('#ctl'), B = (id, txt, sec, dis) => `<button class="btn ${sec ? 'sec' : 'big'}" id="${id}" type="button"${dis ? ' disabled' : ''}>${txt}</button>`;
-    const again = '<button class="btn sec" id="cReset" type="button">重新開始這個遊戲</button>';
-    let h = '';
-    const login = '<a class="btn sec" href="https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F" target="_blank" rel="noopener">登入 YouTube 會員</a>';
-    if (inCheck()) h = login + (ckHelp ? B('cHeard', '聽到歌了，繼續') : '');
-    else if (!ph) h = !tCount() ? '<p>還沒分隊，先回大廳分隊</p>' : unlocked ? B('cStart', '播第一首') : login + B('cCheck', ytReady ? '開始試音' : '載入播放器…', false, !ytReady);
-    else if (live()) h = B('cSwap', '換一首', true) + B('cRv', '公布答案', true) + (ph === 'stop' && (mem.more || 0) < RULE.moreMax ? B('cMore', `再聽 ${RULE.more} 秒`) : '');
-    else if (ph === 'rv') h = again + B('cNext', GD.no >= GD.total ? '看最後結果' : '下一首');
+    const again = '<button class="btn sec" id="cReset" type="button">重新開始</button>';
+    let h = ''; const gone = Object.keys((GD.g || {})[GD.qid] || {}).filter(outOf).length;
+    const login = '<a class="btn sec" href="https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F" target="_blank" rel="noopener">登入 YouTube 帳號</a>';
+    if (inCheck()) h = login + (ckHelp ? B('cHeard', '有聲音，繼續') : '');
+    else if (!ph) h = !tCount() ? '<p>請先回大廳分隊</p>' : (unlocked ? '' : login) + B('cImp', '匯入歌詞歌單', true) + B('cSay', '念歌詞') + (unlocked ? B('cStart', '播第一首') : B('cCheck', ytReady ? '聽前奏' : '載入播放器…', false, !ytReady));
+    else if (live()) h = (gone ? `<p>${gone} 人離開過頁面</p>` : '') + (mem.win?.length ? '' : B('cSwap', '換一首', true)) + B('cRv', '公布答案', true) + (say() ? B('cAgain', '再念一次', true) + B('cSlow', '念慢一點', true) + (song()?.[4]?.length > (mem.line || 0) + 1 ? B('cLine', '念下一句') : '') : ph === 'stop' && (mem.more || 0) < RULE.moreMax ? B('cMore', `再聽 ${RULE.more} 秒`) : '');
+    else if (ph === 'rv') h = again + B('cNext', GD.no >= GD.total ? '看結果' : '下一首');
     else h = again;
     if (c._h === h) return; c._h = h; c.innerHTML = h;
   }
   $('#ctl').onclick = e => {
     const b = e.target.closest('button'); if (!b) return; if (ACT[b.id]) return ACT[b.id]();
-    if (b.id === 'cReset') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次，會清除這個遊戲的分數'; setTimeout(() => { delete b.dataset.sure; b.textContent = '重新開始這個遊戲'; }, 4000); } else reset(); }
+    if (b.id === 'cReset') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次，本遊戲分數歸零'; setTimeout(() => { delete b.dataset.sure; b.textContent = '重新開始'; }, 4000); } else reset(); }
   };
   function refresh() { view(); paintCtl(); }
-  bootPlayer();
+  bootPlayer(); addEventListener('pagehide', () => { try { if (say()) speechSynthesis.cancel(); } catch {} });
   let first = true;
   return () => {
     if (first) { first = false;
       // 換了裝置，這台沒有答案：直接換一首（分數照資料庫的接著算）
-      if (GD.stamp && mem.stamp !== GD.stamp) { mem = { stamp: GD.stamp, tot: { ...(GD.tot || {}) }, used: [] }; save(); }
-      if (live() && (mem.qid !== GD.qid || !song())) { const no = GD.no; ACT.lost = no; }
+      if (GD.stamp && mem.stamp !== GD.stamp) { mem = { stamp: GD.stamp, tot: { ...(GD.tot || {}) }, used: [], mode: GD.mode || '' }; save(); }
+      if (live() && (mem.qid !== GD.qid || !song())) { if (say()) { G({ phase: 'rv', rv: { t: '換了裝置，這題跳過', a: '' }, g: null, j: null }); return; } const no = GD.no; ACT.lost = no; }
       else if (live() && mem.closed) setTimeout(reveal, 500);
       if (mem.stopAt) clock = Math.max(0, Math.ceil(mem.stopAt - (mem.heard || 0)));
     }
@@ -900,13 +971,22 @@ function hostGame() {
 /* ===================== SECTION 19 START · 手機：遊戲邏輯（在這裡寫遊戲） ===================== */
 // 手機只送出歌名，對不對由主持人那台判斷
 function playerGame() {
-  const box = $('#pGame'), play = $('#play'); let key = '', me = null, n = 0, qid = 0, told = '';
+  const box = $('#pGame'), play = $('#play'); let key = '', me = null, n = 0, qid = 0, told = '', who = '';
   box.addEventListener('submit', e => {
     e.preventDefault(); const i = $('#ansI'), t = i.value.slice(0, 30); if (!same(t)) return;
     if (GD.qid !== qid) return;
-    n++; blip(); msg('對答案中…'); api.set(`${GPATH}/g/${qid}/${me.id}/a${n}`, { t, at: api.TS });
-    const k = n; setTimeout(() => { if (n === k && told !== qid + 'a' + k && (GD.j || {})[me.id]?.n !== 'a' + k) msg('沒有回應，再按一次送出', true); }, 4000);
+    n++; blip(); msg('對答案中…'); const k = n;
+    api.set(`${GPATH}/g/${qid}/${me.id}/a${n}`, { t, at: api.TS }).catch(() => { if (n === k) msg('沒送出去，請再試一次', true); });
+    setTimeout(() => { if (n === k && told !== qid + 'a' + k && (GD.j || {})[me.id]?.n !== 'a' + k) msg('沒收到回應，請再試一次', true); }, 4000);
   });
+  // 還在猜的時候切到別的 App、換分頁或鎖螢幕：回來時才送出離開幾秒。平常不傳任何東西
+  const AWAY = 'gd_away' + (TEST ? '_test' : ''), asking = () => me && me.team != null && (GD.phase === 'play' || GD.phase === 'stop') && !winOf(me.team);
+  function back() {
+    let a = null; try { a = JSON.parse(sessionStorage.getItem(AWAY)); if (a) sessionStorage.removeItem(AWAY); } catch {}
+    if (!a || !me || a.id !== me.id || a.q !== GD.qid || !asking()) return; const sec = Math.round((Date.now() - a.at) / 1000); if (sec < 2) return;
+    api.set(`${GPATH}/g/${a.q}/${me.id}/out`, outOf(me.id) + sec).catch(() => {}); toast(`你離開了 ${sec} 秒，主持人看得到`);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) return back(); if (asking()) try { sessionStorage.setItem(AWAY, JSON.stringify({ q: GD.qid, id: me.id, at: Date.now() })); } catch {} });
   function msg(t, no) { const m = $('#ansM'); if (m) { m.textContent = t; m.classList.toggle('no', !!no); } }
   function feedback() {   // 答錯：馬上可以再猜，原本打的字會選起來，直接打就會蓋掉
     const j = (GD.j || {})[me.id]; if (!j || j.q !== qid || j.n !== 'a' + n || told === qid + j.n) return; told = qid + j.n;
@@ -916,10 +996,10 @@ function playerGame() {
     if (document.activeElement === i) i.select(); else i.value = '';
   }
   return p => {
-    me = p; const ph = GD.phase || '', w = p.team != null ? winOf(p.team) : null, k = [ph === 'stop' ? 'play' : ph, GD.stamp, GD.qid, JSON.stringify(w || 0), p.team, ph === 'end' ? JSON.stringify(GD.tot) : ''].join('|');
-    if (GD.qid !== qid) { qid = GD.qid; n = Math.max(0, ...Object.keys(((GD.g || {})[qid] || {})[p.id] || {}).map(x => +x.slice(1) || 0)); }
+    me = p; const ph = GD.phase || '', w = p.team != null ? winOf(p.team) : null, k = [ph === 'stop' ? 'play' : ph, GD.stamp, GD.qid, JSON.stringify(w || 0), p.id, p.team, ph === 'end' ? JSON.stringify(GD.tot) : ''].join('|');
+    if (GD.qid !== qid || who !== p.id) { qid = GD.qid; who = p.id; told = ''; n = Math.max(0, ...Object.keys(((GD.g || {})[qid] || {})[p.id] || {}).map(x => +x.slice(1) || 0)); }
     if (k !== key) { key = k; draw(ph, p, w); }
-    feedback();
+    feedback(); if (!document.hidden) back();
   };
   function draw(ph, p, w) {
     accent(p.team != null ? tColor(p.team) : GAME.color);
@@ -930,8 +1010,8 @@ function playerGame() {
         <form id="ansF" action="#" autocomplete="off"><input id="ansI" type="text" maxlength="30" placeholder="輸入歌名" aria-label="輸入歌名" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button class="btn" type="submit">送出</button></form><div id="ansM" role="status">字要完全正確</div>`;
       return;
     }
-    if (!ph) { box.innerHTML = '<h2>聽前奏<br>猜歌名</h2><p class="status">等主持人播第一首</p>'; return say('idle', '耳朵準備好！'); }
-    if (p.team == null && ph !== 'end') { box.innerHTML = '<h2>你還沒<br>分到隊伍</h2><p class="status">請找主持人</p>'; return say('confused', '咦？'); }
+    if (!ph) { box.innerHTML = '<h2>仔細聽<br>猜歌名</h2><p class="status">等主持人開始</p>'; return say('idle', '耳朵準備好！'); }
+    if (p.team == null && ph !== 'end') { box.innerHTML = '<h2>還沒分隊</h2><p class="status">請找主持人</p>'; return say('confused', '咦？'); }
     if (ph === 'play' || ph === 'stop') {
       const mine = w.pid === p.id; document.activeElement?.blur?.(); if (mine) { fanfare(); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
       box.innerHTML = `<h2>${mine ? '你答對了！' : `${esc(w.name)}<br>答對了！`}</h2><div class="gain">+${w.pts}</div>`; return say('cheer', '太強了！');
@@ -952,9 +1032,9 @@ $('#toLobby').href = lobbyUrl(false);
 (async () => {
   try {
     api = await connect(); ME = api.uid;
-    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } await onlyHost(); }
+    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤，請核對網址 ?host= 後面的密碼' }); } await onlyHost(); }
     let common = () => {}, game;
-    if (IS_HOST) { $('#host').hidden = false; common = hostCommon(); game = hostGame(); } else { $('#play').hidden = false; game = playerGame(); }
+    if (IS_HOST) { $('#host').hidden = false; common = hostCommon(); game = hostGame(); bgm(() => GD.phase === 'play' || GD.phase === 'stop' || $('#pl').classList.contains('on')); } else { $('#play').hidden = false; game = playerGame(); }
     const render = () => {
       if (IS_HOST) { common(); game(); return; }
       const id = myId(), p = id && L.roster[id];
@@ -971,10 +1051,10 @@ $('#toLobby').href = lobbyUrl(false);
     api.watch('lobby', v => {
       L = v || {}; gotL = true;
       // 手機：主持人結束這個遊戲（或換到別的遊戲）就自動回大廳
-      if (!IS_HOST) { const gm = L.live?.game || null; if (seenLive === undefined ? gm && gm !== GAME.id : seenLive === GAME.id && gm !== GAME.id) return location.href = lobbyUrl(false); seenLive = gm; }
-      ready(); render();
+      if (!IS_HOST) { const gm = L.live?.game || null; if (gm !== GAME.id && (gm || seenLive === GAME.id)) return location.href = lobbyUrl(false); seenLive = gm; }
+      ready(); if (gotG) render();   // 名單和遊戲資料都到了才開始，免得漏判答案
     });
-    api.watch(GPATH, v => { GD = v || {}; gotG = true; ready(); render(); });
+    api.watch(GPATH, v => { GD = v || {}; gotG = true; ready(); if (gotL) render(); });
   } catch (e) { fail(e); }
 })();
 /* ===================== SECTION 20 END ===================== */

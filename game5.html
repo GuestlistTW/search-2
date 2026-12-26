@@ -73,6 +73,7 @@ button.pill:hover,a.pill:hover{background:var(--txt);color:#111}
 a.pill{color:inherit;text-decoration:none}
 .pill:empty{display:none}
 #soundBtn{width:42px;padding:0;justify-content:center}
+.bgm{display:inline-flex;align-items:center;gap:8px}.bgm .pill[aria-pressed=false]{opacity:.45;text-decoration:line-through}.bgm input{width:84px;accent-color:var(--c)}@media (max-width:900px){.bgm input{display:none}}
 #soundBtn[aria-pressed=false]{opacity:.45;text-decoration:line-through}
 #endBtn{background:#d62839;border-color:#ff7a86;color:#fff;font-weight:700}
 #endBtn:hover{background:#f5f3ee;color:#b3142a}
@@ -183,7 +184,8 @@ a.pill{color:inherit;text-decoration:none}
 .big h2{font:900 clamp(42px,5.8vw,104px)/1.2 var(--sans);text-shadow:0 0 70px color-mix(in srgb,var(--c) 70%,transparent)}
 .big.mid{align-items:center;text-align:center;gap:2svh}
 .big.mid p{font:700 clamp(22px,2.4vw,42px)/1.4 var(--sans);color:#e8e5f5}
-.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.btn.ht{box-shadow:inset 0 0 0 2px var(--tc)}.col h3 em small{font-size:.7em;opacity:.8}
+.rules{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .rules div{padding:clamp(18px,3svh,32px) clamp(18px,2vw,32px);font:700 clamp(20px,2vw,34px)/1.45 var(--sans)}
 .rules b{display:block;font:400 clamp(20px,1.9vw,32px)/1 var(--px);color:var(--c);margin-bottom:2svh}
 .score{font:800 clamp(100px,26svh,280px)/1 var(--disp);color:var(--c);text-shadow:0 0 80px color-mix(in srgb,var(--c) 60%,transparent)}
@@ -206,12 +208,12 @@ a.pill{color:inherit;text-decoration:none}
 .gtop{display:flex;justify-content:space-between;align-items:center;gap:20px;font:900 clamp(24px,2.5vw,44px)/1.3 var(--sans)}
 .gtop span:last-child{color:#cfcae8;font-size:.8em;text-align:right}
 .cols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px}
-.col{--tc:var(--c);border-radius:18px;border:1px solid color-mix(in srgb,var(--tc) 50%,transparent);background:linear-gradient(170deg,color-mix(in srgb,var(--tc) 22%,#17143a),#17143acc 45%);padding:1.6svh 14px 0;display:flex;flex-direction:column;gap:1.4svh;overflow:hidden}
+.col{container-type:inline-size;--tc:var(--c);border-radius:18px;border:1px solid color-mix(in srgb,var(--tc) 50%,transparent);background:linear-gradient(170deg,color-mix(in srgb,var(--tc) 22%,#17143a),#17143acc 45%);padding:1.6svh 14px 0;display:flex;flex-direction:column;gap:1.4svh;overflow:hidden}
 .col.ok{border:2px solid var(--tc);box-shadow:0 0 60px -10px var(--tc)}
 .col h3{display:flex;justify-content:space-between;align-items:center;font:900 clamp(20px,2vw,36px)/1.2 var(--sans);color:var(--tc)}
 .col h3 em{font:800 clamp(22px,2.2vw,40px)/1 var(--disp);font-style:normal}
 .slots{display:flex;gap:5px}
-.slots i{flex:1;aspect-ratio:1/1.15;max-height:9svh;display:grid;place-items:center;border-radius:9px;font:400 clamp(15px,1.7vw,32px)/1 var(--px);background:#0b0a17aa;border:1px solid color-mix(in srgb,var(--tc) 45%,transparent);color:#8f89b3}
+.slots i{flex:1;aspect-ratio:1/1.15;max-height:9svh;display:grid;place-items:center;border-radius:9px;font:400 min(clamp(15px,1.7vw,32px),11cqw)/1 var(--px);min-width:0;background:#0b0a17aa;border:1px solid color-mix(in srgb,var(--tc) 45%,transparent);color:#8f89b3}
 .col.ok .slots i{background:var(--tc);color:#111}
 .gl{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px;mask-image:linear-gradient(#000 82%,transparent)}
 .gl div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 10px;border-radius:10px;background:#ffffff0d;font:700 clamp(18px,1.7vw,30px)/1.3 var(--sans);font-variant-numeric:tabular-nums}
@@ -219,6 +221,7 @@ a.pill{color:inherit;text-decoration:none}
 .gl small{font:500 clamp(13px,1.1vw,19px)/1.3 var(--sans);color:#cfcae8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gl b{color:var(--tc);font-weight:900;white-space:nowrap}
 .gl span{letter-spacing:.08em}
+@container (max-width:200px){.gl div{grid-template-columns:minmax(0,1fr) auto;gap:0 4px;padding:5px 8px;font-size:min(clamp(18px,1.7vw,30px),13.2cqw)}.gl small{grid-column:1/-1}.gl span{letter-spacing:0}}
 @media (max-width:760px){#host{height:auto;min-height:100svh;overflow:visible;padding-bottom:30px}.area,.ctl{position:relative;inset:auto;height:auto;margin:0 18px 16px}.area{padding-top:calc(var(--val) + 10px);min-height:70svh}.ctl{flex-wrap:wrap;justify-content:center}.hchar{display:none}.rules{grid-template-columns:1fr}.teams{grid-template-columns:1fr 1fr}.podium{padding:0;height:50svh;gap:8px}.who{padding:5px 14px 7px;font-size:21px}}
 @media (max-width:600px){.hud .brand b{display:none}.hud .pill{padding:7px 10px}}
 @media (max-width:760px){.cols{grid-template-columns:1fr 1fr}.col{min-height:300px}}
@@ -269,12 +272,13 @@ a.pill{color:inherit;text-decoration:none}
 .ghist small{font:500 15px/1.2 var(--sans);color:#cfcae8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ghist b{color:var(--c);text-align:right}
 .ghist span{letter-spacing:.1em}
+.hintp{margin:0;padding:8px 16px;border-radius:14px;background:#ffffff14;font-weight:800;font-size:20px;text-align:center}.hintp b{color:var(--c);font-size:26px}
 .abtip{color:#cfcae8;font:500 15px/1.5 var(--sans)}
 </style>
 <main id="play" hidden>
   <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="pBub"></span></div></div>
   <section class="pn card" id="pNo" hidden>
-    <h2>先回大廳<br>點你的名字</h2>
+    <h2>回大廳<br>點名字報到</h2>
     <a class="btn big" id="toLobby" href="index.html">回大廳報到</a>
   </section>
   <section id="pIn" hidden>
@@ -341,8 +345,9 @@ const FB_VER = "10.12.2";
 // 隊伍顏色與預設隊名（要和大廳 index.html 的 SECTION 11 一致）
 const TEAM_COLORS = ['#ff5e7a', '#5ee7ff', '#ffd23f', '#5fd38d', '#9b8cff', '#ff8a3d', '#ff8fc7', '#4f7cff'];
 const TEAM_NAMES = ['紅隊', '藍隊', '黃隊', '綠隊', '紫隊', '橘隊', '粉隊', '靛隊'];
-// 遊戲規則的數字：digits 幾個數字、tries 每人先給幾次機會、pts 依破解順序的分數（幾個數字就是取前幾隊）
-const RULE = { digits: 5, testDigits: 3, tries: 1, pts: [5, 3, 2] };
+// 遊戲規則的數字：digits 主持人可以選的碼數（4 人測試版用 testDigits）、tries 每人先給幾次機會、pts 依破解順序的分數，第一組給碼數少的、第二組給碼數多的（一組幾個數字就是取前幾隊）
+const RULE = { digits: [4, 5], testDigits: [3, 4], tries: 1, pts: [[5, 3, 2], [8, 5, 3]] };
+const DIGITS = () => TEST ? RULE.testDigits : RULE.digits, ptsOf = d => RULE.pts[Math.max(0, DIGITS().indexOf(d))];
 /* ===================== SECTION 10 END ===================== */
 
 /* ===================== SECTION 11 START · 抽密碼、核對 ===================== */
@@ -542,7 +547,7 @@ async function connect() {
   let up = null; try { up = parent !== window && parent.gdShare ? parent.gdShare(window) : null; } catch {}
   if (!up && !IS_HOST) { location.replace('game1.html?v=2' + (MODE && '&' + MODE)); return new Promise(() => {}); }   // 手機一律從 game1.html 進去（背包、隊員按鈕在那一頁，而且整場只連線一次）
   if (up) { offset = up.off(); setInterval(() => offset = up.off(), 3000); return up; }
-  setTimeout(() => { if ($('#bootMsg').textContent === 'CONNECTING…') bootMsg('網路有點慢，還在連線…', '也可以換 Wi-Fi 或行動網路再試'); }, 12000);
+  setTimeout(() => { if ($('#bootMsg').textContent === 'CONNECTING…') bootMsg('連線中，請稍等…', '換 Wi-Fi 或行動網路再試'); }, 12000);
   const a = await connectDb(); setTimeout(() => { try { sessionStorage.removeItem('gd_retry'); } catch {} }, 15000);
   let on = false, lost = false, lt = 0; a.onConn(ok => { clearTimeout(lt); if (ok) { if (lost) toast('已重新連線'); on = true; lost = false; } else if (on) lt = setTimeout(() => { lost = true; toast('網路斷線，正在重新連線…'); }, 4000); });
   if (!TEST) return a;
@@ -623,12 +628,16 @@ const tColor = i => TEAM_COLORS[i % TEAM_COLORS.length];
 const myId = () => { const id = (L.uids || {})[ME]; return id && (L.roster || {})[id]?.uid === ME ? id : null; };
 const gamePts = id => +(((L.scores || {})[id] || {})[GAME.id] || 0);
 // 加分（減分就給負數）：寫進大廳排行榜，這個遊戲的分數欄
-const addScore = (pid, d) => api.tx(`lobby/scores/${pid}/${GAME.id}`, cur => (+cur || 0) + d);
+// 個人分數記在 lobby/scores/{玩家}；同時記到得分當下的隊伍 lobby/scores/t{隊}，之後換隊，隊伍總分也不會跑掉
+// 寫分數：沒寫成功就再試兩次，還是不行就提醒主持人（斷線時結果不明，不自動重寫，免得加兩次）
+const putPts = (path, d, k = 2) => api.tx(path, cur => (+cur || 0) + d).then(ok => { if (ok === false) throw new Error('retry'); }).catch(e => k && !/disconnect/i.test(e?.message || '') ? new Promise(r => setTimeout(r, 600)).then(() => putPts(path, d, k - 1)) : toast('分數可能漏記，請查大廳排名'));
+const addScore = (pid, d, t = (L.roster || {})[pid]?.team) => Promise.all([pid, ...(t != null ? ['t' + t] : [])].map(k => putPts(`lobby/scores/${k}/${GAME.id}`, d)));
+const clearScores = () => Promise.all(Object.keys(L.scores || {}).filter(k => L.scores[k]?.[GAME.id] != null).map(k => api.set(`lobby/scores/${k}/${GAME.id}`, null)));
 // 幫整隊加分：記在大廳的隊伍加減分
-const addTeam = (t, d) => api.tx(`lobby/bonus/${t}`, cur => (+cur || 0) + d);
+const addTeam = (t, d) => putPts(`lobby/bonus/${t}`, d);
 function teamGamePts() {
   const t = Array.from({ length: tCount() }, (_, i) => ({ i, pts: 0 }));
-  roster().forEach(p => { if (p.team != null && t[p.team]) t[p.team].pts += gamePts(p.id); });
+  t.forEach(x => x.pts += gamePts('t' + x.i));
   return t;
 }
 const lobbyUrl = host => 'index.html' + (host ? `?host=${encodeURIComponent(PIN)}${MODE && '&' + MODE}` : MODE && '?' + MODE) + '#back';
@@ -646,10 +655,28 @@ function hostCommon() {
     const t = teamGamePts(), bonus = L.bonus || {}, max = Math.max(1, ...t.map(x => Math.abs(x.pts + (+bonus[x.i] || 0))));
     $('#tbars').innerHTML = t.length ? t.map(x => { const v = x.pts + (+bonus[x.i] || 0);
       return `<div class="trow" style="--tc:${tColor(x.i)}"><b>${esc(tName(x.i))}</b><div class="track"><i style="--w:${Math.max(0, v) / max * 100}%"></i></div><div class="pts">${v}</div><div class="adj" data-t="${x.i}"><button type="button" data-d="-1">−1</button><button type="button" data-d="1">+1</button><button type="button" data-d="5">+5</button></div></div>`; }).join('')
-      : '<p class="empty">還沒分隊（到大廳分隊）</p>';
+      : '<p class="empty">請先回大廳分隊</p>';
     const list = roster(); $('#hCount').textContent = `${list.filter(p => p.uid).length}/${list.length} 已報到`;
     $('#mems').innerHTML = list.map(p => `<span class="m${p.uid ? '' : ' off'}" style="${p.team != null ? `--tc:${tColor(p.team)}` : ''}">${esc(p.name)}</span>`).join('') || '<p class="empty">大廳還沒有名單</p>';
   };
+}
+// 背景音樂檔存在主持人這台的瀏覽器（IndexedDB），不會上傳。all＝共用，其他用遊戲 id
+const musicDb = (mode, fn) => new Promise((ok, no) => { const r = indexedDB.open('gd_music', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onerror = () => no(r.error);
+  r.onsuccess = () => { const db = r.result, t = db.transaction('f', mode), q = fn(t.objectStore('f')); t.oncomplete = () => { db.close(); ok(q.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }; });
+// 只有主持人電腦播。quiet()＝true 時慢慢變小聲再停（例如前奏猜歌正在播歌）。沒匯入音樂就不會出現按鈕
+function bgm(quiet = () => false, cut = () => false) {   // cut()＝true：切到別的頁面，馬上停，兩首才不會疊在一起
+  const a = new Audio(), box = document.createElement('span'); let on = store.get('gd_bgm_on', '1') === '1', vol = +store.get('gd_bgm_vol', '0.35'), ready = false, wait = false; a.loop = true; a.volume = 0;
+  box.className = 'bgm'; box.innerHTML = `<button class="pill" type="button" aria-pressed="${on}">音樂</button><input type="range" min="0" max="1" step="0.05" value="${vol}" aria-label="音樂音量">`;
+  const [btn, rng] = box.children, covered = () => { try { return !!frameElement?.closest('[hidden]'); } catch { return false; } };   // 這一頁被黑市蓋住時不播
+  const tick = () => { if (!ready) return; if (covered() || cut()) { if (!a.paused) a.pause(); a.volume = 0; return; }
+    if (on && !quiet()) { if (a.paused && !wait) { wait = true; a.play().catch(() => {}).finally(() => wait = false); } if (!a.paused) a.volume = Math.min(vol, a.volume + .04); }
+    else if (!a.paused) { const v = a.volume - .08; if (v > 0) a.volume = v; if (v <= 0 || a.volume > v + .02) a.pause(); } };
+  btn.onclick = () => { on = !on; store.set('gd_bgm_on', on ? '1' : '0'); btn.setAttribute('aria-pressed', on); tick(); };
+  rng.oninput = () => { vol = +rng.value; store.set('gd_bgm_vol', vol); a.volume = Math.min(a.volume, vol); };
+  musicDb('readonly', s => s.get(GAME.id)).then(x => x || musicDb('readonly', s => s.get('all'))).then(x => { if (!x) return; a.src = URL.createObjectURL(x.blob); ready = true; $('#lobbyLink').before(box); }).catch(e => console.warn('背景音樂讀不到', e));
+  // 在另一頁關掉音樂或調音量，這一頁跟著改
+  addEventListener('storage', e => { if (e.key === 'gd_bgm_on') { on = store.get('gd_bgm_on', '1') === '1'; btn.setAttribute('aria-pressed', on); tick(); } if (e.key === 'gd_bgm_vol') { vol = +store.get('gd_bgm_vol', '0.35'); rng.value = vol; a.volume = Math.min(a.volume, vol); } });
+  setInterval(tick, 120); addEventListener('pointerdown', e => { if (e.target !== btn) tick(); }, true);   // 瀏覽器規定要先點過畫面才能出聲
 }
 /* ===================== SECTION 17 END ===================== */
 
@@ -670,12 +697,12 @@ function podiumHtml(rows) {
 const prankHtml = (rows, mine) => { const top = rows[0]?.pts && rows.find(x => x.i === mine)?.key === rows[0].key; return [top, `<h2>${top ? '我們第一名！' : '最後結果'}</h2><div class="prank">${rows.map(x => `<div style="${tVars(x.i)}"><span>${esc(tName(x.i))}</span><span>${x.pts}</span></div>`).join('')}</div>`]; };
 // 主持人下方的按鈕：ACT＝{按鈕 id: 要做的事}；「重新開始」要按兩次
 const B = (id, txt, sec, dis) => `<button class="btn ${sec ? 'sec' : 'big'}" id="${id}" type="button"${dis ? ' disabled' : ''}>${txt}</button>`;
-const AGAIN = '<button class="btn sec" id="cReset" type="button">重新開始這個遊戲</button>';
+const AGAIN = '<button class="btn sec" id="cReset" type="button">重新開始</button>';
 function buttons(ACT, reset) {
   const c = $('#ctl');
   c.onclick = e => {
     const b = e.target.closest('button'); if (!b) return; if (ACT[b.id]) return ACT[b.id]();
-    if (b.id === 'cReset') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次，會清除這個遊戲的分數'; setTimeout(() => { delete b.dataset.sure; b.textContent = '重新開始這個遊戲'; }, 4000); } else reset(); }
+    if (b.id === 'cReset') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次，本遊戲分數歸零'; setTimeout(() => { delete b.dataset.sure; b.textContent = '重新開始'; }, 4000); } else reset(); }
   };
   return h => { if (c._h === h) return; c._h = h; c.innerHTML = h; };
 }
@@ -683,11 +710,14 @@ function buttons(ACT, reset) {
 function oneAtATime() { let busy = false; const once = f => async (...a) => { if (busy) return; busy = true; try { return await f(...a); } finally { busy = false; } }; once.busy = () => busy; return once; }
 // 資料放在 games/game5：
 //   phase: play（猜數字中）| rv（公布密碼、結果）
-//   stamp 這一場的編號、rid 這一局的流水號、digits 幾個數字、tries 每人幾次機會、need 幾隊破解就結束
+//   stamp 這一場的編號、rid 這一局的流水號、digits 這一局幾個數字、tries 每人幾次機會、need 幾隊破解就結束
 //   h/t{隊} 這隊的猜測 [{p 玩家, k 第幾次, n 名字, v 數字, a, b}]、win 破解的隊伍 [{t, pid, name, pts}]、tot 各隊累計分數
+//   hint/t{隊} 主持人給的提示 {k 第幾個位置, d 數字}，每隊每局一次，之後破解少 1 分
 //   g/{rid}/{玩家}/{a1,a2…} 手機送來的數字、code/t{隊} 公布時才寫的密碼
 const MEMK = 'gd_code' + (DEMO ? '_demo' : '') + (TEST ? '_test' : '');
+const doneOf = id => Object.values(GD.h || {}).flatMap(arr).filter(x => x.p === id).length;   // 這個人已核對幾次（換隊也算）
 const histOf = t => arr((GD.h || {})['t' + t]);
+const hintOf = t => (GD.hint || {})['t' + t];
 const winOf = t => arr(GD.win).find(w => w.t === t);
 const ranking = () => Array.from({ length: tCount() }, (_, i) => ({ i, pts: totOf(i), key: totOf(i), note: (GD.code || {})['t' + i] ? '密碼 ' + GD.code['t' + i] : '' })).sort((a, b) => b.pts - a.pts);
 
@@ -696,19 +726,31 @@ function hostGame() {
   let mem = (() => { try { return JSON.parse(localStorage.getItem(MEMK)) || {}; } catch { return {}; } })(), viewKey = '', closing = 0;
   const save = () => store.set(MEMK, JSON.stringify(mem));
   const active = () => Array.from({ length: tCount() }, (_, i) => i).filter(i => inTeam(i).length);
-  const start = once(async () => {
-    if (!tCount()) return toast('請先到大廳分隊'); if (!active().length) return toast('還沒有人報到');
-    const digits = TEST ? RULE.testDigits : RULE.digits, rid = Date.now(); closing = 0;
+  const start = once(async digits => {
+    if (!tCount()) return toast('請先回大廳分隊'); if (!active().length) return toast('還沒有人報到');
+    const rid = Date.now(); closing = 0;
     mem = { rid, code: {}, done: {}, used: {}, h: {}, win: [] }; for (let i = 0; i < tCount(); i++) mem.code['t' + i] = newCode(digits); save();
-    await api.set(GPATH, { stamp: GD.stamp || rid, rid, phase: 'play', digits, tries: RULE.tries, need: Math.min(RULE.pts.length, active().length), tot: GD.tot || {} });
+    await api.set(GPATH, { stamp: GD.stamp || rid, rid, phase: 'play', digits, tries: RULE.tries, need: Math.min(ptsOf(digits).length, active().length), tot: GD.tot || {} });
   });
   const more = once(() => G({ tries: (GD.tries || 1) + 1 }));
-  const reveal = once(async () => { if (GD.phase === 'play' && mem.rid === GD.rid) await G({ phase: 'rv', code: mem.code, g: null }); });
-  const reset = once(async () => { mem = {}; save(); await Promise.all(roster().filter(p => gamePts(p.id)).map(p => api.set(`lobby/scores/${p.id}/${GAME.id}`, null))); await api.set(GPATH, null); });
+  const reveal = once(async rid => { if (GD.phase === 'play' && mem.rid === GD.rid && (!rid || rid === GD.rid)) await G({ phase: 'rv', code: mem.code, g: null }); });
+  const auto = rid => once.busy() ? setTimeout(auto, 500, rid) : reveal(rid);   // 剛好在忙就晚一點再公布
+  const reset = once(async () => { mem = {}; save(); await clearScores(); await api.set(GPATH, null); });
+
+  // 給提示：只給這隊的手機看，優先給還沒猜中位置的數字
+  let asking = false;
+  const canHint = () => GD.phase === 'play' && mem.rid === GD.rid ? active().filter(t => !winOf(t) && !hintOf(t)) : [];
+  const hint = once(async t => {
+    asking = false; if (canHint().includes(t)) {
+      const code = mem.code['t' + t], all = [...code].map((_, k) => k), left = all.filter(k => !histOf(t).some(x => x.v[k] === code[k])), k = (left.length ? left : all)[rnd((left.length ? left : all).length)];
+      await api.update(`${GPATH}/hint`, { ['t' + t]: { k, d: code[k] } }); toast(`已給${tName(t)}提示`);
+    }
+    paintCtl();
+  });
 
   // 核對手機送來的數字（依送出的先後）
   function judge() {
-    if (GD.phase !== 'play' || mem.rid !== GD.rid) return;
+    if (GD.phase !== 'play' || mem.rid !== GD.rid || !L.roster) return;   // 名單還沒載入先不核對，免得漏掉
     const list = []; Object.entries((GD.g || {})[GD.rid] || {}).forEach(([pid, o]) => Object.entries(o || {}).forEach(([k, x]) => { if (!mem.done[pid + k]) list.push({ pid, k, ...x }); }));
     if (!list.length) return; list.sort((a, b) => (a.at || 0) - (b.at || 0));
     const up = {}, add = [], tot = { ...(GD.tot || {}) };
@@ -717,39 +759,41 @@ function hostGame() {
       const t = p.team, tk = 't' + t; if (mem.win.some(w => w.t === t) || mem.win.length >= GD.need || (mem.used[x.pid] || 0) >= GD.tries) continue;
       mem.used[x.pid] = (mem.used[x.pid] || 0) + 1; const [a, b] = compare(mem.code[tk], x.v);
       (mem.h[tk] = mem.h[tk] || []).push({ p: x.pid, k: x.k, n: p.name, v: x.v, a, b }); up['h/' + tk] = mem.h[tk];
-      if (a === GD.digits) { const pts = RULE.pts[mem.win.length] || 0; mem.win.push({ t, pid: x.pid, name: p.name, pts }); tot[tk] = (tot[tk] || 0) + pts; add.push([x.pid, pts]); }
+      if (a === GD.digits) { const pts = Math.max(1, (ptsOf(GD.digits)[mem.win.length] || 0) - (hintOf(t) ? 1 : 0)); mem.win.push({ t, pid: x.pid, name: p.name, pts }); tot[tk] = (tot[tk] || 0) + pts; add.push([x.pid, pts]); }
     }
     save(); if (add.length) { up.win = mem.win; up.tot = tot; } if (Object.keys(up).length) G(up);
     add.forEach(a => addScore(...a)); if (add.length) { fanfare(); celebrate(host, GAME.color); } else beep(620, .08, 'triangle', .08);
   }
-  const waiting = () => active().filter(t => !winOf(t)).flatMap(inTeam).filter(p => histOf(p.team).filter(x => x.p === p.id).length < GD.tries).length;
+  const waiting = () => active().filter(t => !winOf(t)).flatMap(inTeam).filter(p => doneOf(p.id) < GD.tries).length;
 
   function view() {
     const ph = GD.phase || '', left = ph === 'play' ? waiting() : 0;
-    const key = [ph, GD.stamp, GD.rid, GD.tries, left, tCount(), active().length, JSON.stringify([L.teams?.names, GD.win, GD.tot]), Array.from({ length: tCount() }, (_, i) => histOf(i).length)].join('|');
+    const key = [ph, GD.stamp, GD.rid, GD.tries, left, tCount(), active().length, JSON.stringify([L.teams?.names, GD.win, GD.tot, GD.hint]), Array.from({ length: tCount() }, (_, i) => histOf(i).length)].join('|');
     if (key === viewKey) return; const fresh = viewKey !== '', was = viewKey.split('|')[0]; viewKey = key;
     const say = (m, x) => speak($('#hImg'), $('#hBub'), m, [x]);
     if (!ph) {
-      const n = TEST ? RULE.testDigits : RULE.digits;
-      host.innerHTML = `<div class="big"><h2>猜出你們隊的 ${n} 個數字</h2><div class="rules"><div class="pn"><b>A</b>數字對<br>位置也對</div><div class="pn"><b>B</b>數字對<br>位置不對</div><div class="pn"><b>5·3·2</b>前三隊破解<br>就得分</div></div></div>`; say('talk', '每人 1 次機會！');
+      host.innerHTML = `<div class="big"><h2>猜出你們隊的密碼</h2><div class="rules"><div class="pn"><b>A</b>數字和位置<br>都對</div><div class="pn"><b>B</b>數字對<br>位置不對</div>${DIGITS().map(d => `<div class="pn"><b>${ptsOf(d).join('·')}</b>${d} 碼<br>前三隊得分</div>`).join('')}</div></div>`; say('talk', '每人可猜 1 次！');
     } else if (ph === 'play') {
-      host.innerHTML = `<div class="gtop"><span>用手機猜自己隊的數字</span><span>每人 ${GD.tries} 次機會<br>${left ? `還有 ${left} 人沒用完` : '機會都用完了'}</span></div><div class="cols" style="--n:${tCount()}">${Array.from({ length: tCount() }, (_, i) => { const w = winOf(i), h = histOf(i), code = w ? h.find(x => x.a === GD.digits)?.v || '' : '';
-        return `<div class="col${w ? ' ok' : ''}" style="${tVars(i)}"><h3>${esc(tName(i))}<em>${w ? '+' + w.pts : ''}</em></h3><div class="slots">${Array.from({ length: GD.digits }, (_, k) => `<i>${code[k] || '?'}</i>`).join('')}</div><div class="gl">${[...h].reverse().slice(0, 12).map(x => `<div><small>${esc(x.n)}</small><span>${esc(x.v)}</span><b>${x.a}A${x.b}B</b></div>`).join('')}</div></div>`; }).join('')}</div>`;
-      const n = arr(GD.win).length; say(n ? 'clap' : left ? 'pray' : 'shrug', n ? `${tName(arr(GD.win)[n - 1].t)}破解了！` : left ? '先看隊友的線索' : '要加機會嗎？');
+      host.innerHTML = `<div class="gtop"><span>用手機猜自己隊的密碼</span><span>每人可猜 ${GD.tries} 次<br>${left ? `還有 ${left} 人沒用完` : '機會都用完了'}</span></div><div class="cols" style="--n:${tCount()}">${Array.from({ length: tCount() }, (_, i) => { const w = winOf(i), h = histOf(i), code = w ? h.find(x => x.a === GD.digits)?.v || '' : '';
+        return `<div class="col${w ? ' ok' : ''}" style="${tVars(i)}"><h3>${esc(tName(i))}<em>${w ? '+' + w.pts : hintOf(i) ? '<small>已提示</small>' : ''}</em></h3><div class="slots">${Array.from({ length: GD.digits }, (_, k) => `<i>${code[k] || '?'}</i>`).join('')}</div><div class="gl">${[...h].reverse().slice(0, 12).map(x => `<div><small>${esc(x.n)}</small><span>${esc(x.v)}</span><b>${x.a}A${x.b}B</b></div>`).join('')}</div></div>`; }).join('')}</div>`;
+      const n = arr(GD.win).length; say(n ? 'clap' : left ? 'pray' : 'shrug', n ? `${tName(arr(GD.win)[n - 1].t)}破解了！` : left ? '先看隊友的線索' : '每人再猜 1 次嗎？');
     } else if (ph === 'rv') {
       host.innerHTML = podiumHtml(ranking()); say('trophy', '公布密碼！'); if (fresh && was === 'play') { fanfare(); celebrate(host, '#ffffff'); }
     }
   }
-  const ctl = buttons({ cStart: start, cMore: more, cRv: reveal }, reset);
+  const ctl = buttons({ cS0: () => start(DIGITS()[0]), cS1: () => start(DIGITS()[1]), cMore: more, cRv: () => reveal(), cHint: () => { asking = true; paintCtl(); speak($('#hImg'), $('#hBub'), 'point', ['提示給哪隊？']); }, cHx: () => { asking = false; viewKey = ''; view(); paintCtl(); }, ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['cH' + i, () => hint(i)])) }, reset);
+  const pick = w => DIGITS().map((d, i) => B('cS' + i, `${w} ${d} 碼`)).join('');
   function paintCtl() {
-    const ph = GD.phase;
-    ctl(!ph ? (tCount() ? B('cStart', '開始猜') : '<p>還沒分隊，先回大廳分隊</p>') : ph === 'play' ? B('cRv', '公布密碼', true) + B('cMore', '每人再加 1 次', waiting() > 0) : AGAIN + B('cStart', '再玩一局'));
+    const ph = GD.phase, H = canHint(); if (!H.length) asking = false;
+    if (asking) return ctl(H.map(t => `<button class="btn sec ht" id="cH${t}" type="button" style="${tVars(t)}">${esc(tName(t))}</button>`).join('') + B('cHx', '取消', true));
+    ctl(!ph ? (tCount() ? pick('開始') : '<p>請先回大廳分隊</p>') : ph === 'play' ? B('cRv', '公布密碼', true) + B('cHint', '給提示', true, !H.length) + B('cMore', '每人多猜 1 次', waiting() > 0) : AGAIN + pick('再玩'));
   }
   return () => {
     // 換了裝置，這台沒有密碼：這一局重新抽（分數留著）
-    if (GD.phase === 'play' && mem.rid !== GD.rid && !once.busy()) { toast('換了裝置，重新抽一組數字'); start(); return; }
+    if (GD.phase === 'play' && mem.rid !== GD.rid && !once.busy()) { if (arr(GD.win).length) { G({ phase: 'rv', g: null }); return; }   // 已經有隊伍得分：這一局直接結束，避免重複得分
+      toast('換了裝置，已自動重抽密碼'); start(GD.digits); return; }
     judge(); view(); paintCtl();
-    if (GD.phase === 'play' && arr(GD.win).length >= GD.need && closing !== GD.rid) { closing = GD.rid; setTimeout(reveal, 3500); }   // 前三隊都破解：看一眼再公布
+    if (GD.phase === 'play' && arr(GD.win).length >= GD.need && closing !== GD.rid) { closing = GD.rid; setTimeout(auto, 3500, GD.rid); }   // 前三隊都破解：看一眼再公布
   };
 }
 /* ===================== SECTION 18 END ===================== */
@@ -757,8 +801,8 @@ function hostGame() {
 /* ===================== SECTION 19 START · 手機：遊戲邏輯（在這裡寫遊戲） ===================== */
 // 手機：輸入數字，看全隊的線索
 function playerGame() {
-  const box = $('#pGame'), play = $('#play'); let key = '', me = null, buf = '', sent = 0, lastN = 0;
-  const mineUsed = () => { const a = histOf(me.team).filter(x => x.p === me.id).length, b = Object.keys(((GD.g || {})[GD.rid] || {})[me.id] || {}).length; return [a, Math.max(a, b)]; };
+  const box = $('#pGame'), play = $('#play'); let key = '', me = null, buf = '', sent = '', lastN = 0, rid = 0, who = '';
+  const mineUsed = () => { const a = doneOf(me.id), b = Object.keys(((GD.g || {})[GD.rid] || {})[me.id] || {}).length; return [a, Math.max(a, b)]; };
   function paint() {   // 只更新數字格和按鈕，不重畫整個畫面
     $$('.pslots i', box).forEach((e, i) => { e.textContent = buf[i] || ''; e.classList.toggle('on', i === buf.length); });
     $$('.keys button', box).forEach(b => b.disabled = buf.includes(b.dataset.d) || buf.length >= GD.digits);
@@ -769,25 +813,26 @@ function playerGame() {
     if (b.dataset.d != null) { if (buf.length < GD.digits && !buf.includes(b.dataset.d)) buf += b.dataset.d; blip(); return paint(); }
     if (b.id === 'gDel') { buf = buf.slice(0, -1); return paint(); }
     if (b.id === 'gSend') {
-      const [, used] = mineUsed(); if (!goodGuess(buf, GD.digits) || used >= GD.tries || sent === GD.rid + used + 1) return;
-      if (histOf(me.team).some(x => x.v === buf)) return toast('隊友猜過這組了，換一組');
-      sent = GD.rid + used + 1; b.disabled = true; b.textContent = '核對中…'; const v = buf; buf = '';
-      api.set(`${GPATH}/g/${GD.rid}/${me.id}/a${used + 1}`, { v, at: api.TS }).catch(() => { sent = 0; toast('沒送出去，再試一次'); key = ''; });
+      const [, used] = mineUsed(); if (!goodGuess(buf, GD.digits) || used >= GD.tries || sent === [GD.rid, me.id, used + 1].join()) return;
+      if (histOf(me.team).some(x => x.v === buf)) return toast('隊友猜過了，換一組');
+      sent = [GD.rid, me.id, used + 1].join(); b.disabled = true; b.textContent = '核對中…'; const v = buf; buf = '';
+      api.set(`${GPATH}/g/${GD.rid}/${me.id}/a${used + 1}`, { v, at: api.TS }).catch(() => { sent = ''; toast('沒送出去，請再試一次'); key = ''; buf = v; draw(me); });
     }
   });
-  return p => {
+  const draw = p => {
     me = p; const ph = GD.phase || '', h = p.team != null ? histOf(p.team) : [], [seen, used] = p.team != null ? mineUsed() : [0, 0];
-    const k = [ph, GD.stamp, GD.rid, GD.tries, p.team, h.length, used, JSON.stringify([GD.win, GD.tot])].join('|'); if (k === key) return; key = k;
+    const k = [ph, GD.stamp, GD.rid, GD.tries, p.id, p.team, h.length, seen, used, JSON.stringify([GD.win, GD.tot, GD.hint])].join('|'); if (k === key) return; key = k; if (rid !== GD.rid || who !== p.id + p.team) { rid = GD.rid; who = p.id + p.team; buf = ''; }
     accent(p.team != null ? tColor(p.team) : GAME.color);
     const w = p.team != null ? winOf(p.team) : null, can = ph === 'play' && p.team != null && !w && used < GD.tries; play.classList.toggle('turn', ph === 'play' && p.team != null && !w);
-    const say = (m, x) => speak($('#pImg'), $('#pBub'), m, [x]), last = h.filter(x => x.p === p.id).pop();
+    const say = (m, x) => speak($('#pImg'), $('#pBub'), m, [x]), last = h.filter(x => x.p === p.id).pop(), hi = p.team != null && hintOf(p.team);
     const hist = `<div class="ghist">${[...h].reverse().map(x => `<div${x.p === p.id ? ' class="me"' : ''}><small>${esc(x.n)}</small><span>${esc(x.v)}</span><b>${x.a}A${x.b}B</b></div>`).join('')}</div>`;
     if (!ph) { box.innerHTML = '<h2>猜數字<br>幾 A 幾 B</h2><p class="status">等主持人開始</p>'; return say('idle', '腦袋準備好！'); }
-    if (p.team == null) { box.innerHTML = '<h2>你還沒<br>分到隊伍</h2><p class="status">請找主持人</p>'; return say('confused', '咦？'); }
+    if (p.team == null) { box.innerHTML = '<h2>還沒分隊</h2><p class="status">請找主持人</p>'; return say('confused', '咦？'); }
     if (ph === 'play' && w) { box.innerHTML = `<h2>${w.pid === p.id ? '你破解了！' : `${esc(w.name)}<br>破解了！`}</h2><div class="gain">+${w.pts}</div>${hist}`; return say('cheer', '太強了！'); }
     if (ph === 'play') {
       if (seen > lastN && last) { if (navigator.vibrate) navigator.vibrate(50); } lastN = seen; if (buf.length > GD.digits) buf = '';
       box.innerHTML = `<div class="phud"><span>${can ? `還有 ${GD.tries - used} 次機會` : used > seen ? '核對中…' : '機會用完了'}</span><span class="tbadge" style="${tVars(p.team)}">${esc(tName(p.team))}</span></div>`
+        + (hi ? `<p class="hintp">提示：第 ${hi.k + 1} 位是 <b>${esc(hi.d)}</b></p>` : '')
         + (can ? `<div class="pslots">${'<i></i>'.repeat(GD.digits)}</div><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button type="button" data-d="${d}">${d}</button>`).join('')}</div><div class="krow"><button class="btn sec" id="gDel" type="button">刪除</button><button class="btn" id="gSend" type="button">送出</button></div>`
           : last ? `<h2>你猜 ${esc(last.v)}<br>${last.a}A${last.b}B</h2><p class="status">等主持人加機會，先幫隊友想</p>` : '')
         + '<p class="abtip">A＝數字和位置都對<br>B＝數字對、位置不對</p>' + hist;
@@ -795,6 +840,7 @@ function playerGame() {
     }
     const [top, html] = prankHtml(ranking(), p.team); box.innerHTML = html + `<p class="status">我們的密碼是 ${esc((GD.code || {})['t' + p.team] || '')}</p>`; say(top ? 'cheer' : 'clap', top ? '太強了！' : '辛苦了！');
   };
+  return draw;
 }
 /* ===================== SECTION 19 END ===================== */
 
@@ -805,9 +851,9 @@ $('#toLobby').href = lobbyUrl(false);
 (async () => {
   try {
     api = await connect(); ME = api.uid;
-    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤（網址的 ?host= 後面要接正確的密碼）' }); } await onlyHost(); }
+    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤，請核對網址 ?host= 後面的密碼' }); } await onlyHost(); }
     let common = () => {}, game;
-    if (IS_HOST) { $('#host').hidden = false; common = hostCommon(); game = hostGame(); } else { $('#play').hidden = false; game = playerGame(); }
+    if (IS_HOST) { $('#host').hidden = false; common = hostCommon(); game = hostGame(); bgm(); } else { $('#play').hidden = false; game = playerGame(); }
     const render = () => {
       if (IS_HOST) { common(); game(); return; }
       const id = myId(), p = id && L.roster[id];
@@ -824,10 +870,10 @@ $('#toLobby').href = lobbyUrl(false);
     api.watch('lobby', v => {
       L = v || {}; gotL = true;
       // 手機：主持人結束這個遊戲（或換到別的遊戲）就自動回大廳
-      if (!IS_HOST) { const gm = L.live?.game || null; if (seenLive === undefined ? gm && gm !== GAME.id : seenLive === GAME.id && gm !== GAME.id) return location.href = lobbyUrl(false); seenLive = gm; }
-      ready(); render();
+      if (!IS_HOST) { const gm = L.live?.game || null; if (gm !== GAME.id && (gm || seenLive === GAME.id)) return location.href = lobbyUrl(false); seenLive = gm; }
+      ready(); if (gotG) render();   // 名單和遊戲資料都到了才開始，免得漏判答案
     });
-    api.watch(GPATH, v => { GD = v || {}; gotG = true; ready(); render(); });
+    api.watch(GPATH, v => { GD = v || {}; gotG = true; ready(); if (gotL) render(); });
   } catch (e) { fail(e); }
 })();
 /* ===================== SECTION 20 END ===================== */

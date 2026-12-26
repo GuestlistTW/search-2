@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a17">
+<title>Red Light · 123 木頭人</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@300;400;500;600&family=Space+Mono&family=Press+Start+2P&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap">
+<!--
+  ================================================================
+  Red Light · 123 木頭人（game8.html）
+  ----------------------------------------------------------------
+  規則：
+    · 先教學：每個人試動一下手機，讓系統記住自己的力道
+    · 綠燈：手機拿在手上原地踏步，大螢幕上自己的頭像往前跑
+    · 紅燈：定住。動了第一次退後，第二次出局
+    · 共 8 次紅綠燈，長短不一樣。手機不能感應的人，改用左右腳按鈕
+    · 出局的人狂按「嚇人」，按得夠多，紅燈會提早來
+    · 到終點 10 分，前三名再加 5、3、1 分；沒到終點但沒出局 5 分；出局 0 分
+    · 4 人測試版（?test）：路比較短，只有 5 次紅綠燈
+  主持人的電腦當裁判。手機每秒最多回報一次，寫在 games/game8/in；手機只聽 games/game8/pub，40 支手機才不會塞車
+  頭像讀大廳匯入的 games/faces，沒有頭像就只顯示名字
+  單機試玩：加 ?demo
+  ================================================================
+-->
+<style>
+/* ===================== SECTION 01 START · 基本設定 / 顏色 / 字體 ===================== */
+:root{
+  --bg:#100e22; --bg2:#1d1942; --txt:#f5f3ee; --mute:#bdb8d8; --line:#ffffff1c;
+  --c:#ff8a3d;            /* 目前禮物的主色（會隨禮物變色） */
+  --c2:#9b8cff; --cyan:#5ee7ff;
+  --disp:'Unbounded','Noto Sans TC',sans-serif; --sans:'Inter','Noto Sans TC',sans-serif;
+  --px:'Press Start 2P','Noto Sans TC',monospace; --mono:'Space Mono','Noto Sans TC',ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.8,.1,1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ===================== SECTION 01 END ===================== */
+
+/* ===================== SECTION 02 START · 背景（光暈、格線、顆粒、網點） ===================== */
+.amb{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+  radial-gradient(50vmax 40vmax at 50% 38%,color-mix(in srgb,var(--c) 44%,transparent),transparent 72%),
+  radial-gradient(45vmax 40vmax at 0% 0%,color-mix(in srgb,var(--c2) 46%,transparent),transparent 68%),
+  radial-gradient(45vmax 40vmax at 100% 100%,color-mix(in srgb,var(--cyan) 30%,transparent),transparent 68%),
+  linear-gradient(180deg,var(--bg2),var(--bg));transition:background 1.2s}
+.amb::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(80% 70% at 50% 45%,#000,transparent)}
+.amb::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000000a 2px 3px)}
+.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1s steps(4) infinite}
+@keyframes gr{25%{transform:translate(3%,-2%)}50%{transform:translate(-2%,3%)}75%{transform:translate(2%,2%)}}
+#fx{position:fixed;inset:0;z-index:80;pointer-events:none;image-rendering:pixelated}
+/* ===================== SECTION 02 END ===================== */
+
+/* ===================== SECTION 03 START · 共用元件（玻璃卡、按鈕、標籤） ===================== */
+.k{font:400 9px/1.6 var(--px);letter-spacing:.08em;color:var(--c)}
+.mono{font:400 11px var(--mono);letter-spacing:.06em;color:var(--mute)}
+.glass{background:linear-gradient(180deg,#ffffff10,#ffffff05);border:1px solid #ffffff1f;border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 #ffffff1a,0 30px 80px -30px #000c}
+.ghead{display:flex;justify-content:space-between;align-items:center;gap:10px;font:500 12px var(--mono);letter-spacing:.06em}
+.ghead b{display:flex;align-items:center;gap:8px;color:var(--txt);font-weight:400}
+.ghead b::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.ghead span{color:var(--mute)}
+.num{font:300 clamp(40px,4.2vw,72px)/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.num small{font:400 13px var(--mono);color:var(--mute);margin-left:8px;letter-spacing:.04em}
+.bar{height:4px;border-radius:4px;background:#ffffff14;overflow:hidden}
+.bar i{display:block;height:100%;width:calc(var(--p,0) * 100%);background:var(--c);box-shadow:0 0 12px var(--c);transition:width .8s var(--ease)}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;min-height:42px;padding:0 18px;backdrop-filter:blur(10px);background:#ffffff0f;font:700 15px var(--sans);white-space:nowrap;transition:.3s var(--ease)}
+button.pill:hover,a.pill:hover{background:var(--txt);color:#111}
+a.pill{color:inherit;text-decoration:none}
+.pill:empty{display:none}
+#soundBtn{width:42px;padding:0;justify-content:center}
+.bgm{display:inline-flex;align-items:center;gap:8px}.bgm .pill[aria-pressed=false]{opacity:.45;text-decoration:line-through}.bgm input{width:84px;accent-color:var(--c)}@media (max-width:900px){.bgm input{display:none}}
+#soundBtn[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+#endBtn{background:#d62839;border-color:#ff7a86;color:#fff;font-weight:700}
+#endBtn:hover{background:#f5f3ee;color:#b3142a}
+.enter{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;font:600 15px/1 var(--sans);padding:0 28px;border-radius:99px;background:var(--c);color:#111;position:relative;overflow:hidden;box-shadow:0 0 40px -6px var(--c);transition:transform .4s var(--ease),filter .3s,box-shadow .4s}
+.enter:hover{transform:scale(1.04);box-shadow:0 0 60px -4px var(--c)}
+.enter::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff9 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.6s 1s infinite}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+.enter:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed;transform:none;box-shadow:none}
+.enter:disabled::after{display:none}
+.enter.ghost{background:transparent;color:var(--txt);border:1px solid var(--c);isolation:isolate;box-shadow:none}
+.enter.ghost::after{display:none}
+.enter.ghost::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--c);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+.enter.ghost:hover{color:#111}.enter.ghost:hover::before{transform:scaleX(1)}
+.enter.huge{min-height:74px;font:800 clamp(22px,5.6vw,30px)/1 var(--disp);letter-spacing:-.02em;padding:0 44px}
+.px{image-rendering:pixelated;display:inline-block;vertical-align:middle;animation:bob2 1.1s steps(2,end) infinite}
+@keyframes bob2{50%{transform:translateY(-3px)}}
+@keyframes rise{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:translateY(14px) scale(.6)}100%{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:.2}}
+.rise{animation:rise .9s var(--ease) both}
+/* 走路小人物：置中用 translate、轉向用 scale，跟「換動作」的彈跳動畫（transform）分開，才不會換動作時跳到右邊 */
+.walker{position:absolute;bottom:2px;height:84px;pointer-events:none;translate:-50% 0;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--c) 50%,transparent))}
+.walker.flip{scale:-1 1}
+.spr.walker.swap{animation:none}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-200%);z-index:90;background:var(--txt);color:#111;font:500 13px var(--sans);padding:10px 18px;border-radius:99px;transition:transform .5s var(--ease);max-width:calc(100vw - 32px);text-align:center}
+.toast.on{transform:translate(-50%,0)}
+/* 像素城垛邊 + 禮物花紋（同參考網站的色帶） */
+.band{--band:var(--c);position:relative;background:var(--c);color:#141311;isolation:isolate}
+.band::before,.band::after{content:'';position:absolute;left:0;right:0;height:12px;background:linear-gradient(90deg,var(--band) 50%,transparent 0) 0 0/24px 12px;z-index:1}
+.band::before{top:-12px}.band::after{bottom:-12px;background-position:12px 0}
+.band .pat{position:absolute;inset:0;z-index:-1;background:var(--pat) 0 0/72px 72px;image-rendering:pixelated;opacity:.14;mix-blend-mode:multiply}
+/* ===================== SECTION 03 END ===================== */
+
+/* ===================== SECTION 04 START · 上方 HUD ===================== */
+.hud{position:fixed;left:0;right:0;top:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:max(18px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left));font:400 12px var(--mono);pointer-events:none}
+.hud>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;letter-spacing:.04em}
+.brand b{font-weight:700;letter-spacing:.14em}
+#brandTxt{font:900 20px/1.2 var(--sans);letter-spacing:0}
+.eyebrow{font:400 12px var(--mono);letter-spacing:.32em;color:var(--mute);margin-bottom:18px}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
+.live::before{content:'';width:7px;height:7px;border-radius:50%;background:#5fd38d;box-shadow:0 0 10px #5fd38d;animation:blink 1.4s steps(2,start) infinite}
+.hud .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.hud .r b{color:var(--c);font-weight:400}
+@media (max-width:600px){.hud .hide-s{display:none}
+  .hud{gap:8px;padding:max(12px,env(safe-area-inset-top)) 12px 0}.hud .r{flex-wrap:nowrap;gap:6px}
+  .hud .pill{min-height:40px;padding:0 12px;font-size:14px}.hud #soundBtn{width:40px;padding:0;flex:none}
+  .hud:has(#lobbyLink:not([hidden])) #brandTxt{display:none}}
+/* ===================== SECTION 04 END ===================== */
+
+/* ===================== SECTION 05 START · 主持人人物 + 對話框 ===================== */
+.char{display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.spr{background-repeat:no-repeat;image-rendering:pixelated;aspect-ratio:1}
+.char .spr{height:var(--h,190px);flex:none;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--c) 40%,transparent)) drop-shadow(0 18px 30px #000a)}
+.spr.swap{animation:pop .35s var(--ease)}
+.bubble{position:relative;align-self:flex-start;margin-top:8px;background:var(--txt);color:#141311;font:700 clamp(13px,1.2vw,17px)/1.45 var(--sans);padding:12px 16px;max-width:270px;box-shadow:5px 5px 0 var(--c)}
+.bubble::before{content:'';position:absolute;left:-10px;bottom:14px;width:10px;height:10px;background:var(--txt)}
+.bubble::after{content:'';position:absolute;left:-20px;bottom:6px;width:10px;height:10px;background:var(--txt)}
+.bubble small{display:block;font:400 8px/1.6 var(--px);color:#7a7266;margin-bottom:4px;letter-spacing:.08em}
+/* ===================== SECTION 05 END ===================== */
+</style>
+</head>
+<body>
+<div class="amb" id="amb"></div><div class="grain"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status"></div>
+
+<!-- ===================== SECTION 06 START · 開場（連線中） ===================== -->
+<style>
+.intro{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px;transition:clip-path 1s var(--ease);clip-path:inset(0 0 0 0)}
+.intro.out{clip-path:inset(0 0 100% 0)}
+.intro h1{font:800 clamp(40px,8vw,130px)/1 var(--disp);letter-spacing:-.04em}
+.intro h1 em{font-style:normal;color:var(--c)}
+.intro p{margin-top:22px;font:400 clamp(10px,1.1vw,13px)/1.8 var(--px);color:var(--c);letter-spacing:.12em;animation:blink 1s steps(2,start) infinite}
+.intro p.err{animation:none;color:#ff7a7a;font:500 15px/1.6 var(--sans);max-width:36ch;margin-inline:auto}
+</style>
+<div class="intro" id="intro"><div><div class="eyebrow">GOOD CARE · PARTY</div><h1 id="introH"></h1><p id="bootMsg">CONNECTING…</p></div></div>
+<!-- ===================== SECTION 06 END ===================== -->
+
+<!-- ===================== SECTION 07 START · HUD 上方列 ===================== -->
+<header class="hud">
+  <div class="brand"><span id="logo"></span><span id="brandTxt"></span></div>
+  <div class="r">
+    <span class="pill hide-s" id="hudTeam"></span>
+    <button class="pill" id="soundBtn" type="button" aria-pressed="true" aria-label="音效">♪</button>
+    <a class="pill" id="lobbyLink" href="index.html" hidden>← 大廳</a>
+    <button class="pill" id="endBtn" type="button" hidden>結束遊戲</button>
+  </div>
+</header>
+<!-- ===================== SECTION 07 END ===================== -->
+
+<!-- ===================== SECTION 08 START · 主持人畫面 ===================== -->
+<style>
+:root{--floor:16svh;--val:76px;--no:#ff5e7a}
+.pn{background:linear-gradient(180deg,#ffffff17,#ffffff08);border:1px solid #ffffff24;border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 #ffffff1a,0 30px 80px -30px #000c}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:99px;background:var(--c);color:#111;font:700 17px/1 var(--sans);text-decoration:none;white-space:nowrap;box-shadow:0 0 40px -6px var(--c);transition:transform .4s var(--ease),filter .3s,box-shadow .4s}
+.btn:hover{transform:scale(1.04);box-shadow:0 0 60px -4px var(--c)}
+.btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed;transform:none;box-shadow:none}
+.btn.sec{background:#0b0a1766;color:var(--txt);border:1px solid var(--c);box-shadow:none}
+.btn.sec:hover{background:var(--c);color:#111}
+.btn.big{min-height:66px;padding:0 40px;font:900 clamp(20px,1.7vw,28px)/1 var(--sans)}
+#host{position:relative;z-index:5;height:100svh;overflow:hidden}
+.area{position:absolute;inset:calc(var(--val) + 1svh) 5vw calc(var(--floor) + 2svh);display:flex;flex-direction:column;gap:2.4svh}
+.ctl{position:absolute;right:5vw;bottom:0;height:var(--floor);display:flex;align-items:center;justify-content:flex-end;gap:14px;z-index:7}
+.hchar{position:fixed;left:5vw;bottom:1.4svh;z-index:6;--h:15.5svh}
+.hchar .bubble{margin-top:2svh}
+.big{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:4svh}
+.big h2{font:900 clamp(42px,5.8vw,104px)/1.2 var(--sans);text-shadow:0 0 70px color-mix(in srgb,var(--c) 70%,transparent)}
+.big.mid{align-items:center;text-align:center;gap:2svh}
+.big.mid p{font:700 clamp(22px,2.4vw,42px)/1.4 var(--sans);color:#e8e5f5}
+.btn.ht{box-shadow:inset 0 0 0 2px var(--tc)}.col h3 em small{font-size:.7em;opacity:.8}
+.rules{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.rules div{padding:clamp(18px,3svh,32px) clamp(18px,2vw,32px);font:700 clamp(20px,2vw,34px)/1.45 var(--sans)}
+.rules b{display:block;font:400 clamp(20px,1.9vw,32px)/1 var(--px);color:var(--c);margin-bottom:2svh}
+.score{font:800 clamp(100px,26svh,280px)/1 var(--disp);color:var(--c);text-shadow:0 0 80px color-mix(in srgb,var(--c) 60%,transparent)}
+.who{font:900 clamp(26px,2.6vw,46px)/1.2 var(--sans);background:var(--c);color:#111;padding:6px 26px 9px;border-radius:99px;box-shadow:0 0 44px -6px var(--c);white-space:nowrap}
+.clock{font:400 clamp(38px,min(9svh,7vw),96px)/1 var(--px);text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 0 40px color-mix(in srgb,var(--c) 75%,transparent)}
+.clock.low{color:var(--no)}
+.cd{flex:1;display:grid;place-items:center;font:400 clamp(120px,38svh,380px)/1 var(--px);color:var(--c);text-shadow:0 0 80px color-mix(in srgb,var(--c) 70%,transparent)}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;width:100%}
+.tc{--tc:var(--c);padding:1.4svh 18px;border-radius:16px;border:1px solid color-mix(in srgb,var(--tc) 50%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 22%,#17143a),#17143acc);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tc b{font:900 clamp(20px,1.9vw,34px)/1.2 var(--sans);color:var(--tc);white-space:nowrap}
+.tc span{font:800 clamp(24px,2.4vw,44px)/1.2 var(--disp)}
+.tc.now{background:var(--tc);color:#111}.tc.now b{color:#111}
+.podium{display:flex;align-items:flex-end;gap:16px;width:100%;flex:1;min-height:0;justify-content:center;padding-left:14vw}
+.podium div{flex:1;max-width:240px;height:var(--h);border-radius:14px 14px 0 0;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);border-bottom:0;background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 62%,#17143a),color-mix(in srgb,var(--tc) 10%,transparent));display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 10px;animation:grow 1.1s var(--ease) both;animation-delay:calc(var(--k)*.25s);transform-origin:bottom}
+.podium b{font:700 clamp(19px,1.7vw,29px)/1.2 var(--sans)}
+.podium span{font:800 clamp(34px,3.8vw,64px)/1.1 var(--disp)}
+.podium small{font:700 clamp(16px,1.5vw,25px)/1.2 var(--sans);color:#e8e5f5}
+@keyframes grow{from{transform:scaleY(0);opacity:0}}
+/* --- 木頭人 --- */
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:20px;font:700 clamp(20px,1.9vw,34px)/1.3 var(--sans)}
+.lamp{font:900 clamp(38px,4.6vw,84px)/1.1 var(--sans);color:var(--c);text-shadow:0 0 60px color-mix(in srgb,var(--c) 75%,transparent)}
+.field{container-type:size;position:relative;flex:1;min-height:0;border-radius:18px;border:2px solid color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(90deg,#0b0a1799,#0b0a1755 82%,color-mix(in srgb,var(--c) 26%,#0b0a17) 82%);overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.field.r{box-shadow:inset 0 0 90px -20px var(--c)}
+.field .end{position:absolute;right:1vw;top:50%;translate:0 -50%;writing-mode:vertical-rl;font:900 clamp(22px,2.4vw,44px)/1 var(--sans);letter-spacing:.2em;color:var(--c);opacity:.55}
+.rn{--tc:var(--c);position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;height:var(--rh);padding:0 9px 0 5px;border-radius:99px;background:var(--tc);color:#111;font:900 calc(var(--rh)*.62)/1 var(--sans);white-space:nowrap;transition:left 1s linear,opacity .4s,filter .4s;will-change:left}
+.rn img{height:100%;aspect-ratio:1;object-fit:contain;border-radius:50%;image-rendering:pixelated;background:#fff6}
+.rn.out{filter:grayscale(1) brightness(.55);opacity:.55;text-decoration:line-through}
+.rn.hit{animation:hit .5s steps(4) 2}
+.rn.fin{box-shadow:0 0 22px var(--tc);z-index:3}
+@keyframes hit{50%{translate:-10px 0;filter:brightness(2)}}
+.boo{height:16px;border-radius:99px;background:#ffffff1a;overflow:hidden;flex:1;max-width:34vw}
+.boo i{display:block;height:100%;width:calc(var(--p,0)*100%);background:var(--no);transition:width .4s}
+.boo+span{white-space:nowrap}
+.rdy{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-height:34svh;overflow:hidden}
+.rdy span{--tc:var(--c);padding:6px 16px 8px;border-radius:99px;font:800 clamp(17px,1.6vw,28px)/1.2 var(--sans);border:2px solid var(--tc);opacity:.45}
+.rdy span.on{background:var(--tc);color:#111;opacity:1}
+@media (max-width:760px){#host{height:auto;min-height:100svh;overflow:visible;padding-bottom:30px}.area,.ctl{position:relative;inset:auto;height:auto;margin:0 18px 16px}.area{padding-top:calc(var(--val) + 10px);min-height:70svh}.ctl{flex-wrap:wrap;justify-content:center}.hchar{display:none}.rules{grid-template-columns:1fr}.teams{grid-template-columns:1fr 1fr}.podium{padding:0;height:50svh;gap:8px}.who{padding:5px 14px 7px;font-size:21px}}
+@media (max-width:600px){.hud .brand b{display:none}.hud .pill{padding:7px 10px}}
+@media (max-width:760px){.field{min-height:60svh}}
+</style>
+<main id="host" hidden>
+  <section class="area" id="hGame"></section>
+  <div class="ctl" id="ctl"></div>
+  <div hidden><span id="hK"></span><h1 id="hTitle"></h1><div id="tbars"></div><span id="hCount"></span><div id="mems"></div></div>
+  <div class="char hchar"><div class="spr" id="hImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="hBub"></span></div></div>
+</main>
+<!-- ===================== SECTION 08 END ===================== -->
+
+<!-- ===================== SECTION 09 START · 參加者手機畫面 ===================== -->
+<style>
+#play{position:relative;z-index:5;min-height:100svh;display:flex;flex-direction:column;gap:14px;padding:80px max(18px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));max-width:560px;margin-inline:auto}
+.pchar{--h:144px}
+.card{padding:24px 22px 26px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.card h2{font:900 clamp(29px,8.4vw,40px)/1.25 var(--sans);overflow-wrap:anywhere}
+.card .btn{width:100%}
+#pIn{display:flex;flex-direction:column;gap:14px}
+.who1{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#pName{font:700 25px/1.2 var(--sans)}
+.status{color:var(--mute);font:500 17px/1.5 var(--sans)}
+.tbadge{--tc:var(--c);display:inline-flex;padding:7px 14px;border-radius:99px;background:var(--tc);color:#111;font:800 15px var(--sans)}
+.gain{font:800 76px/1 var(--disp);color:var(--c)}
+.prank{width:100%;display:flex;flex-direction:column;gap:10px}
+.prank div{--tc:var(--c);display:flex;justify-content:space-between;padding:12px 18px;border-radius:12px;background:var(--tc);color:#111;font:900 20px/1.2 var(--sans)}
+/* 要操作時：人物和名字收起來，重要的東西放最上面 */
+#play.turn .pchar,#play.turn .who1{display:none}
+#play.turn #pGame{align-items:stretch}
+.phud{display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 18px/1.2 var(--sans)}
+.tin{width:100%;height:78px;padding:0 18px;border-radius:16px;border:2px solid var(--c);background:#0b0a17cc;color:var(--txt);font:700 28px/1 var(--sans);text-align:center;user-select:text;-webkit-user-select:text}
+.tin::placeholder{color:#8f89b3;font-weight:500}
+.card .btn.go{min-height:74px;font:900 26px/1 var(--sans)}
+.pmsg{min-height:1.5em;text-align:center;font:700 20px/1.5 var(--sans)}
+/* --- 木頭人 --- */
+#play.run .card{background:var(--c);border-color:transparent;color:#111;min-height:calc(100svh - 110px);justify-content:center;align-items:center;text-align:center;gap:22px;box-shadow:0 0 90px -10px var(--c)}
+#play.run .status{color:#111}
+.go1{font:900 clamp(58px,19vw,92px)/1.05 var(--sans)}
+.pbar{width:100%;height:26px;border-radius:99px;background:#0003;overflow:hidden}.pbar i{display:block;height:100%;width:calc(var(--p,0)*100%);background:#111;transition:width .25s}
+.feet{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.feet button{height:26svh;border-radius:22px;background:#111;color:#fff;font:900 34px/1 var(--sans);user-select:none;-webkit-user-select:none}
+.feet button.on{outline:6px solid #fff}
+.warn{padding:8px 18px;border-radius:99px;background:#111;color:#fff;font:800 19px/1.3 var(--sans)}
+.card .btn.scare{min-height:36svh;font:900 44px/1 var(--sans);border-radius:28px;background:var(--no);color:#fff;user-select:none;-webkit-user-select:none}
+.cal{width:100%;height:20px;border-radius:99px;background:#ffffff1f;overflow:hidden}.cal i{display:block;height:100%;width:calc(var(--p,0)*100%);background:var(--c);transition:width .2s}
+</style>
+<main id="play" hidden>
+  <div class="char pchar"><div class="spr" id="pImg" role="img" aria-label="主持人"></div><div class="bubble"><span id="pBub"></span></div></div>
+  <section class="pn card" id="pNo" hidden>
+    <h2>回大廳<br>點名字報到</h2>
+    <a class="btn big" id="toLobby" href="index.html">回大廳報到</a>
+  </section>
+  <section id="pIn" hidden>
+    <span id="pK" hidden></span><div class="who1"><span id="pName"></span><span id="pTeam"></span></div>
+    <div class="pn card" id="pGame"></div>
+    <div id="pPts" hidden></div>
+  </section>
+</main>
+<!-- ===================== SECTION 09 END ===================== -->
+
+<!-- ===================== SECTION 30 START · 手機共用排版（每頁都一樣，要改 9 頁一起改） ===================== -->
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.intro p.err{color:var(--txt);font-size:17px;letter-spacing:0}
+.intro p.err button{display:flex;margin:18px auto 14px}
+.intro p.err small{display:block;color:var(--mute);font-size:13px}
+@media (max-width:600px){
+  #host h2,.card h1,.card h2,.ov h2,.status{text-wrap:balance}
+  #play{padding-top:64px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .pclock,.phud .tbadge{flex:none}.wbig,.word span,.phud span{text-wrap:balance}
+  /* 畫圖猜謎：畫板、顏色、按鈕要在同一個畫面，邊畫邊捲會很難用 */
+  #play.draw{padding-top:58px;gap:0}#play.draw .card{padding:8px 10px 10px;gap:7px}
+  #play.draw .word{font-size:25px;min-height:32px}
+  #play.draw #pad{width:min(100%,calc(100svh - 266px));align-self:center}
+  #play.draw .ink button{height:34px}
+  #play.draw .card .r3 .btn{min-height:42px;font-size:17px}#play.draw .card>.btn{min-height:46px;font-size:18px}
+  .pchar{--h:clamp(88px,17svh,136px)}
+  .bubble{font-size:15px}
+  .toast{font-size:15px;width:max-content;top:14px}
+  /* 主持人用手機時：按鈕固定在最下面，不用捲到底才按得到 */
+  #host>.ctl{position:sticky;bottom:0;margin:0;padding:12px 14px max(12px,env(safe-area-inset-bottom));z-index:8;background:linear-gradient(transparent,#100e22 12px);justify-content:center}
+  #host>.ctl p{width:100%;max-width:none;text-align:center}#host>.ctl .btn{padding:0 18px}
+  .btn,.enter{white-space:nowrap}
+  .hud .r{margin-left:auto}
+  .card{padding:18px 18px 20px;gap:12px}
+  .prank{gap:7px}.prank div:not([class]){padding:9px 16px}
+  .pt2{text-wrap:balance}.tin{height:64px}.card .btn.go,#ansF .btn{min-height:62px}
+  /* 九宮格：題目和四個選項要在同一個畫面 */
+  #play.turn #pPts{display:none}
+  #pGame .board{grid-auto-rows:minmax(15svh,1fr)}
+  #play.turn .qp{gap:10px;padding:0}
+  #pGame .qtext{font-size:clamp(19px,5.4vw,24px);line-height:1.35;min-height:0}
+  #pGame .opts{gap:8px}
+  #pGame .opt{min-height:clamp(50px,10.5svh,76px);font-size:clamp(17px,4.8vw,20px)}
+  #pGame .opt i{width:38px;height:38px;min-height:0;align-self:center;font-size:18px}#pGame .opt{padding-top:5px;padding-bottom:5px}
+  #pGame .whoi{max-width:84px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+</style>
+<!-- ===================== SECTION 30 END ===================== -->
+
+<script type="module">
+/* ===================== SECTION 10 START · 這個遊戲的設定 ===================== */
+const GAME = { id: 'game8', en: 'Red Light', zh: '123 木頭人', no: '08', color: '#ff7ad9' };
+const FIREBASE = {
+  apiKey: "AIzaSyBnoj5FhXiBz2Plm6rfw0QpV5fDp7nCPb0",
+  authDomain: "game-online-74ecd.firebaseapp.com",
+  databaseURL: "https://game-online-74ecd-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "game-online-74ecd",
+  storageBucket: "game-online-74ecd.firebasestorage.app",
+  messagingSenderId: "15408505901",
+  appId: "1:15408505901:web:8f191ed7002cdb5eb584a4"
+};
+const FB_VER = "10.12.2";
+// 隊伍顏色與預設隊名（要和大廳 index.html 的 SECTION 11 一致）
+const TEAM_COLORS = ['#ff5e7a', '#5ee7ff', '#ffd23f', '#5fd38d', '#9b8cff', '#ff8a3d', '#ff8fc7', '#4f7cff'];
+const TEAM_NAMES = ['紅隊', '藍隊', '黃隊', '綠隊', '紫隊', '橘隊', '粉隊', '靛隊'];
+// 遊戲規則的數字（以後要調難度就改這裡）
+const RULE = {
+  goal: 70, testGoal: 40,       // 走幾步到終點
+  rounds: 8, testRounds: 5,     // 幾次紅綠燈
+  green: [4, 8], red: [3.5, 5.5],   // 綠燈、紅燈幾秒（隨機）
+  grace: 1200,                  // 紅燈剛亮時的緩衝（毫秒），網路慢的人才不會被冤枉
+  back: 10,                     // 第一次被抓退幾步
+  gap: 300,                     // 兩步最少隔幾毫秒，狂甩手機也不會比較快
+  boo: 15,                      // 每個出局的人平均要按幾下，紅燈才會提早來
+  pts: { fin: 10, top: [5, 3, 1], live: 5 }, least: 10,   // least：至少走這麼多步才算有參加，沒走的不給「沒出局」的分數
+};
+const GOAL = () => TEST ? RULE.testGoal : RULE.goal, ROUNDS = () => TEST ? RULE.testRounds : RULE.rounds;
+const LAMP = { g: '#5fd38d', r: '#ff5e7a', w: '#ffd23f' };
+/* ===================== SECTION 10 END ===================== */
+
+/* ===================== SECTION 11 START · 手機感應（踏步、有沒有動） ===================== */
+// 用加速度的大小判斷：扣掉地心引力（慢慢跟著變的那一部分），剩下的就是晃動的力道 v
+function motion(onForce) {
+  let base = 9.8, last = 0, on = false;
+  const h = ev => { const a = ev.accelerationIncludingGravity; if (!a || a.x == null) return; last = Date.now(); const m = Math.hypot(a.x, a.y, a.z); base += (m - base) * .08; onForce(Math.abs(m - base)); };
+  return {
+    // iPhone 一定要在按鈕按下去的當下問，才會跳出允許的視窗
+    async ask() { const D = window.DeviceMotionEvent; if (!D) return false; try { if (D.requestPermission && await D.requestPermission() !== 'granted') return false; } catch { return false; } this.listen(); return true; },
+    listen() { if (!on) { on = true; addEventListener('devicemotion', h); } },
+    get alive() { return Date.now() - last < 1500; },
+  };
+}
+/* ===================== SECTION 11 END ===================== */
+
+/* ===================== SECTION 12 START · 工具函式 ===================== */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const TAU = Math.PI * 2, mod = x => ((x % TAU) + TAU) % TAU;
+const QS = new URLSearchParams(location.search);
+const DEMO = QS.has('demo'), TEST = QS.has('test'), PIN = QS.get('host'), IS_HOST = PIN != null;
+const MODE = [DEMO && 'demo', TEST && 'test'].filter(Boolean).join('&');   // 換頁時要帶著走的網址參數
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nk = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.#$\[\]\/]/g, '_');
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+// 輪盤每格的顏色（霓虹色系）
+const PALETTE = ['#ff8a3d', '#5ee7ff', '#9b8cff', '#ffd23f', '#5fd38d', '#ff8fc7', '#4f7cff', '#f4a711', '#9fd67f', '#ff5e7a'];
+const giftColor = g => PALETTE[(+g - 1) % PALETTE.length];
+const rgba = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+let curAccent = '';
+function accent(c) { if (c === curAccent) return; curAccent = c; document.documentElement.style.setProperty('--c', c); }
+// 文字亂碼特效（同參考網站）
+function scramble(el, text) {
+  const els = [].concat(el); el = els[0]; if (!el || el._to === text) return; el._to = text;
+  const chars = '!<>-_\\/[]{}=+*^?#01', from = el.textContent, len = Math.max(from.length, text.length), q = [];
+  for (let i = 0; i < len; i++) q.push({ to: text[i] || '', s: Math.random() * 12 | 0, e: (Math.random() * 12 | 0) + 12 });
+  let f = 0; cancelAnimationFrame(el._r);
+  const tick = () => { let out = '', done = 0;
+    q.forEach((c, i) => { if (f >= c.e) { done++; out += c.to; } else if (f >= c.s) out += chars[Math.random() * chars.length | 0]; else out += from[i] || ''; });
+    els.forEach(e => e.textContent = out); if (done < q.length) { f++; el._r = requestAnimationFrame(tick); } };
+  tick();
+}
+function marquee(track) {
+  let x = 0, t0 = performance.now(); const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick = now => { const w = track.firstElementChild.offsetWidth; if (!still && w) { x = (x - (now - t0) * .022) % w; track.style.transform = `translateX(${x}px)`; } t0 = now; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+// 換畫面時的進場動畫
+function enter(el) { el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise'); }
+/* ===================== SECTION 12 END ===================== */
+
+/* ===================== SECTION 13 START · 像素圖（禮物、走路小人、火花） ===================== */
+const PX = { K: '#66769c', W: '#f2efe8', Y: '#ffd23f', R: '#e8453c', B: '#4f7cff', V: '#9b8cff', G: '#5fd38d', O: '#ff8a3d', D: '#2f9150', L: '#3fa34d', F: '#f2c79a', T: '#a8743c' };
+const box = (a, b) => `...YY..YY...
+....YYYY....
+.....YY.....
+.${a}${a}${a}${a}YY${a}${a}${a}${a}.
+.${a}${a}${a}${a}YY${a}${a}${a}${a}.
+.KKKKYYKKKK.
+..${b}${b}${b}YY${b}${b}${b}..
+..${b}${b}${b}YY${b}${b}${b}..
+..${b}${b}${b}YY${b}${b}${b}..
+..${b}${b}${b}YY${b}${b}${b}..
+..${b}${b}${b}YY${b}${b}${b}..
+..KKKKKKKK..`.split('\n');
+const GIFTS = [box('R', 'R'), box('B', 'B'), box('V', 'V'), box('G', 'G'), box('O', 'O'), box('W', 'R'), box('Y', 'B'), box('R', 'G')];
+const GIFT = GIFTS[0];
+function paint(ctx, rows, y = 0, x = 0) { rows.forEach((r, ry) => [...r].forEach((ch, rx) => { if (ch === '.') return; ctx.fillStyle = PX[ch]; ctx.fillRect(x + rx, y + ry, 1, 1); })); }
+function giftIcon(scale = 2, rows = GIFT) { const cv = document.createElement('canvas'); cv.width = cv.height = 12; cv.className = 'px'; cv.style.width = cv.style.height = 12 * scale + 'px'; paint(cv.getContext('2d'), rows); return cv; }
+function giftTile() { const cv = document.createElement('canvas'); cv.width = cv.height = 20; paint(cv.getContext('2d'), GIFT, 4, 4); return cv.toDataURL(); }
+document.documentElement.style.setProperty('--pat', `url(${giftTile()})`);
+// 火花：方形像素粒子，4px 格線、15fps
+const fx = $('#fx'), fxc = fx.getContext('2d'); let sparks = [], fxRaf = 0, fxLast = 0;
+function spark(x, y, colour, n = 14) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 2 + Math.random() * 6; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, life: 10 + Math.random() * 10 | 0, c: [colour, '#fff', '#ffd23f'][i % 3], s: Math.random() < .3 ? 8 : 4 }); }
+  if (!fxRaf) fxRaf = requestAnimationFrame(fxTick);
+}
+function fxTick(now) {
+  if (now - fxLast > 66) { fxLast = now; fx.width = innerWidth; fx.height = innerHeight; fxc.clearRect(0, 0, fx.width, fx.height);
+    sparks = sparks.filter(p => --p.life > 0); sparks.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .6; fxc.fillStyle = p.c; fxc.globalAlpha = Math.min(1, p.life / 5); fxc.fillRect(Math.round(p.x / 4) * 4, Math.round(p.y / 4) * 4, p.s, p.s); }); fxc.globalAlpha = 1; }
+  fxRaf = sparks.length ? requestAnimationFrame(fxTick) : (fxc.clearRect(0, 0, fx.width, fx.height), 0);
+}
+function celebrate(el, colour) { const r = el.getBoundingClientRect(); for (let i = 0; i < 7; i++) setTimeout(() => spark(r.left + Math.random() * r.width, r.top + Math.random() * r.height * .7, colour, 18), i * 130); }
+// ---- 主持人人物：動畫都放在 chars/ 資料夾，每個檔案是一排畫格（256×256 一格）----
+// 要換人物或加動作：換掉 chars/ 裡的圖，或在 ANIM 加一行（n＝格數、ms＝每格毫秒、loop＝是否循環、w＝一格的寬高比）
+const ANIM = {
+  cheer:    { c: 12, n: 12, ms: 100, loop: true },   // 歡呼
+  cheerup:  { c: 12, n: 12, ms: 100, loop: true },   // 加油
+  clap:     { c: 10, n: 10, ms: 100, loop: true },   // 拍手
+  confused: { c: 10, n: 10, ms: 100, loop: true },   // 困惑
+  go:       { c: 10, n: 10, ms: 100, loop: false },   // 出發（播一次）
+  point:    { c: 8, n: 8, ms: 100, loop: true },   // 指向旁邊（掃這裡）
+  pray:     { c: 8, n: 8, ms: 100, loop: true },   // 雙手合十（期待）
+  shrug:    { c: 10, n: 10, ms: 100, loop: true },   // 聳肩
+  surprise: { c: 8, n: 8, ms: 100, loop: false },   // 驚訝（播一次）
+  thumb:    { c: 10, n: 10, ms: 100, loop: true },   // 比讚
+  trophy:   { c: 12, n: 12, ms: 100, loop: true },   // 舉獎盃
+  wave:     { c: 12, n: 12, ms: 100, loop: false },   // 揮手（播一次）
+  idle:     { c: 12, n: 36, ms: 70, loop: true },   // 待機（金色禮服）
+  talk:     { c: 12, n: 36, ms: 70, loop: true },   // 說明 / 宣布（麥克風）
+  draw:     { c: 12, n: 48, ms: 120, loop: true, w: 1.25 },   // 抽獎箱（準備抽獎）
+  win:      { c: 12, n: 36, ms: 70, loop: true },   // 舉杯（公布得主）
+  team:     { c: 12, n: 36, ms: 70, loop: true },   // 紅包（分隊）
+  walk:     { c: 8, n: 8, ms: 110, loop: true },   // 側面走路（進度條）
+};
+// CHAR_V：每次換人物圖就把數字 +1，瀏覽器才會抓新圖，不會新網頁配到舊圖
+const CHAR_V = 5;
+const charUrl = k => `chars/${k}.webp?v=${CHAR_V}`;
+const loaded = {};
+function preload(k) { return loaded[k] || (loaded[k] = new Promise(ok => { const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = charUrl(k); })); }
+// 一個會動的人物：el 是一個 <div class="spr">；play('cheer') 循環播放；play('wave', {then: 'idle'}) 播一次再接下一個
+function actor(el) {
+  if (el._a) return el._a;
+  let cur = null, f = 0, t0 = 0, opts = {}, want = null, lockUntil = 0, pend = null, lt = 0;
+  // 畫格排成格子：每排 c 格（最多 12），從左到右、從上到下
+  const grid = a => { const c = a.c || a.n; return [c, Math.ceil(a.n / c)]; };
+  const show = k => { const [c, r] = grid(ANIM[k]); el.style.aspectRatio = ANIM[k].w || 1; el.style.backgroundImage = `url(${charUrl(k)})`; el.style.backgroundSize = `${c * 100}% ${r * 100}%`; el.style.backgroundPosition = '0 0'; };
+  const frame = n => { const [c, r] = grid(ANIM[cur]); el.style.backgroundPosition = `${c > 1 ? (n % c) / (c - 1) * 100 : 0}% ${r > 1 ? Math.floor(n / c) / (r - 1) * 100 : 0}%`; };
+  const tick = now => {
+    requestAnimationFrame(tick); if (!cur || el.offsetParent === null) return;
+    const a = ANIM[cur], k = Math.floor((now - t0) / a.ms);
+    if (opts.hold != null) { if (f !== opts.hold) frame(f = opts.hold); return; }
+    if (a.loop || opts.loop) { const n = k % a.n; if (n !== f) frame(f = n); return; }
+    if (k < a.n) { if (k !== f) frame(f = k); return; }
+    const then = opts.then; opts = { hold: a.n - 1 }; if (then) me.play(then, { force: true });
+  };
+  requestAnimationFrame(tick);
+  const me = {
+    get now() { return want; },
+    // 直接指定停在第幾格（走路用：腳步跟著實際移動的距離換格，腳才不會在地上滑）
+    step(k, n) { if (cur !== k || want !== k) { want = k; cur = k; show(k); } opts = { hold: n % ANIM[k].n }; },
+    // o.lock＝這段動作至少播幾毫秒（期間其他指令先排隊）；o.then＝播完接哪個；o.hold＝停在第幾格
+    play(k, o = {}) {
+      if (!ANIM[k]) k = 'idle';
+      const now = performance.now();
+      if (now < lockUntil && !o.force) { pend = [k, o]; clearTimeout(lt); lt = setTimeout(() => { const p = pend; pend = null; if (p) me.play(p[0], { ...p[1], force: true }); }, lockUntil - now); return me; }
+      if (o.lock) lockUntil = now + o.lock;
+      if (want === k && !o.restart && o.hold == null) return me; want = k;
+      preload(k).then(ok => { if (want !== k) return; if (!ok) return; cur = k; opts = o; f = -1; t0 = performance.now(); show(k); el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); });
+      return me;
+    },
+  };
+  return (el._a = me);
+}
+// 人物＋對話框：mood 是動畫名稱（見 ANIM），lines 是要說的話（會一個字一個字打出來）
+const MOOD = { open: 'talk', wait: 'talk', ready: 'draw', spin: 'pray' };
+function speak(el, bubble, mood, lines, o) {
+  if (el) actor(el).play(MOOD[mood] || mood, o);
+  if (!bubble) return;
+  const txt = lines.join('\n'); if (bubble._t === txt) return; bubble._t = txt;
+  clearInterval(bubble._iv); let i = 0; const all = [...txt];
+  const draw = () => { bubble.textContent = ''; all.slice(0, i).join('').split('\n').forEach((l, j) => { if (j) bubble.append(document.createElement('br')); bubble.append(l); }); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { i = all.length; return draw(); }
+  bubble._iv = setInterval(() => { i++; draw(); if (i % 3 === 1 && all[i - 1] !== '\n') beep(1100 + rnd(300), .015, 'square', .012); if (i >= all.length) clearInterval(bubble._iv); }, 32);
+}
+// 進度條上的小主持人：真的走路（側面畫格），走到位置後轉正面揮手
+// 腳步跟著移動距離換格：每走 STRIDE 像素換一格，所以不管走快走慢，腳都踩在地上不會滑
+function walker(bar) {
+  const el = document.createElement('div'); el.className = 'walker spr'; bar.append(el);
+  const a = actor(el); let x = null, goal = 0, last = performance.now(), moving = false, dist = 0, v = .1, stride = 9;
+  const STRIDE = 9, SPEED = .1;             // 每格 9px；平常 0.1px/ms（約一秒 100px）
+  a.play('wave', { hold: 0 });
+  const tick = now => { requestAnimationFrame(tick); const dt = Math.min(64, now - last); last = now;
+    if (x === null) x = goal; const d = goal - x;
+    if (Math.abs(d) > 1.5) {
+      if (!moving) { moving = true; v = Math.min(.22, Math.max(SPEED, Math.abs(d) / 3000)); stride = STRIDE * Math.sqrt(v / SPEED); } // 很遠就走快一點（步伐也跟著變大）
+      const mv = Math.min(Math.abs(d), dt * v * Math.min(1, .35 + Math.abs(d) / 60)); x += Math.sign(d) * mv; dist += mv; // 最後 60px 慢慢停下
+      a.step('walk', Math.floor(dist / stride)); el.classList.toggle('flip', d < 0);
+    } else if (moving) { moving = false; x = goal; dist = 0; el.classList.remove('flip'); a.play('wave', { force: true }); const r = el.getBoundingClientRect(); spark(r.left + r.width / 2, r.top + 10, '#ffd23f', 10); }
+    el.style.left = x + 'px'; };
+  requestAnimationFrame(tick);
+  return px => { goal = px; };
+}
+/* ===================== SECTION 13 END ===================== */
+
+/* ===================== SECTION 14 START · 音效 ===================== */
+let ac = null, sound = store.get('gd_sound', '1') === '1';
+function beep(f, d, type = 'square', vol = .05) {
+  if (!sound) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch {}
+}
+const fanfare = () => [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, .3, 'triangle', .13), i * 110));
+const blip = () => beep(880, .08, 'square', .05);
+function setSound(on) { sound = on; store.set('gd_sound', on ? '1' : '0'); $('#soundBtn').setAttribute('aria-pressed', on); }
+$('#soundBtn').onclick = () => { setSound(!sound); if (sound) blip(); };
+setSound(sound);
+const unlockAudio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} };
+addEventListener('pointerdown', unlockAudio, { once: true });
+/* ===================== SECTION 14 END ===================== */
+
+/* ===================== SECTION 15 START · 資料庫連線（Firebase，或 ?demo 單機版） ===================== */
+let api, offset = 0;
+// 4 人測試版（網址加 ?test）：所有資料改放 games/test/ 底下，正式的名單、分數、照片都不會動到
+// 黑市和其他遊戲同時進行時，這一頁顯示在黑市裡面，直接共用外層的連線（每支手機只用 1 個連線）
+async function connect() {
+  let up = null; try { up = parent !== window && parent.gdShare ? parent.gdShare(window) : null; } catch {}
+  if (!up && !IS_HOST) { location.replace('game1.html?v=2' + (MODE && '&' + MODE)); return new Promise(() => {}); }   // 手機一律從 game1.html 進去（背包、隊員按鈕在那一頁，而且整場只連線一次）
+  if (up) { offset = up.off(); setInterval(() => offset = up.off(), 3000); return up; }
+  setTimeout(() => { if ($('#bootMsg').textContent === 'CONNECTING…') bootMsg('連線中，請稍等…', '換 Wi-Fi 或行動網路再試'); }, 12000);
+  const a = await connectDb(); setTimeout(() => { try { sessionStorage.removeItem('gd_retry'); } catch {} }, 15000);
+  let on = false, lost = false, lt = 0; a.onConn(ok => { clearTimeout(lt); if (ok) { if (lost) toast('已重新連線'); on = true; lost = false; } else if (on) lt = setTimeout(() => { lost = true; toast('網路斷線，正在重新連線…'); }, 4000); });
+  if (!TEST) return a;
+  const r = p => p.startsWith('host/') || p.startsWith('games/hosts') ? p : 'games/test/' + p;
+  const tag = document.createElement('div'); tag.textContent = '4 人測試版'; tag.style.cssText = 'position:fixed;left:0;top:50%;translate:0 -50%;z-index:99;writing-mode:vertical-rl;padding:10px 1px;border-radius:0 6px 6px 0;background:#ffd23f;color:#141311;font:800 12px/1.2 var(--sans);letter-spacing:.1em;pointer-events:none'; document.body.append(tag);
+  return { ...a, watch: (p, cb, no) => a.watch(r(p), cb, no), set: (p, v) => a.set(r(p), v), update: (p, o) => a.update(r(p), o), del: p => a.del(r(p)), tx: (p, fn) => a.tx(r(p), fn) };
+}
+async function connectDb() {
+  if (DEMO) return demoApi();
+  const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+  const [{ initializeApp }, A, D] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js')]);
+  const app = initializeApp(FIREBASE), auth = A.getAuth(app), db = D.getDatabase(app);
+  const signIn = () => new Promise((ok, no) => { const off = A.onAuthStateChanged(auth, u => { if (u) { off(); ok(u); } }); A.signInAnonymously(auth).catch(x => { off(); no(x); }); });
+  let user; for (let i = 0; ; i++) { try { user = await signIn(); break; } catch (x) { if (i >= 3) throw x; await new Promise(r => setTimeout(r, 1000 * 2 ** i + Math.random() * 800)); } }   // 網路不穩時自動再試
+  D.onValue(D.ref(db, '.info/serverTimeOffset'), s => offset = s.val() || 0);
+  return {
+    uid: user.uid, TS: D.serverTimestamp(),
+    watch: (p, cb, no) => D.onValue(D.ref(db, p), s => cb(s.val()), e => (no || fail)(e)),
+    set: (p, v) => D.set(D.ref(db, p), v),
+    update: (p, o) => D.update(D.ref(db, p), o),
+    del: p => D.remove(D.ref(db, p)),
+    tx: (p, fn) => D.runTransaction(D.ref(db, p), fn).then(r => r.committed),
+    onConn: cb => D.onValue(D.ref(db, '.info/connected'), s => cb(!!s.val())),
+  };
+}
+// 單機示範：資料存在這台電腦，同一個瀏覽器的分頁之間會同步
+function demoApi() {
+  const KEY = 'gd_demo_db', bc = new BroadcastChannel('gd_demo'), subs = [];
+  let uid = sessionStorage.getItem('gd_demo_uid'); if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 9); sessionStorage.setItem('gd_demo_uid', uid); }
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const get = (o, p) => p.split('/').filter(Boolean).reduce((a, k) => a == null ? null : a[k], o) ?? null;
+  const fix = v => v === '__TS__' ? Date.now() : Array.isArray(v) ? v.map(fix) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
+  const put = (o, p, v) => { const ks = p.split('/').filter(Boolean), last = ks.pop(); let a = o; for (const k of ks) { if (typeof a[k] !== 'object' || a[k] === null) a[k] = {}; a = a[k]; } if (v == null) delete a[last]; else a[last] = fix(v); };
+  const emit = () => { const d = load(); subs.forEach(([p, cb]) => cb(structuredClone(get(d, p)))); };
+  const write = f => { const d = load(); f(d); localStorage.setItem(KEY, JSON.stringify(d)); bc.postMessage(1); emit(); return Promise.resolve(); };
+  bc.onmessage = emit; addEventListener('storage', emit);
+  return { uid, TS: '__TS__',
+    watch: (p, cb) => { const s = [p, cb]; subs.push(s); cb(get(load(), p)); return () => { const i = subs.indexOf(s); if (i >= 0) subs.splice(i, 1); }; },
+    set: (p, v) => write(d => put(d, p, v)),
+    update: (p, o) => write(d => Object.entries(o).forEach(([k, v]) => put(d, p + '/' + k, v))),
+    del: p => write(d => put(d, p, null)),
+    tx: (p, fn) => { const v = fn(get(load(), p)); return v === undefined ? Promise.resolve(false) : write(d => put(d, p, v)).then(() => true); },
+    onConn: cb => cb(true) };
+}
+// 兩台裝置都登入主持人時，只能有一台當裁判，否則分數會重複計算。
+// games/hosts/main＝目前主持的裝置。別台登入時會轉到 game7.html?pad，選擇當「畫圖平板」或改由那台主持
+const HOSTS = 'games/hosts', HOST_OLD = 12 * 36e5;   // 超過 12 小時的紀錄視為上一場留下的，直接接手
+function onlyHost(claim) {
+  try { if (parent !== window && parent.gdShare) return Promise.resolve(); } catch {}   // 在黑市裡面打開的頁面，由外層負責
+  return new Promise(ok => {
+    let first = claim, dead = false;
+    api.watch(HOSTS + '/main', m => {
+      const old = !m || Date.now() + offset - (+m.at || 0) > HOST_OLD;
+      if (m && m.id !== ME && !old) return location.replace(`game7.html?host=${encodeURIComponent(PIN)}&pad=ask${MODE && '&' + MODE}`);
+      if ((first || old) && !dead) { first = false; api.set(HOSTS + '/main', { id: ME, at: api.TS, test: TEST }).catch(() => dead = true); }
+      ok();
+    }, () => ok());
+  });
+}
+// 連線失敗：先自動重試 3 次，還是不行才請他按「重新連線」
+function fail(e) {
+  console.error(e); const m = $('#bootMsg'), K = 'gd_retry', pin = /密碼/.test(e?.message || ''); let n = 3; try { n = +sessionStorage.getItem(K) || 0; } catch {}
+  $('#intro').classList.remove('out'); $('#intro').hidden = false;
+  if (!pin && n < 3) { try { sessionStorage.setItem(K, n + 1); } catch {} m.textContent = '連線中，請稍等…'; setTimeout(() => location.reload(), 1200 * (n + 1) + Math.random() * 1200); return; }
+  try { sessionStorage.removeItem(K); } catch {}
+  bootMsg(pin ? esc(e.message) : '網路不太穩，還沒連上', pin ? '' : `換 Wi-Fi 或行動網路再試<br>代碼：${esc(String(e?.code || e?.message || e).slice(0, 60))}`);
+}
+function bootMsg(t, s) { const m = $('#bootMsg'); m.className = 'err'; m.innerHTML = `${t}<button class="enter" type="button">重新連線</button><small>${s}</small>`; $('button', m).onclick = () => location.reload(); }
+/* ===================== SECTION 15 END ===================== */
+
+/* ===================== SECTION 16 START · 大廳串接（身分、隊伍、計分、跳轉）—— 一般不用改 ===================== */
+let L = {}, GD = {}, ME = '';       // L＝大廳資料，GD＝這個遊戲自己的資料（games/遊戲id）
+const GPATH = 'games/' + GAME.id;
+const roster = () => Object.entries(L.roster || {}).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.o || 0) - (b.o || 0));
+const tCount = () => L.teams?.count || 0;
+const tName = i => (L.teams?.names || [])[i] || TEAM_NAMES[i] || `第 ${i + 1} 隊`;
+const tColor = i => TEAM_COLORS[i % TEAM_COLORS.length];
+const myId = () => { const id = (L.uids || {})[ME]; return id && (L.roster || {})[id]?.uid === ME ? id : null; };
+const gamePts = id => +(((L.scores || {})[id] || {})[GAME.id] || 0);
+// 加分（減分就給負數）：寫進大廳排行榜，這個遊戲的分數欄
+// 個人分數記在 lobby/scores/{玩家}；同時記到得分當下的隊伍 lobby/scores/t{隊}，之後換隊，隊伍總分也不會跑掉
+// 寫分數：沒寫成功就再試兩次，還是不行就提醒主持人（斷線時結果不明，不自動重寫，免得加兩次）
+const putPts = (path, d, k = 2) => api.tx(path, cur => (+cur || 0) + d).then(ok => { if (ok === false) throw new Error('retry'); }).catch(e => k && !/disconnect/i.test(e?.message || '') ? new Promise(r => setTimeout(r, 600)).then(() => putPts(path, d, k - 1)) : toast('分數可能漏記，請查大廳排名'));
+const addScore = (pid, d, t = (L.roster || {})[pid]?.team) => Promise.all([pid, ...(t != null ? ['t' + t] : [])].map(k => putPts(`lobby/scores/${k}/${GAME.id}`, d)));
+const clearScores = () => Promise.all(Object.keys(L.scores || {}).filter(k => L.scores[k]?.[GAME.id] != null).map(k => api.set(`lobby/scores/${k}/${GAME.id}`, null)));
+// 幫整隊加分：記在大廳的隊伍加減分
+const addTeam = (t, d) => putPts(`lobby/bonus/${t}`, d);
+function teamGamePts() {
+  const t = Array.from({ length: tCount() }, (_, i) => ({ i, pts: 0 }));
+  t.forEach(x => x.pts += gamePts('t' + x.i));
+  return t;
+}
+const lobbyUrl = host => 'index.html' + (host ? `?host=${encodeURIComponent(PIN)}${MODE && '&' + MODE}` : MODE && '?' + MODE) + '#back';
+/* ===================== SECTION 16 END ===================== */
+
+/* ===================== SECTION 17 START · 主持人：共用工具（分數、參加者、結束遊戲） ===================== */
+function hostCommon() {
+  const last = () => { try { sessionStorage.setItem('gd_last_game', GAME.id); } catch {} };   // 回大廳時，選單停在這個遊戲
+  $('#lobbyLink').hidden = false; $('#lobbyLink').href = lobbyUrl(true); $('#lobbyLink').addEventListener('click', last);
+  $('#hK').textContent = `GAME ${GAME.no} · ${GAME.zh}`;
+  const w = GAME.en.split(' '); $('#hTitle').innerHTML = esc(w.slice(0, -1).join(' ')) + (w.length > 1 ? '<br>' : '') + `<em>${esc(w[w.length - 1])}.</em>`;
+  $('#endBtn').hidden = false; $('#endBtn').onclick = () => api.set('lobby/live', null).then(() => { last(); location.href = lobbyUrl(true); });
+  $('#tbars').onclick = e => { const b = e.target.closest('.adj button'); if (!b) return; addTeam(+b.parentElement.dataset.t, +b.dataset.d); };
+  return () => {
+    const t = teamGamePts(), bonus = L.bonus || {}, max = Math.max(1, ...t.map(x => Math.abs(x.pts + (+bonus[x.i] || 0))));
+    $('#tbars').innerHTML = t.length ? t.map(x => { const v = x.pts + (+bonus[x.i] || 0);
+      return `<div class="trow" style="--tc:${tColor(x.i)}"><b>${esc(tName(x.i))}</b><div class="track"><i style="--w:${Math.max(0, v) / max * 100}%"></i></div><div class="pts">${v}</div><div class="adj" data-t="${x.i}"><button type="button" data-d="-1">−1</button><button type="button" data-d="1">+1</button><button type="button" data-d="5">+5</button></div></div>`; }).join('')
+      : '<p class="empty">請先回大廳分隊</p>';
+    const list = roster(); $('#hCount').textContent = `${list.filter(p => p.uid).length}/${list.length} 已報到`;
+    $('#mems').innerHTML = list.map(p => `<span class="m${p.uid ? '' : ' off'}" style="${p.team != null ? `--tc:${tColor(p.team)}` : ''}">${esc(p.name)}</span>`).join('') || '<p class="empty">大廳還沒有名單</p>';
+  };
+}
+// 背景音樂檔存在主持人這台的瀏覽器（IndexedDB），不會上傳。all＝共用，其他用遊戲 id
+const musicDb = (mode, fn) => new Promise((ok, no) => { const r = indexedDB.open('gd_music', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onerror = () => no(r.error);
+  r.onsuccess = () => { const db = r.result, t = db.transaction('f', mode), q = fn(t.objectStore('f')); t.oncomplete = () => { db.close(); ok(q.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }; });
+// 只有主持人電腦播。quiet()＝true 時慢慢變小聲再停（例如前奏猜歌正在播歌）。沒匯入音樂就不會出現按鈕
+function bgm(quiet = () => false, cut = () => false) {   // cut()＝true：切到別的頁面，馬上停，兩首才不會疊在一起
+  const a = new Audio(), box = document.createElement('span'); let on = store.get('gd_bgm_on', '1') === '1', vol = +store.get('gd_bgm_vol', '0.35'), ready = false, wait = false; a.loop = true; a.volume = 0;
+  box.className = 'bgm'; box.innerHTML = `<button class="pill" type="button" aria-pressed="${on}">音樂</button><input type="range" min="0" max="1" step="0.05" value="${vol}" aria-label="音樂音量">`;
+  const [btn, rng] = box.children, covered = () => { try { return !!frameElement?.closest('[hidden]'); } catch { return false; } };   // 這一頁被黑市蓋住時不播
+  const tick = () => { if (!ready) return; if (covered() || cut()) { if (!a.paused) a.pause(); a.volume = 0; return; }
+    if (on && !quiet()) { if (a.paused && !wait) { wait = true; a.play().catch(() => {}).finally(() => wait = false); } if (!a.paused) a.volume = Math.min(vol, a.volume + .04); }
+    else if (!a.paused) { const v = a.volume - .08; if (v > 0) a.volume = v; if (v <= 0 || a.volume > v + .02) a.pause(); } };
+  btn.onclick = () => { on = !on; store.set('gd_bgm_on', on ? '1' : '0'); btn.setAttribute('aria-pressed', on); tick(); };
+  rng.oninput = () => { vol = +rng.value; store.set('gd_bgm_vol', vol); a.volume = Math.min(a.volume, vol); };
+  musicDb('readonly', s => s.get(GAME.id)).then(x => x || musicDb('readonly', s => s.get('all'))).then(x => { if (!x) return; a.src = URL.createObjectURL(x.blob); ready = true; $('#lobbyLink').before(box); }).catch(e => console.warn('背景音樂讀不到', e));
+  // 在另一頁關掉音樂或調音量，這一頁跟著改
+  addEventListener('storage', e => { if (e.key === 'gd_bgm_on') { on = store.get('gd_bgm_on', '1') === '1'; btn.setAttribute('aria-pressed', on); tick(); } if (e.key === 'gd_bgm_vol') { vol = +store.get('gd_bgm_vol', '0.35'); rng.value = vol; a.volume = Math.min(a.volume, vol); } });
+  setInterval(tick, 120); addEventListener('pointerdown', e => { if (e.target !== btn) tick(); }, true);   // 瀏覽器規定要先點過畫面才能出聲
+}
+/* ===================== SECTION 17 END ===================== */
+
+/* ===================== SECTION 18 START · 主持人：遊戲邏輯（在這裡寫遊戲） ===================== */
+const tVars = i => i == null ? '' : `--tc:${tColor(i)}`;
+const arr = x => (Array.isArray(x) ? x : Object.values(x || {})).filter(v => v != null);
+const now = () => Date.now() + offset;
+const mmss = s => s >= 60 ? `${Math.floor(s / 60)}:${pad(s % 60)}` : String(s);
+const totOf = i => +((GD.tot || {})['t' + i]) || 0;
+const inTeam = t => roster().filter(p => p.uid && p.team === t);   // 這一隊已報到的人
+const teamsHtml = cur => `<div class="teams">${Array.from({ length: tCount() }, (_, i) => `<div class="tc${i === cur ? ' now' : ''}" style="${tVars(i)}"><b>${esc(tName(i))}</b><span>${totOf(i)}</span></div>`).join('')}</div>`;
+// 頒獎台：rows＝[{i 隊伍, pts, key 同名次的判斷, note 小字}]，由高到低
+function podiumHtml(rows) {
+  const mx = Math.max(1, rows[0]?.pts || 0), top = rows.filter(x => x.key === rows[0].key), seat = [];
+  rows.forEach((x, k) => k % 2 ? seat.unshift([x, k]) : seat.push([x, k]));   // 第一名放中間
+  return `<div class="big mid"><h2 style="font-size:clamp(40px,5.2vw,92px)">${!rows[0]?.pts ? '這次沒有隊伍得分' : (top.length > 1 ? '並列冠軍：' : '冠軍是') + esc(top.map(x => tName(x.i)).join('、'))}</h2><div class="podium">${seat.map(([x, k]) => `<div style="${tVars(x.i)};--h:${36 + 60 * x.pts / mx + (k ? 0 : 4)}%;--k:${rows.length - k}"><b>${esc(tName(x.i))}</b><span>${x.pts}</span>${x.note ? `<small>${esc(x.note)}</small>` : ''}</div>`).join('')}</div></div>`;
+}
+const prankHtml = (rows, mine) => { const top = rows[0]?.pts && rows.find(x => x.i === mine)?.key === rows[0].key; return [top, `<h2>${top ? '我們第一名！' : '最後結果'}</h2><div class="prank">${rows.map(x => `<div style="${tVars(x.i)}"><span>${esc(tName(x.i))}</span><span>${x.pts}</span></div>`).join('')}</div>`]; };
+// 主持人下方的按鈕：ACT＝{按鈕 id: 要做的事}；「重新開始」要按兩次
+const B = (id, txt, sec, dis) => `<button class="btn ${sec ? 'sec' : 'big'}" id="${id}" type="button"${dis ? ' disabled' : ''}>${txt}</button>`;
+const AGAIN = '<button class="btn sec" id="cReset" type="button">重新開始</button>';
+function buttons(ACT, reset) {
+  const c = $('#ctl');
+  c.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; if (ACT[b.id]) return ACT[b.id]();
+    if (b.id === 'cReset') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次，本遊戲分數歸零'; setTimeout(() => { delete b.dataset.sure; b.textContent = '重新開始'; }, 4000); } else reset(); }
+  };
+  return h => { if (c._h === h) return; c._h = h; c.innerHTML = h; };
+}
+// 一次只做一件事，避免連按兩下重複執行
+function oneAtATime() { let busy = false; const once = f => async (...a) => { if (busy) return; busy = true; try { return await f(...a); } finally { busy = false; } }; once.busy = () => busy; return once; }
+// 資料放在 games/game8：
+//   pub（手機看得到）phase: prep（試感應）| run（進行中）| rv（結果）
+//     stamp 這一場的編號、rid 這一局的流水號、goal 終點幾步、rounds 幾次紅綠燈
+//     seg 目前的燈 {n 第幾次, c: w 準備 | g 綠 | r 紅, at 開始, end 結束}
+//     hit 被抓幾次 {玩家: 1|2}、fin 到終點的名次 {玩家: 名次}、pos 每次紅燈更新的位置、res 每人得分、tot 各隊累計分數
+//   in/rdy/{玩家}＝手機準備好了、in/run/{rid}/{玩家}＝{s 走幾步, b 嚇人按幾下, m/{第幾次}＝紅燈時動了}
+const PUB = GPATH + '/pub', IN = GPATH + '/in';
+const MEMK = 'gd_wood' + (DEMO ? '_demo' : '') + (TEST ? '_test' : '');
+const ranking = () => Array.from({ length: tCount() }, (_, i) => ({ i, pts: totOf(i), key: totOf(i) })).sort((a, b) => b.pts - a.pts);
+const faceKey = n => String(n).normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.#$\[\]\/]/g, '_');   // 和大廳的寫法一樣
+
+function hostGame() {
+  const host = $('#hGame'), G = p => api.update(PUB, p), once = oneAtATime();
+  let mem = (() => { try { return JSON.parse(localStorage.getItem(MEMK)) || {}; } catch { return {}; } })(), IN_ = {}, F = {}, viewKey = '', saved = 0, dirty = false, said = '';
+  const save = () => { saved = Date.now(); store.set(MEMK, JSON.stringify(mem)); };
+  const players = () => roster().filter(p => p.uid && p.team != null);
+  const mine = () => GD.phase === 'run' && mem.rid === GD.rid;   // 這一局是這台在當裁判
+  const Q = id => (mem.q[id] = mem.q[id] || { base: 0, last: 0, pen: 0, hit: 0, fin: 0, b: 0, bb: 0, seen: {}, at: 0 });
+  const steps = q => q.base + q.last, posOf = q => q.fin ? GD.goal : Math.max(0, Math.min(GD.goal, steps(q) - q.pen));
+  const rand = ([a, b]) => Math.round((a + rnd(1000) / 1000 * (b - a)) * 1000);
+  api.watch(IN, v => { IN_ = v || {}; if (GD.phase === 'prep') view(); });
+  api.watch('games/faces', v => { F = v || {}; if (GD.phase === 'run' && GD.seg?.c !== 'w') { const o = $('.field', host); if (o) { o.outerHTML = track(); move(); } } }, () => {});
+
+  const prep = once(async () => { if (!tCount()) return toast('請先回大廳分隊'); if (!players().length) return toast('還沒有人報到'); const rid = Date.now(); await api.update(GPATH, { pub: { stamp: GD.stamp || rid, rid, phase: 'prep', tot: GD.tot || {} }, 'in/run': null }); });
+  const start = once(async () => {
+    const rid = Date.now(); mem = { rid, q: {}, n: 0, paid: false, booAt: 0 }; save();
+    await api.set(PUB, { stamp: GD.stamp || rid, rid, phase: 'run', goal: GOAL(), rounds: ROUNDS(), seg: { n: 0, c: 'w', at: now(), end: now() + 4000 }, tot: GD.tot || {} });
+  });
+  const reset = once(async () => { mem = {}; save(); await clearScores(); await api.set(GPATH, null); });
+  const finish = once(async () => {
+    if (!mine() || mem.paid) return; mem.paid = true; save();   // 先記下來再加分，重新整理也不會加兩次
+    const res = {}, tot = { ...(GD.tot || {}) }, add = [];
+    players().forEach(p => { const q = Q(p.id), pts = q.fin ? RULE.pts.fin + (RULE.pts.top[q.fin - 1] || 0) : q.hit < 2 && steps(q) >= RULE.least ? RULE.pts.live : 0; res[p.id] = pts; if (pts) { add.push([p.id, pts, p.team]); tot['t' + p.team] = (tot['t' + p.team] || 0) + pts; } });
+    await G({ phase: 'rv', res, tot, seg: null }); add.forEach(a => addScore(...a));
+  });
+  // 換燈
+  const light = once(async (c, n, ms) => {
+    const at = now(), pos = {}; players().forEach(p => pos[p.id] = posOf(Q(p.id)));
+    if (c === 'g') { mem.n = n; mem.booAt = Object.values(mem.q).reduce((s, q) => s + q.b + q.bb, 0); }
+    save(); await G({ seg: { n, c, at, end: at + ms }, ...(c === 'r' ? { pos } : {}) });
+  });
+  const outN = () => Object.values(mem.q || {}).filter(q => q.hit >= 2).length;
+  const booNow = () => { const o = outN(); return o ? Math.min(1, (Object.values(mem.q).reduce((s, q) => s + q.b + q.bb, 0) - mem.booAt) / Math.max(RULE.boo, o * RULE.boo)) : 0; };
+
+  // 收手機送來的步數、有沒有動
+  function judge() {
+    const inn = (IN_.run || {})[GD.rid] || {}, up = {}, sg = GD.seg || {}, arrive = [];
+    for (const p of players()) {
+      const x = inn[p.id]; if (!x) continue; const q = Q(p.id), t = now();
+      // 手機重新整理會從 0 開始算，接著加上去
+      const s = +x.s || 0; if (s < q.last) { q.base += q.last; q.last = 0; }
+      if (s > q.last && q.hit < 2 && !q.fin) { const max = Math.ceil((t - (q.at || mem.rid)) / RULE.gap) + 4; q.last = Math.min(s, q.last + max); q.at = t; dirty = true; }
+      const b = +x.b || 0; if (b < q.b) q.bb += q.b; q.b = b;
+      if (!q.fin) Object.keys(x.m || {}).forEach(k => { if (q.seen[k] || +k > sg.n || q.hit >= 2) return; q.seen[k] = 1; q.hit++; q.flash = Date.now(); if (q.hit === 1) q.pen = steps(q) - Math.max(0, posOf(q) - RULE.back); up['hit/' + p.id] = q.hit; up['pos/' + p.id] = posOf(q); dirty = true; });
+      if (!q.fin && q.hit < 2 && steps(q) - q.pen >= GD.goal) arrive.push([p.id, q]);
+    }
+    arrive.sort((a, b) => steps(b[1]) - b[1].pen - steps(a[1]) + a[1].pen).forEach(([id, q]) => { q.fin = 1 + Object.values(mem.q).filter(y => y.fin).length; up['fin/' + id] = q.fin; });
+    if (Object.keys(up).length) { save(); G(up); if (arrive.length) { fanfare(); celebrate(host, GAME.color); } else beep(150, .5, 'sawtooth', .12); }
+    else if (dirty && Date.now() - saved > 1000) { dirty = false; save(); }
+  }
+  // 每 0.2 秒：收資料、看要不要換燈
+  setInterval(() => {
+    if (!mine() || !L.roster || !GD.seg) return; judge(); const sg = GD.seg, t = now(); move();
+    const all = players(), left = all.filter(p => { const q = Q(p.id); return !q.fin && q.hit < 2; }).length;
+    if (once.busy()) return;
+    if (!left) return void setTimeout(finish, 1500);
+    if (sg.c === 'g' && t < sg.end) { const k = Math.ceil((sg.end - t) / 450); if (mem.tk !== k) { mem.tk = k; beep(420 + (12 - Math.min(12, k)) * 40, .07, 'square', .05); }
+      if (t - sg.at > 2500 && booNow() >= 1) { said = '出局的人嚇到大家了！'; return light('r', sg.n, rand(RULE.red)); } return; }
+    if (t < sg.end) return;
+    if (sg.c === 'g') return light('r', sg.n, rand(RULE.red));
+    if (sg.c === 'r' && t < sg.end + 900) return;   // 等最後一批「動了」送到
+    if (sg.n >= GD.rounds) return finish(); light('g', sg.n + 1, rand(RULE.green));
+  }, 200);
+
+  // 跑道：畫一次，之後只移動位置
+  function track() {
+    const l = players(), lanes = Math.min(l.length, 10) || 1, cols = Math.ceil(l.length / lanes);
+    return `<div class="field" style="--rh:min(calc(${100 / lanes}cqh - 4px),7svh)"><div class="end">終點</div>${l.map((p, i) => { const u = F[faceKey(p.name)]; return `<div class="rn" data-id="${p.id}" data-o="${Math.floor(i / lanes)}" style="${tVars(p.team)};top:${(i % lanes) * 100 / lanes}%;margin-top:2px">${u ? `<img src="${esc(u)}" alt="">` : ''}${esc(p.name)}</div>`; }).join('')}</div>`.replace('class="field"', `class="field" data-cols="${cols}"`);
+  }
+  function move() {
+    const goal = GD.goal || 1;
+    $$('.rn', host).forEach(el => { const q = Q(el.dataset.id), k = posOf(q) / goal, off = +el.dataset.o * 8 * (1 - k); el.style.left = `${q.fin ? 83 + el.dataset.o * 2.5 : .5 + off + k * 74}%`; el.classList.toggle('out', q.hit >= 2); el.classList.toggle('fin', !!q.fin); el.classList.toggle('hit', !!q.flash && Date.now() - q.flash < 1000); });
+    const b = $('.boo i', host); if (b) b.style.setProperty('--p', GD.seg?.c === 'g' ? booNow() : 0);
+    const c = $('#cnt', host); if (c) { const all = players(), f = all.filter(p => Q(p.id).fin).length, o = all.filter(p => Q(p.id).hit >= 2).length; const h = `到終點 ${f}　出局 ${o}`; if (c.textContent !== h) c.textContent = h; }
+    const w = $('#cd3', host); if (w) { const n = String(Math.max(1, Math.min(3, Math.ceil((GD.seg.end - now()) / 1000)))); if (w.textContent !== n) { w.textContent = n; blip(); } }
+  }
+
+  function view() {
+    const ph = GD.phase || '', sg = GD.seg || {}, l = players(), rdy = IN_.rdy || {};
+    const key = [ph, GD.stamp, GD.rid, sg.n, sg.c, tCount(), l.map(p => p.id + p.team).join(), ph === 'prep' ? l.filter(p => rdy[p.id]).length : '', JSON.stringify([L.teams?.names, GD.tot])].join('|');
+    if (key === viewKey) return; const was = viewKey.split('|')[0], fresh = viewKey !== ''; viewKey = key;
+    const say = (m, x) => speak($('#hImg'), $('#hBub'), m, [x]);
+    accent(ph === 'run' ? LAMP[sg.c] || GAME.color : GAME.color);
+    if (!ph) {
+      host.innerHTML = `<div class="big"><h2>123 木頭人</h2><div class="rules"><div class="pn"><b>1</b>綠燈<br>原地踏步往前跑</div><div class="pn"><b>2</b>紅燈<br>定住，不要動</div><div class="pn"><b>3</b>動一次退後<br>動兩次出局</div><div class="pn"><b>${RULE.pts.fin}</b>到終點得分<br>前三名再加分</div></div></div>`; say('talk', '手機拿在手上！');
+    } else if (ph === 'prep') {
+      const n = l.filter(p => rdy[p.id]).length;
+      host.innerHTML = `<div class="big mid"><h2>拿起手機，踏步試試看</h2><p>準備好 ${n} / ${l.length} 人</p><div class="rdy">${l.map(p => `<span class="${rdy[p.id] ? 'on' : ''}" style="${tVars(p.team)}">${esc(p.name)}</span>`).join('')}</div></div>`; say(n >= l.length ? 'thumb' : 'pray', n >= l.length ? '都準備好了！' : '按手機上的按鈕');
+    } else if (ph === 'run') {
+      if (sg.c === 'w') { host.innerHTML = '<div class="cd" id="cd3">3</div>'; say('cheerup', '綠燈就跑！'); return; }
+      if ($$('.rn', host).length !== l.length) host.innerHTML = `<div class="gtop"><span class="lamp"></span><span class="boo"><i></i></span><span id="cnt"></span></div>${track()}`;
+      $('.lamp', host).textContent = sg.c === 'g' ? '綠燈！快跑' : '紅燈！不要動'; $('.field', host).classList.toggle('r', sg.c === 'r'); $('.boo', host).style.visibility = outN() ? '' : 'hidden'; $('#cnt', host).title = sg.n + '/' + GD.rounds;
+      if (sg.c === 'r') { say('surprise', said || '不准動！'); said = ''; beep(110, .6, 'sawtooth', .16); try { if (sound) { const u = new SpeechSynthesisUtterance('木頭人！'); u.lang = 'zh-TW'; u.rate = 1.2; speechSynthesis.cancel(); speechSynthesis.speak(u); } } catch {} }
+      else { say('go', `第 ${sg.n} 次，共 ${GD.rounds} 次`); fanfare(); }
+      move();
+    } else { host.innerHTML = podiumHtml(ranking()); say('trophy', '大家辛苦了！'); if (fresh && was === 'run') { fanfare(); celebrate(host, '#ffffff'); } }
+  }
+  const ctl = buttons({ cPrep: prep, cGo: start, cEnd: () => { if (mine()) finish(); else if (GD.phase === 'run') G({ phase: 'rv', seg: null }); } }, reset);
+  return () => {
+    view(); const ph = GD.phase;
+    ctl(!ph ? (tCount() ? B('cPrep', '試試手機') : '<p>請先回大廳分隊</p>') : ph === 'prep' ? B('cGo', '開始遊戲') : ph === 'run' ? B('cEnd', '直接看結果', true) : AGAIN + B('cPrep', '再玩一次'));
+  };
+}
+/* ===================== SECTION 18 END ===================== */
+
+/* ===================== SECTION 19 START · 手機：遊戲邏輯（在這裡寫遊戲） ===================== */
+// 手機：感應踏步；紅燈時看有沒有動；出局後按「嚇人」
+function playerGame() {
+  const box = $('#pGame'), play = $('#play'), CK = 'gd_wood_cal'; let key = '', me = null, rid = 0, cal = null;   // cal＝{m: 'move'|'tap', f 自己的力道}
+  let st = 0, boo = 0, sent = '', lastStep = 0, high = false, over = [], moved = {}, base = 0, foot = 0, testing = null, wl = null, msg = '';
+  try { cal = JSON.parse(sessionStorage.getItem(CK)); } catch {}
+  const seg = () => GD.seg || {}, playing = () => GD.phase === 'run' && me && me.team != null, hits = () => +((GD.hit || {})[me.id]) || 0, fin = () => (GD.fin || {})[me.id], alive = () => playing() && hits() < 2 && !fin();
+  const green = () => seg().c === 'g' && now() < seg().end, red = () => seg().c === 'r' && now() > seg().at + RULE.grace && now() < seg().end;
+  const awake = async () => { try { if (!wl || wl.released) wl = await navigator.wakeLock.request('screen'); } catch {} };   // 玩的時候手機不要自己關螢幕
+  const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
+  const bar = () => { const i = $('.pbar i', box); if (i) i.style.setProperty('--p', Math.max(0, Math.min(1, (base + st - at0) / (GD.goal || 1)))); };
+  let at0 = 0;   // 主持人上次公布位置時，這支手機走到第幾步
+  function step() { if (!alive() || !green() || Date.now() - lastStep < RULE.gap) return; lastStep = Date.now(); st++; bar(); }
+  function caught() { const n = seg().n; if (!alive() || !red() || moved[n]) return; moved[n] = 1; api.set(`${IN}/run/${GD.rid}/${me.id}/m/${n}`, 1).catch(() => { delete moved[n]; }); }
+  // 晃動的力道進來：試感應時記最大值；綠燈算步數；紅燈看有沒有動
+  const mo = motion(v => {
+    if (testing) { testing.max = Math.max(testing.max, v); if (v > 1.2 && !testing.up) { testing.up = true; testing.peaks.push(0); } if (testing.up) { const k = testing.peaks.length - 1; testing.peaks[k] = Math.max(testing.peaks[k], v); if (v < .6) testing.up = false; } return; }
+    if (cal?.m !== 'move' || !alive()) return; const f = cal.f;
+    if (green()) { over = []; const th = Math.max(1.1, f * .45); if (!high && v > th) { high = true; step(); } else if (high && v < th * .6) high = false; }
+    else if (red()) { const t = Date.now(); if (v > Math.max(1.6, f * .35)) over.push(t); over = over.filter(x => t - x < 300); if (over.length >= 3) { over = []; caught(); } }   // 0.3 秒內連續超過 3 次才算動，手抖一下不算
+  });
+  const okCal = c => { cal = c; msg = ''; try { sessionStorage.setItem(CK, JSON.stringify(c)); } catch {} buzz(60); blip(); api.set(`${IN}/rdy/${me.id}`, c.m).catch(() => {}); awake(); key = ''; draw(me); };
+  async function tryMove(b) {
+    b.disabled = true; unlockAudio(); if (!await mo.ask()) { msg = '這支手機不能感應，請用左右腳按鈕'; key = ''; return draw(me); }
+    testing = { max: 0, up: false, peaks: [] }; b.textContent = '原地踏步…'; const t0 = Date.now(), c = $('.cal', box); if (c) c.hidden = false;
+    const iv = setInterval(() => { const k = (Date.now() - t0) / 4000, i = $('.cal i', box); if (i) i.style.setProperty('--p', Math.min(1, k)); if (k < 1) return; clearInterval(iv);
+      const p = testing.peaks.sort((x, y) => x - y); testing = null; if (!me) return;
+      if (p.length < 4) { msg = mo.alive ? '動作太小，再踏大力一點' : '這支手機不能感應，請用左右腳按鈕'; key = ''; return draw(me); }
+      okCal({ m: 'move', f: Math.min(12, p[p.length >> 1]) }); }, 100);
+  }
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.id === 'cMove') tryMove(b); if (b.id === 'cTap') okCal({ m: 'tap', f: 0 }); if (b.id === 'cRe') { cal = null; try { sessionStorage.removeItem(CK); } catch {} key = ''; draw(me); } });
+  // 左右腳、嚇人：按下去就算，不等放開
+  box.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.f) { const f = +b.dataset.f; if (red()) return caught(); if (f !== foot && green() && Date.now() - lastStep >= RULE.gap) { foot = f; step(); $$('.feet button', box).forEach(x => x.classList.toggle('on', +x.dataset.f !== f)); } }
+    if (b.id === 'gBoo' && green()) { boo++; buzz(15); } });
+  setInterval(() => { if (!playing()) return; const k = [GD.rid, me.id, st, boo].join(); if (k === sent || (!st && !boo)) return; const was = sent; sent = k; api.update(`${IN}/run/${GD.rid}/${me.id}`, { s: st, b: boo }).catch(() => { if (sent === k) sent = was; }); }, 1000);   // 每秒最多送一次
+  if (cal?.m === 'move') mo.listen();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && playing()) awake(); });
+
+  const calHtml = t => `<h2>${t}</h2>${msg ? `<p class="pmsg">${msg}</p>` : '<p class="status">手機拿在手上，原地踏步 4 秒</p>'}<div class="cal" hidden><i></i></div><button class="btn go" id="cMove" type="button">開始感應</button><button class="btn sec" id="cTap" type="button">改用左右腳按鈕</button>`;
+  let posKey = '';
+  const draw = p => {
+    me = p; const ph = GD.phase || '', sg = seg(), h = ph === 'run' ? hits() : 0, f = ph === 'run' ? fin() : 0;
+    if (rid !== GD.rid) { rid = GD.rid; st = 0; boo = 0; sent = ''; moved = {}; base = 0; at0 = 0; posKey = ''; foot = 0; }
+    const pk = [GD.rid, sg.c === 'r' ? sg.n : 0, (GD.pos || {})[p.id]].join(); if (ph === 'run' && GD.pos && (sg.c === 'r' || !posKey) && pk !== posKey) { const v = +((GD.pos || {})[p.id]) || 0; base = v; at0 = st; posKey = pk; }
+    const k = [ph, GD.stamp, GD.rid, sg.n, sg.c, h, f, p.id, p.team, cal?.m, msg, JSON.stringify(GD.tot)].join('|'); if (k === key) return; if (testing) return; key = k;
+    const say = (m, x) => speak($('#pImg'), $('#pBub'), m, [x]), on = ph === 'run' && p.team != null && cal && !f && h < 2;
+    accent(on ? LAMP[sg.c] || GAME.color : p.team != null ? tColor(p.team) : GAME.color);
+    play.classList.toggle('run', !!on); play.classList.toggle('turn', ph === 'prep' || ph === 'run');
+    if (!ph) { box.innerHTML = '<h2>123<br>木頭人</h2><p class="status">等主持人開始</p>'; return say('idle', '手機拿好！'); }
+    if (p.team == null) { box.innerHTML = '<h2>還沒分隊</h2><p class="status">請找主持人</p>'; return say('confused', '咦？'); }
+    if (ph === 'prep') { if (!cal) { box.innerHTML = calHtml('先試試手機'); return; } box.innerHTML = `<h2>準備好了！</h2><p class="status">${cal.m === 'tap' ? '綠燈時輪流按左腳、右腳' : '綠燈踏步，紅燈定住'}</p><button class="btn sec" id="cRe" type="button">重新感應</button>`; api.set(`${IN}/rdy/${me.id}`, cal.m).catch(() => {}); return; }
+    if (ph === 'run') {
+      if (f) { box.innerHTML = `<h2>到終點了！</h2><div class="gain">+${RULE.pts.fin + (RULE.pts.top[f - 1] || 0)}</div><p class="status">第 ${f} 個到</p>`; buzz([80, 60, 80]); return; }
+      if (h >= 2) { box.innerHTML = '<h2>出局了！</h2><p class="status">綠燈時狂按，讓紅燈提早來</p><button class="btn scare" id="gBoo" type="button">嚇人！</button>'; buzz(300); return; }
+      if (!cal) { box.innerHTML = calHtml('先試試手機'); return; }
+      const w = h ? '<span class="warn">再動一次就出局</span>' : '', pb = '<div class="pbar"><i></i></div>';
+      if (sg.c === 'w') { box.innerHTML = '<div class="go1">預備…</div>'; return; }
+      const ft = cal.m === 'tap' ? '<div class="feet"><button type="button" data-f="1">左腳</button><button type="button" data-f="2">右腳</button></div>' : '';
+      if (sg.c === 'r') box.innerHTML = `<div class="go1">不要動！</div>${w}${pb}${ft}`;
+      else box.innerHTML = '<div class="go1">跑！</div>' + w + pb + ft;
+      if (sg.c === 'g') buzz(120); high = false; over = []; awake(); return bar();   // 紅燈不震動，免得自己被抓
+    }
+    const g = +((GD.res || {})[p.id]) || 0, [top, html] = prankHtml(ranking(), p.team); box.innerHTML = `<div class="gain">+${g}</div>${html}`; say(top ? 'cheer' : 'clap', top ? '太強了！' : '辛苦了！');
+  };
+  return draw;
+}
+/* ===================== SECTION 19 END ===================== */
+
+/* ===================== SECTION 20 START · 啟動（一般不用改） ===================== */
+accent(GAME.color); $('#logo').append(giftIcon(2)); $('#brandTxt').textContent = GAME.zh;
+$('#introH').innerHTML = `${esc(GAME.en.split(' ').slice(0, -1).join(' '))} <em>${esc(GAME.en.split(' ').slice(-1)[0])}.</em>`;
+$('#toLobby').href = lobbyUrl(false);
+(async () => {
+  try {
+    api = await connect(); ME = api.uid;
+    if (IS_HOST) { try { await api.set('host/' + ME, PIN); } catch { return fail({ message: '主持人密碼錯誤，請核對網址 ?host= 後面的密碼' }); } await onlyHost(); }
+    let common = () => {}, game;
+    if (IS_HOST) { $('#host').hidden = false; common = hostCommon(); game = hostGame(); bgm(); } else { $('#play').hidden = false; game = playerGame(); }
+    const render = () => {
+      if (IS_HOST) { common(); game(); return; }
+      const id = myId(), p = id && L.roster[id];
+      $('#pNo').hidden = !!p; $('#pIn').hidden = !p;
+      $('#hudTeam').textContent = p?.team != null ? tName(p.team) : '';
+      if (!p) return speak($('#pImg'), $('#pBub'), 'confused', ['先回大廳報到喔']);
+      $('#pK').textContent = `GAME ${GAME.no} · ${GAME.zh}`; $('#pName').textContent = p.name;
+      $('#pTeam').innerHTML = p.team != null ? `<span class="tbadge" style="--tc:${tColor(p.team)}">${esc(tName(p.team))}</span>` : '';
+      $('#pPts').textContent = `這個遊戲得分：${gamePts(id)}`;
+      game({ id, ...p });
+    };
+    let gotL = false, gotG = false, seenLive;
+    const ready = () => { if (gotL && gotG && !$('#intro').classList.contains('out')) { $('#intro').classList.add('out'); setTimeout(() => $('#intro').hidden = true, 1000); } };
+    api.watch('lobby', v => {
+      L = v || {}; gotL = true;
+      // 手機：主持人結束這個遊戲（或換到別的遊戲）就自動回大廳
+      if (!IS_HOST) { const gm = L.live?.game || null; if (gm !== GAME.id && (gm || seenLive === GAME.id)) return location.href = lobbyUrl(false); seenLive = gm; }
+      ready(); if (gotG) render();   // 名單和遊戲資料都到了才開始，免得漏判答案
+    });
+    api.watch(PUB, v => { GD = v || {}; gotG = true; ready(); if (gotL) render(); });
+  } catch (e) { fail(e); }
+})();
+/* ===================== SECTION 20 END ===================== */
+</script>
+</body>
+</html>
